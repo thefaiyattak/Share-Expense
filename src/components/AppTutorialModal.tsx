@@ -121,9 +121,9 @@ export default function AppTutorialModal({
   onClose,
   modalBottomPadding = 20,
 }: AppTutorialModalProps) {
-  const { darkMode } = useStore();
+  const darkMode = useStore((s) => s.darkMode);
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors);
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   const [activeTutorialIndex, setActiveTutorialIndex] = useState(0);
   const [customTutorials, setCustomTutorials] = useState<any[]>([]);

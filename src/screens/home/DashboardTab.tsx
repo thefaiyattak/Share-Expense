@@ -367,7 +367,7 @@ export default function DashboardTab() {
   }, [currentAppUser?.teamId, selectedDate.getMonth(), selectedDate.getFullYear()]);
 
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors, darkMode);
+  const styles = React.useMemo(() => getStyles(colors, darkMode), [colors, darkMode]);
 
   // Modals and loading states
   const [createModalVisible, setCreateModalVisible] = useState(false);

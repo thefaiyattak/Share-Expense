@@ -23,7 +23,7 @@ export default function MoneyCircleScreen() {
   const navigation = useNavigation<any>();
   const { currentAppUser, members, currency, darkMode } = useStore();
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors, darkMode);
+  const styles = React.useMemo(() => getStyles(colors, darkMode), [colors, darkMode]);
 
   const [loans, setLoans] = useState<PersonalLoan[]>([]);
   const [refreshing, setRefreshing] = useState(false);

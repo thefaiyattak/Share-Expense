@@ -7,7 +7,7 @@ import { useStore } from '../store/useStore';
 
 export default function SyncStatusBar() {
   const navigation = useNavigation<any>();
-  const { darkMode } = useStore();
+  const darkMode = useStore((s) => s.darkMode);
   const isOnline = useNetworkStore((state) => state.isOnline);
   const syncing = useNetworkStore((state) => state.syncing);
   const pendingCount = useNetworkStore((state) => state.pendingCount);

@@ -57,7 +57,7 @@ export default function AddExpenseScreen() {
   const [saving, setSaving] = useState(false);
 
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors);
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   const handlePickReceipt = async (index: number) => {
     Alert.alert(

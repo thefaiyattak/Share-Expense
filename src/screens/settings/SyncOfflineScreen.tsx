@@ -23,7 +23,7 @@ export default function SyncOfflineScreen() {
   const navigation = useNavigation<any>();
   const { currentAppUser, darkMode } = useStore();
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors, darkMode);
+  const styles = React.useMemo(() => getStyles(colors, darkMode), [colors, darkMode]);
 
   const isOnline = useNetworkStore((state) => state.isOnline);
   const syncing = useNetworkStore((state) => state.syncing);

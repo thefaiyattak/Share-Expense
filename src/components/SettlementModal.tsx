@@ -41,7 +41,7 @@ export default function SettlementModal({
 }: SettlementModalProps) {
   const { darkMode, expenses, members, currentAppUser } = useStore();
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors, darkMode);
+  const styles = React.useMemo(() => getStyles(colors, darkMode), [colors, darkMode]);
 
   const [activeTab, setActiveTab] = useState<'pool' | 'p2p'>('pool');
   const [periodType, setPeriodType] = useState<PeriodType>('month');

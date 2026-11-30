@@ -2,7 +2,7 @@
   "expo": {
     "name": "Share Expense",
     "slug": "expense_tracker_rn",
-    "version": "1.0.17",
+    "version": "1.0.18",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -18,7 +18,7 @@
     "android": {
       "package": "com.fyntech.expensetracker",
       "googleServicesFile": "./android/app/google-services.json",
-      "versionCode": 51,
+      "versionCode": 52,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/icon.png"

@@ -99,7 +99,7 @@ export default function StatisticsScreen() {
   }, []);
 
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors, darkMode);
+  const styles = React.useMemo(() => getStyles(colors, darkMode), [colors, darkMode]);
 
   const formatAmount = (val: number) => {
     return `${currency} ${new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 }).format(val)}`;

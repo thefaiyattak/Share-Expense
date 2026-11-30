@@ -90,7 +90,7 @@ export default function ExpensesScreen() {
   }, []);
 
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors, darkMode);
+  const styles = React.useMemo(() => getStyles(colors, darkMode), [colors, darkMode]);
 
   const isAdmin = currentAppUser?.role === 'admin';
 

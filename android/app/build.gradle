@@ -93,8 +93,8 @@ android {
         applicationId 'com.fyntech.expensetracker'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 51
-        versionName "1.0.17"
+        versionCode 52
+        versionName "1.0.18"
 
         resConfigs "en", "ur"
 

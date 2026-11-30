@@ -54,7 +54,7 @@ export default function UserDetailScreen() {
   const reportGroupName = resolveGroupName(userTeams, activeTeamId);
 
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors);
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   const { 
     userId,

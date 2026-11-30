@@ -50,7 +50,7 @@ const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
 function TabNavigator() {
-  const { darkMode } = useStore();
+  const darkMode = useStore((s) => s.darkMode);
   const colors = getThemeColors(darkMode);
   const insets = useSafeAreaInsets();
 
@@ -92,7 +92,13 @@ function TabNavigator() {
 }
 
 export default function App() {
-  const { currentAppUser, setCurrentAppUser, setExpenses, setMembers, setAttendance, setUserTeams, darkMode } = useStore();
+  const currentAppUser = useStore((s) => s.currentAppUser);
+  const darkMode = useStore((s) => s.darkMode);
+  const setCurrentAppUser = useStore((s) => s.setCurrentAppUser);
+  const setExpenses = useStore((s) => s.setExpenses);
+  const setMembers = useStore((s) => s.setMembers);
+  const setAttendance = useStore((s) => s.setAttendance);
+  const setUserTeams = useStore((s) => s.setUserTeams);
   const [initializing, setInitializing] = useState(true);
   const [splashMounted, setSplashMounted] = useState(true);
   const splashOpacity = React.useRef(new Animated.Value(1)).current;
@@ -143,9 +149,9 @@ export default function App() {
   }, []);
 
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors);
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
 
-  const navigationTheme = {
+  const navigationTheme = React.useMemo(() => ({
     ...DefaultTheme,
     colors: {
       ...DefaultTheme.colors,
@@ -154,7 +160,7 @@ export default function App() {
       text: colors.textPrimary,
       border: colors.divider,
     },
-  };
+  }), [colors]);
 
   // Initialize Network Connectivity Monitoring
   useEffect(() => {

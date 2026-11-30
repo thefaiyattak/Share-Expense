@@ -7,8 +7,7 @@
 # For more details, see
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
-# react-native-reanimated
--keep class com.swmansion.reanimated.** { *; }
+# TurboModules
 -keep class com.facebook.react.turbomodule.** { *; }
 
 # React Native Screens & Gesture Handler

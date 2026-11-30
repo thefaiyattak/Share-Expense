@@ -28,7 +28,7 @@ export default function ChangeHistoryModal({ visible, onClose, entityId }: Chang
   const modalBottomPadding = isKeyboardVisible ? 14 : Math.max(insets.bottom + 6, 18);
   const { darkMode, activeTeamId, currency, members } = useStore();
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors);
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   const [historyList, setHistoryList] = useState<EditHistory[]>([]);
   const [loading, setLoading] = useState(true);

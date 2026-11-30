@@ -39,7 +39,7 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
 
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors);
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   const [alertVisible, setAlertVisible] = useState(false);
   const [alertTitle, setAlertTitle] = useState('');

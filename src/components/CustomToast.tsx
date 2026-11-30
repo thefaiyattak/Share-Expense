@@ -12,7 +12,9 @@ import { useStore, ToastType } from '../store/useStore';
 import { getThemeColors } from '../utils/theme';
 
 export default function CustomToast() {
-  const { toast, hideToast, darkMode } = useStore();
+  const toast = useStore((s) => s.toast);
+  const hideToast = useStore((s) => s.hideToast);
+  const darkMode = useStore((s) => s.darkMode);
   const colors = getThemeColors(darkMode);
 
   const translateY = useRef(new Animated.Value(-120)).current;
