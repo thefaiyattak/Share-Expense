@@ -6,7 +6,7 @@ import Constants from 'expo-constants';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
 
-export type NotificationType = 'newExpense' | 'editExpense' | 'newMember' | 'walletUpdates' | 'adjustments' | 'transfers' | 'monthlyReports' | 'moneyCircle';
+export type NotificationType = 'newExpense' | 'editExpense' | 'newMember' | 'walletUpdates' | 'adjustments' | 'transfers' | 'monthlyReports' | 'moneyCircle' | 'groupChat';
 
 import * as Notifications from 'expo-notifications';
 

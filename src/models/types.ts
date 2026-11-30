@@ -93,3 +93,16 @@ export interface PersonalLoan {
   status: 'PENDING' | 'SETTLED';
   createdAt: string;
 }
+
+
+export interface ChatMessage {
+  id: string;
+  teamId: string;
+  senderId: string;
+  senderName: string;
+  senderAvatarColor?: string;
+  senderPhotoUrl?: string;
+  text: string;
+  createdAt: number; // Unix timestamp in ms for fast serialization & SQLite caching
+  pending?: boolean; // Optimistic UI indicator while sending
+}

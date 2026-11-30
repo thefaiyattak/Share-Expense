@@ -236,6 +236,7 @@ export default function SettingsScreen() {
     transfers: true,
     monthlyReports: true,
     moneyCircle: true,
+    groupChat: true,
   });
 
   useEffect(() => {
@@ -247,6 +248,7 @@ export default function SettingsScreen() {
             ...prev,
             ...parsed,
             moneyCircle: parsed.moneyCircle !== undefined ? parsed.moneyCircle : true,
+            groupChat: parsed.groupChat !== undefined ? parsed.groupChat : true,
           }));
         } catch (e) { }
       }
@@ -2310,7 +2312,7 @@ export default function SettingsScreen() {
               </View>
 
               {/* Money Circle Transactions */}
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, opacity: notifSettings.masterEnabled ? 1 : 0.4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.divider, opacity: notifSettings.masterEnabled ? 1 : 0.4 }}>
                 <View style={{ flex: 1, paddingRight: 8 }}>
                   <Text style={{ fontSize: 14, fontWeight: '600', color: colors.textPrimary }}>Money Circle (Loans & Khata)</Text>
                   <Text style={{ fontSize: 11, color: colors.textSecondary }}>Notify when a member records, settles, or deletes a circle transaction</Text>
@@ -2319,6 +2321,20 @@ export default function SettingsScreen() {
                   disabled={!notifSettings.masterEnabled}
                   value={notifSettings.moneyCircle}
                   onValueChange={(val) => updateNotifSetting('moneyCircle', val)}
+                  trackColor={{ false: '#EEEEEE', true: colors.primary }}
+                />
+              </View>
+
+              {/* Group Chat Messages */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, opacity: notifSettings.masterEnabled ? 1 : 0.4 }}>
+                <View style={{ flex: 1, paddingRight: 8 }}>
+                  <Text style={{ fontSize: 14, fontWeight: '600', color: colors.textPrimary }}>Group Chat Messages</Text>
+                  <Text style={{ fontSize: 11, color: colors.textSecondary }}>Notify when a member sends a message in group chat</Text>
+                </View>
+                <Switch
+                  disabled={!notifSettings.masterEnabled}
+                  value={notifSettings.groupChat}
+                  onValueChange={(val) => updateNotifSetting('groupChat', val)}
                   trackColor={{ false: '#EEEEEE', true: colors.primary }}
                 />
               </View>

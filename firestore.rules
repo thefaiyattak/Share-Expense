@@ -50,6 +50,22 @@ service cloud.firestore {
         resource.data.adminId == request.auth.uid ||
         request.auth.uid in resource.data.memberIds
       );
+
+      // 2a. teams/{teamId}/messages/{messageId} - Group Chat messages
+      match /messages/{messageId} {
+        allow read: if isAuthenticated() && isMemberOfTeam(teamId);
+        allow create: if isAuthenticated() &&
+          isMemberOfTeam(teamId) &&
+          request.resource.data.senderId == request.auth.uid &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 1000;
+        allow update: if false;
+        allow delete: if isAuthenticated() && isMemberOfTeam(teamId) && (
+          resource.data.senderId == request.auth.uid ||
+          isTeamAdmin(teamId)
+        );
+      }
     }
 
     // 3. expenses/{expId}

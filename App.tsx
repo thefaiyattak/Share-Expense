@@ -43,6 +43,7 @@ import AddExpenseScreen from './src/screens/data_entry/AddExpenseScreen';
 import UserDetailScreen from './src/screens/expenses/UserDetailScreen';
 import MoneyCircleScreen from './src/screens/home/MoneyCircleScreen';
 import SyncOfflineScreen from './src/screens/settings/SyncOfflineScreen';
+import GroupChatScreen from './src/screens/chat/GroupChatScreen';
 import SyncStatusBar from './src/components/SyncStatusBar';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 
@@ -403,6 +404,7 @@ export default function App() {
                   <Stack.Screen name="UserDetail" component={UserDetailScreen} />
                   <Stack.Screen name="MoneyCircle" component={MoneyCircleScreen} />
                   <Stack.Screen name="SyncOffline" component={SyncOfflineScreen} />
+                  <Stack.Screen name="GroupChat" component={GroupChatScreen} />
                 </>
               ) : (
                 <Stack.Screen name="Login" component={LoginScreen} />

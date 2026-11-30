@@ -1,5 +1,5 @@
 import { enqueueWrite } from '../../offline/syncEngine';
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { 
   StyleSheet, 
   View, 
@@ -27,7 +27,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { authService } from '../../services/authService';
 import { notificationService } from '../../services/notificationService';
-import { db } from '../../services/firebase';
+import { chatService } from '../../services/chatService';
+import { db, auth } from '../../services/firebase';
 import { doc, updateDoc, deleteDoc, collection, query, where, onSnapshot } from 'firebase/firestore';
 import Svg, { Circle } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -456,6 +457,45 @@ export default function DashboardTab() {
 
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const [lastReadNotifTs, setLastReadNotifTs] = useState<number>(0);
+  const [hasUnreadChat, setHasUnreadChat] = useState(false);
+
+  // Lightweight listener for unread group chat dot (1 doc read max)
+  useEffect(() => {
+    const groupId = currentAppUser?.teamId;
+    if (!groupId) {
+      setHasUnreadChat(false);
+      return;
+    }
+
+    const myUid = auth.currentUser?.uid || currentAppUser?.id?.split('_')[0] || '';
+    let active = true;
+    const unsub = chatService.subscribeLatestMessage(groupId, async (latest) => {
+      if (!active || !latest) {
+        if (active) setHasUnreadChat(false);
+        return;
+      }
+      if (latest.senderId === myUid) {
+        setHasUnreadChat(false);
+        return;
+      }
+      const lastRead = await chatService.getLastReadTs(groupId);
+      if (active) {
+        setHasUnreadChat(latest.createdAt > lastRead);
+      }
+    });
+
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [currentAppUser?.id, currentAppUser?.teamId]);
+
+  const handleOpenGroupChat = useCallback(() => {
+    if (!currentAppUser?.teamId) return;
+    setHasUnreadChat(false);
+    chatService.markChatRead(currentAppUser.teamId, Date.now());
+    navigation.navigate('GroupChat');
+  }, [currentAppUser?.teamId, navigation]);
 
   useEffect(() => {
     appStorage.getItem('@last_read_notif_ts').then((val: any) => {
@@ -1306,6 +1346,32 @@ export default function DashboardTab() {
             </TouchableOpacity>
           </View>
           <View style={styles.headerActions}>
+            {Boolean(currentAppUser?.teamId) && (
+              <TouchableOpacity
+                style={[styles.iconBtn, { marginRight: 8 }]}
+                onPress={handleOpenGroupChat}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel="Group chat"
+              >
+                <Ionicons name="chatbubbles-outline" size={20} color={colors.textPrimary} />
+                {hasUnreadChat && (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      top: 6,
+                      right: 6,
+                      width: 9,
+                      height: 9,
+                      borderRadius: 4.5,
+                      backgroundColor: colors.primary,
+                      borderWidth: 1.5,
+                      borderColor: colors.surface,
+                    }}
+                  />
+                )}
+              </TouchableOpacity>
+            )}
             <TouchableOpacity 
               style={[styles.iconBtn, { marginRight: 8 }]} 
               onPress={() => setTutorialModalVisible(true)} 
