@@ -24,6 +24,8 @@ import { expenseService } from './src/services/expenseService';
 import { notificationService } from './src/services/notificationService';
 import { useStore } from './src/store/useStore';
 import { getThemeColors } from './src/utils/theme';
+import { getLiveExpensesWindowStart } from './src/utils/expenseRange';
+import { AppUser } from './src/models/types';
 
 import CustomToast from './src/components/CustomToast';
 
@@ -83,7 +85,17 @@ function TabNavigator() {
 }
 
 export default function App() {
-  const { currentAppUser, setCurrentAppUser, setExpenses, setMembers, setAttendance, setUserTeams, darkMode } = useStore();
+  const {
+    currentAppUser,
+    setCurrentAppUser,
+    setLiveWindow,
+    setLiveExpenses,
+    clearExpenseState,
+    setMembers,
+    setAttendance,
+    setUserTeams,
+    darkMode,
+  } = useStore();
   const [initializing, setInitializing] = useState(true);
   const [splashMounted, setSplashMounted] = useState(true);
   const splashOpacity = React.useRef(new Animated.Value(1)).current;
@@ -186,7 +198,7 @@ export default function App() {
           if (isMounted) {
             setCurrentAppUser(null);
             setUserTeams([]);
-            setExpenses([]);
+            clearExpenseState();
             setMembers([]);
           }
         }
@@ -247,11 +259,17 @@ export default function App() {
     if (!currentAppUser) return;
 
     const teamIdToListen = currentAppUser.teamId || `personal_${currentAppUser.id.split('_')[0]}`;
+    const liveWindowStart = getLiveExpensesWindowStart();
+    setLiveWindow(teamIdToListen, liveWindowStart);
 
-    // 1. Listen for Team Expenses
-    const unsubExpenses = expenseService.getTeamExpenses(teamIdToListen, (data) => {
-      setExpenses(data);
-    });
+    // 1. Single active real-time listener for Team Expenses bounded to rolling recent window
+    const unsubExpenses = expenseService.getTeamExpenses(
+      teamIdToListen,
+      (data) => {
+        setLiveExpenses(teamIdToListen, liveWindowStart, data);
+      },
+      { startDate: liveWindowStart }
+    );
 
     // 2. Listen for Team Members
     let unsubMembers = () => {};

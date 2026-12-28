@@ -25,9 +25,15 @@ import { getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { authService } from '../../services/authService';
-import { notificationService } from '../../services/notificationService';
+import {
+  notificationService,
+  NOTIFICATION_TTL_MS,
+  NOTIFICATION_LISTENER_LIMIT,
+} from '../../services/notificationService';
 import { db } from '../../services/firebase';
-import { doc, updateDoc, deleteDoc, collection, query, where, onSnapshot } from 'firebase/firestore';
+import { doc, updateDoc, deleteDoc, collection, query, where, orderBy, limit, Timestamp, onSnapshot } from 'firebase/firestore';
+import { useExpenseRange } from '../../hooks/useExpenseRange';
+import { getMonthBounds } from '../../utils/expenseRange';
 import Svg, { Circle } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GlobalLoader } from '../../components/GlobalLoader';
@@ -149,20 +155,42 @@ export default function DashboardTab() {
     return new Date(userJoinDate.getFullYear(), userJoinDate.getMonth(), 1, 0, 0, 0);
   }, [userJoinDate]);
 
+  const teamIdForExpenses = useMemo(() => {
+    if (!currentAppUser) return null;
+    return activeTeamIdStore || currentAppUser.teamId || `personal_${currentAppUser.id.split('_')[0]}`;
+  }, [currentAppUser, activeTeamIdStore]);
+
+  const selectedMonthBounds = useMemo(() => getMonthBounds(selectedDate), [selectedDate]);
+
+  const {
+    expenses: selectedMonthRangeExpenses,
+    isLoading: isLoadingHistoricalMonth,
+    refresh: refreshHistoricalMonth,
+  } = useExpenseRange({
+    teamId: teamIdForExpenses,
+    startDate: selectedMonthBounds.start,
+    endDate: selectedMonthBounds.end,
+    rangeKey: selectedMonthBounds.key,
+    enabled: Boolean(teamIdForExpenses),
+  });
+
   // Filter expenses restricted to user's join month onwards
   const userVisibleExpenses = useMemo(() => {
-    return expenses.filter(e => {
+    return selectedMonthRangeExpenses.filter(e => {
       const d = new Date(e.date);
       return d >= userJoinMonthStart;
     });
-  }, [expenses, userJoinMonthStart]);
+  }, [selectedMonthRangeExpenses, userJoinMonthStart]);
 
-  const onRefresh = React.useCallback(() => {
+  const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
     const today = new Date();
     setSelectedDate(today);
-    setTimeout(() => setRefreshing(false), 1000);
-  }, []);
+    try {
+      await refreshHistoricalMonth();
+    } catch (e) {}
+    setTimeout(() => setRefreshing(false), 600);
+  }, [refreshHistoricalMonth]);
 
   const flatListRef = useRef<FlatList>(null);
 
@@ -200,12 +228,27 @@ export default function DashboardTab() {
     }
   }, [selectedIndex]);
 
+  // Run session- and 24h-throttled batched cleanup of expired notifications outside onSnapshot
+  useEffect(() => {
+    if (!currentAppUser) return;
+    const teamIdToClean = activeTeamIdStore || currentAppUser.teamId || `personal_${currentAppUser.id.split('_')[0]}`;
+    if (!teamIdToClean) return;
+    notificationService.cleanupExpiredNotifications(teamIdToClean).catch(() => {});
+  }, [currentAppUser?.id, activeTeamIdStore, currentAppUser?.teamId]);
+
   useEffect(() => {
     if (!currentAppUser) return;
     const teamIdToListen = activeTeamIdStore || currentAppUser.teamId || `personal_${currentAppUser.id.split('_')[0]}`;
     if (!teamIdToListen) return;
 
-    const q = query(collection(db, 'notifications'), where('teamId', '==', teamIdToListen));
+    const cutoffTsAtSubscribe = Date.now() - NOTIFICATION_TTL_MS;
+    const q = query(
+      collection(db, 'notifications'),
+      where('teamId', '==', teamIdToListen),
+      where('createdAt', '>=', Timestamp.fromMillis(cutoffTsAtSubscribe)),
+      orderBy('createdAt', 'desc'),
+      limit(NOTIFICATION_LISTENER_LIMIT)
+    );
     
     return onSnapshot(q, async (snap) => {
       let storedTs = lastReadNotifTs;
@@ -216,8 +259,7 @@ export default function DashboardTab() {
         } catch (e) {}
       }
 
-      const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-      const cutoffTs = Date.now() - SEVEN_DAYS_MS;
+      const cutoffTs = Date.now() - NOTIFICATION_TTL_MS;
 
       let unreadCount = 0;
       snap.docs.forEach(d => {
@@ -227,9 +269,7 @@ export default function DashboardTab() {
           createdDate = data.createdAt.toDate ? data.createdAt.toDate() : new Date(data.createdAt);
         }
 
-        // Auto-delete notifications older than 7 days
         if (createdDate.getTime() < cutoffTs) {
-          deleteDoc(doc(db, 'notifications', d.id)).catch(() => {});
           return;
         }
 

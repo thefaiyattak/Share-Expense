@@ -8,9 +8,12 @@ import {
   ScrollView,
   Share,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../store/useStore';
+import { useExpenseRange } from '../hooks/useExpenseRange';
+import { getMonthBounds, getCustomRangeKey } from '../utils/expenseRange';
 import { getThemeColors } from '../utils/theme';
 import { settlementService, SettlementSummary } from '../services/settlementService';
 import { expenseService } from '../services/expenseService';
@@ -39,7 +42,7 @@ export default function SettlementModal({
   modalBottomPadding = 20,
   initialMonthDate,
 }: SettlementModalProps) {
-  const { darkMode, expenses, members, currentAppUser } = useStore();
+  const { darkMode, activeTeamId, members, currentAppUser } = useStore();
   const colors = getThemeColors(darkMode);
   const styles = getStyles(colors, darkMode);
 
@@ -111,28 +114,39 @@ export default function SettlementModal({
     return 'All-Time';
   }, [periodType, selectedMonthDate, customStartDate, customEndDate]);
 
-  // Filter expenses based on selected period
-  const filteredExpenses = useMemo(() => {
-    let start: Date;
-    let end: Date;
+  const teamIdForExpenses = useMemo(() => {
+    if (!currentAppUser) return null;
+    return activeTeamId || currentAppUser.teamId || `personal_${currentAppUser.id.split('_')[0]}`;
+  }, [currentAppUser, activeTeamId]);
 
+  const settlementRange = useMemo(() => {
     if (periodType === 'month') {
-      start = new Date(selectedMonthDate.getFullYear(), selectedMonthDate.getMonth(), 1, 0, 0, 0);
-      end = new Date(selectedMonthDate.getFullYear(), selectedMonthDate.getMonth() + 1, 0, 23, 59, 59);
-    } else if (periodType === 'custom') {
-      start = new Date(customStartDate);
-      start.setHours(0, 0, 0, 0);
-      end = new Date(customEndDate);
-      end.setHours(23, 59, 59, 999);
-    } else {
-      return expenses;
+      const { start, end, key } = getMonthBounds(selectedMonthDate);
+      return { start, end, key };
     }
+    if (periodType === 'custom') {
+      const start = new Date(customStartDate);
+      start.setHours(0, 0, 0, 0);
+      const end = new Date(customEndDate);
+      end.setHours(23, 59, 59, 999);
+      return { start, end, key: getCustomRangeKey(start, end) };
+    }
+    return { start: null as Date | null, end: null as Date | null, key: 'all' };
+  }, [periodType, selectedMonthDate, customStartDate, customEndDate]);
 
-    return expenses.filter(e => {
-      const d = e.date instanceof Date ? e.date : new Date(e.date);
-      return d >= start && d <= end;
-    });
-  }, [expenses, periodType, selectedMonthDate, customStartDate, customEndDate]);
+  // Load expenses on demand for historical months, custom ranges, or all-time
+  const {
+    expenses: filteredExpenses,
+    isLoading: isLoadingSettlementRange,
+    isComplete: isSettlementRangeComplete,
+    error: settlementRangeError,
+  } = useExpenseRange({
+    teamId: teamIdForExpenses,
+    startDate: settlementRange.start,
+    endDate: settlementRange.end,
+    rangeKey: settlementRange.key,
+    enabled: Boolean(visible && teamIdForExpenses),
+  });
 
   // Calculate settlement dynamically based on filtered expenses
   const settlement = useMemo(() => {
@@ -379,7 +393,14 @@ export default function SettlementModal({
             contentContainerStyle={{ paddingBottom: 16 }}
             showsVerticalScrollIndicator={false}
           >
-            {activeTab === 'pool' ? (
+            {(isLoadingSettlementRange || !isSettlementRangeComplete) ? (
+              <View style={{ paddingVertical: 48, alignItems: 'center', justifyContent: 'center' }}>
+                <ActivityIndicator size="large" color={colors.primary} />
+                <Text style={{ marginTop: 12, fontSize: 13, color: colors.textSecondary, textAlign: 'center' }}>
+                  {settlementRangeError || `Loading expenses for ${periodLabel}...`}
+                </Text>
+              </View>
+            ) : activeTab === 'pool' ? (
               /* TAB 1: WALLET POOL REFUND */
               <View style={{ width: '100%', paddingTop: 4 }}>
                 {/* Clean, Non-congested Pool Summary Card */}

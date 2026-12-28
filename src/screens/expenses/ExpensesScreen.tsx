@@ -19,6 +19,8 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../../store/useStore';
+import { useExpenseRange } from '../../hooks/useExpenseRange';
+import { getMonthBounds } from '../../utils/expenseRange';
 import { getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { authService } from '../../services/authService';
@@ -74,10 +76,36 @@ export default function ExpensesScreen() {
     });
   };
 
-  const onRefresh = React.useCallback(() => {
+  const teamIdForExpenses = React.useMemo(() => {
+    if (!currentAppUser) return null;
+    return activeTeamId || currentAppUser.teamId || `personal_${currentAppUser.id.split('_')[0]}`;
+  }, [currentAppUser, activeTeamId]);
+
+  const selectedMonthBounds = React.useMemo(() => getMonthBounds(selectedMonthDate), [selectedMonthDate]);
+  const selectedMonthStart = selectedMonthBounds.start;
+  const selectedMonthEnd = selectedMonthBounds.end;
+
+  const {
+    expenses: visibleExpenses,
+    isLoading: isLoadingMonth,
+    isComplete: isMonthComplete,
+    error: monthRangeError,
+    refresh: refreshMonthRange,
+  } = useExpenseRange({
+    teamId: teamIdForExpenses,
+    startDate: selectedMonthStart,
+    endDate: selectedMonthEnd,
+    rangeKey: selectedMonthBounds.key,
+    enabled: Boolean(teamIdForExpenses),
+  });
+
+  const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1000);
-  }, []);
+    try {
+      await refreshMonthRange();
+    } catch (e) {}
+    setTimeout(() => setRefreshing(false), 500);
+  }, [refreshMonthRange]);
 
   const colors = getThemeColors(darkMode);
   const styles = getStyles(colors, darkMode);
@@ -92,21 +120,6 @@ export default function ExpensesScreen() {
       : new Date(currentAppUser.createdAt);
     return isNaN(d.getTime()) ? new Date(0) : d;
   }, [currentAppUser?.createdAt]);
-
-  const selectedMonthStart = React.useMemo(() => {
-    return new Date(selectedMonthDate.getFullYear(), selectedMonthDate.getMonth(), 1, 0, 0, 0);
-  }, [selectedMonthDate]);
-
-  const selectedMonthEnd = React.useMemo(() => {
-    return new Date(selectedMonthDate.getFullYear(), selectedMonthDate.getMonth() + 1, 0, 23, 59, 59);
-  }, [selectedMonthDate]);
-
-  const visibleExpenses = React.useMemo(() => {
-    return expenses.filter(e => {
-      const d = new Date(e.date);
-      return d >= selectedMonthStart && d <= selectedMonthEnd;
-    });
-  }, [expenses, selectedMonthStart, selectedMonthEnd]);
 
   const currentMonthKey = React.useMemo(() => {
     return `${selectedMonthDate.getFullYear()}-${String(selectedMonthDate.getMonth() + 1).padStart(2, '0')}`;
@@ -530,6 +543,14 @@ export default function ExpensesScreen() {
         </View>
 
         {/* Collective Wallet Hero Card */}
+        {(isLoadingMonth || !isMonthComplete) ? (
+          <View style={[styles.summaryCard, { alignItems: 'center', justifyContent: 'center', paddingVertical: 28 }]}>
+            <ActivityIndicator size="small" color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', marginTop: 10, fontSize: 13, fontWeight: '600' }}>
+              {monthRangeError || 'Loading expenses for selected month...'}
+            </Text>
+          </View>
+        ) : (
         <View style={styles.summaryCard}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <View>
@@ -559,6 +580,7 @@ export default function ExpensesScreen() {
             </View>
           </View>
         </View>
+        )}
 
         {/* Admin Team controls */}
         {isAdmin && activeTeamId && (

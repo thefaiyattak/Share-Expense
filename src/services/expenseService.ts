@@ -8,14 +8,60 @@ import {
   query, 
   where, 
   orderBy, 
+  limit,
+  startAfter,
   onSnapshot, 
   getDocs, 
   writeBatch, 
-  Timestamp 
+  Timestamp,
+  QueryConstraint,
+  QueryDocumentSnapshot,
+  DocumentData
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { Expense, Attendance, EditHistory, MealCategory } from '../models/types';
-import { notificationService } from './notificationService';
+import { notificationService, NOTIFICATION_TTL_MS } from './notificationService';
+import { getLiveExpensesWindowStart } from '../utils/expenseRange';
+
+export const DEFAULT_EDIT_HISTORY_PAGE_SIZE = 25;
+
+export interface EditHistoryPageMeta {
+  lastDoc: QueryDocumentSnapshot<DocumentData> | null;
+  hasMore: boolean;
+}
+
+export interface EditHistoryPageResult extends EditHistoryPageMeta {
+  items: EditHistory[];
+}
+
+const toDateSafe = (val: any): Date => {
+  if (!val) return new Date();
+  if (val instanceof Date) return val;
+  if (typeof val.toDate === 'function') return val.toDate();
+  return new Date(val);
+};
+
+const mapExpenseDoc = (d: QueryDocumentSnapshot<DocumentData>): Expense => {
+  const data = d.data();
+  return {
+    id: d.id,
+    ...data,
+    date: toDateSafe(data.date),
+    createdAt: toDateSafe(data.createdAt),
+    lastEditedAt: data.lastEditedAt ? toDateSafe(data.lastEditedAt) : undefined
+  } as Expense;
+};
+
+const mapEditHistoryDoc = (d: QueryDocumentSnapshot<DocumentData>): EditHistory => {
+  const data = d.data();
+  return {
+    id: d.id,
+    ...data,
+    timestamp: data.timestamp
+      ? (typeof data.timestamp.toDate === 'function' ? data.timestamp.toDate() : new Date(data.timestamp))
+      : new Date()
+  } as EditHistory;
+};
 
 export const expenseService = {
   addExpense: async (e: Omit<Expense, 'id'>): Promise<string> => {
@@ -270,52 +316,68 @@ export const expenseService = {
     if (params.teamId) {
       const notifType = params.entityType === 'wallet' ? 'walletUpdates' : 'editExpense';
       const notifRef = doc(collection(db, 'notifications'));
+      const nowMs = Date.now();
       batch.set(notifRef, {
         teamId: params.teamId,
         title: params.entityType === 'wallet' ? 'Wallet Updated' : 'Item Updated',
         desc: `${params.userName} updated ${params.itemName || params.entityType}`,
         notifType,
-        createdAt: Timestamp.now()
+        createdAt: Timestamp.fromMillis(nowMs),
+        expiresAt: Timestamp.fromMillis(nowMs + NOTIFICATION_TTL_MS)
       });
     }
 
     await batch.commit();
   },
 
-  getTeamExpenses: (teamId: string, callback: (expenses: Expense[]) => void) => {
-    const toDateSafe = (val: any) => {
-      if (!val) return new Date();
-      if (typeof val.toDate === 'function') return val.toDate();
-      return new Date(val);
-    };
-
+  getTeamExpenses: (
+    teamId: string,
+    callback: (expenses: Expense[]) => void,
+    options?: {
+      startDate?: Date;
+      onError?: (err: Error) => void;
+    }
+  ) => {
+    const windowStart = options?.startDate ?? getLiveExpensesWindowStart();
     const q = query(
-      collection(db, 'expenses'), 
-      where('teamId', '==', teamId), 
+      collection(db, 'expenses'),
+      where('teamId', '==', teamId),
+      where('date', '>=', Timestamp.fromDate(windowStart)),
       orderBy('date', 'desc')
     );
-    return onSnapshot(q, (snap) => {
-      const expenses = snap.docs.map(d => {
-        const data = d.data();
-        return {
-          id: d.id,
-          ...data,
-          date: toDateSafe(data.date),
-          createdAt: toDateSafe(data.createdAt),
-          lastEditedAt: data.lastEditedAt ? toDateSafe(data.lastEditedAt) : undefined
-        } as Expense;
-      });
-      callback(expenses);
-    });
+    return onSnapshot(
+      q,
+      (snap) => {
+        const expenses = snap.docs.map(mapExpenseDoc);
+        callback(expenses);
+      },
+      (err) => {
+        console.warn('getTeamExpenses listener error:', err);
+        options?.onError?.(err);
+      }
+    );
+  },
+
+  getTeamExpensesInRange: async (
+    teamId: string,
+    startDate?: Date | null,
+    endDate?: Date | null
+  ): Promise<Expense[]> => {
+    const constraints: QueryConstraint[] = [where('teamId', '==', teamId)];
+    if (startDate) {
+      constraints.push(where('date', '>=', Timestamp.fromDate(startDate)));
+    }
+    if (endDate) {
+      constraints.push(where('date', '<=', Timestamp.fromDate(endDate)));
+    }
+    constraints.push(orderBy('date', 'desc'));
+
+    const q = query(collection(db, 'expenses'), ...constraints);
+    const snap = await getDocs(q);
+    return snap.docs.map(mapExpenseDoc);
   },
 
   getUserExpenses: (teamId: string, userId: string, callback: (expenses: Expense[]) => void) => {
-    const toDateSafe = (val: any) => {
-      if (!val) return new Date();
-      if (typeof val.toDate === 'function') return val.toDate();
-      return new Date(val);
-    };
-
     const q = query(
       collection(db, 'expenses'), 
       where('teamId', '==', teamId), 
@@ -323,62 +385,101 @@ export const expenseService = {
       orderBy('date', 'desc')
     );
     return onSnapshot(q, (snap) => {
-      const expenses = snap.docs.map(d => {
-        const data = d.data();
-        return {
-          id: d.id,
-          ...data,
-          date: toDateSafe(data.date),
-          createdAt: toDateSafe(data.createdAt),
-          lastEditedAt: data.lastEditedAt ? toDateSafe(data.lastEditedAt) : undefined
-        } as Expense;
-      });
+      const expenses = snap.docs.map(mapExpenseDoc);
       callback(expenses);
     });
   },
 
-  getEditHistory: (entityId: string, callback: (history: EditHistory[]) => void) => {
+  getEditHistory: (
+    entityId: string,
+    callback: (history: EditHistory[], meta?: EditHistoryPageMeta) => void,
+    pageSize: number = DEFAULT_EDIT_HISTORY_PAGE_SIZE
+  ) => {
     const q = query(
-      collection(db, 'editHistory'), 
-      where('entityId', '==', entityId)
+      collection(db, 'editHistory'),
+      where('entityId', '==', entityId),
+      orderBy('timestamp', 'desc'),
+      limit(pageSize)
     );
     return onSnapshot(q, (snap) => {
-      const history = snap.docs.map(d => {
-        const data = d.data();
-        return {
-          id: d.id,
-          ...data,
-          timestamp: data.timestamp ? (typeof data.timestamp.toDate === 'function' ? data.timestamp.toDate() : new Date(data.timestamp)) : new Date()
-        } as EditHistory;
+      const history = snap.docs.map(mapEditHistoryDoc);
+      const lastDoc = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null;
+      callback(history, {
+        lastDoc,
+        hasMore: snap.docs.length === pageSize,
       });
-      history.sort((a, b) => (b.timestamp?.getTime() || 0) - (a.timestamp?.getTime() || 0));
-      callback(history);
     }, (err) => {
       console.warn('getEditHistory listener error:', err);
-      callback([]);
+      callback([], { lastDoc: null, hasMore: false });
     });
   },
 
-  getTeamEditHistory: (teamId: string, callback: (history: EditHistory[]) => void) => {
+  getEditHistoryPage: async (
+    entityId: string,
+    cursor: QueryDocumentSnapshot<DocumentData>,
+    pageSize: number = DEFAULT_EDIT_HISTORY_PAGE_SIZE
+  ): Promise<EditHistoryPageResult> => {
     const q = query(
-      collection(db, 'editHistory'), 
-      where('teamId', '==', teamId)
+      collection(db, 'editHistory'),
+      where('entityId', '==', entityId),
+      orderBy('timestamp', 'desc'),
+      startAfter(cursor),
+      limit(pageSize)
+    );
+    const snap = await getDocs(q);
+    const items = snap.docs.map(mapEditHistoryDoc);
+    const lastDoc = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null;
+    return {
+      items,
+      lastDoc,
+      hasMore: snap.docs.length === pageSize,
+    };
+  },
+
+  getTeamEditHistory: (
+    teamId: string,
+    callback: (history: EditHistory[], meta?: EditHistoryPageMeta) => void,
+    pageSize: number = DEFAULT_EDIT_HISTORY_PAGE_SIZE
+  ) => {
+    const q = query(
+      collection(db, 'editHistory'),
+      where('teamId', '==', teamId),
+      orderBy('timestamp', 'desc'),
+      limit(pageSize)
     );
     return onSnapshot(q, (snap) => {
-      const history = snap.docs.map(d => {
-        const data = d.data();
-        return {
-          id: d.id,
-          ...data,
-          timestamp: data.timestamp ? (typeof data.timestamp.toDate === 'function' ? data.timestamp.toDate() : new Date(data.timestamp)) : new Date()
-        } as EditHistory;
+      const history = snap.docs.map(mapEditHistoryDoc);
+      const lastDoc = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null;
+      callback(history, {
+        lastDoc,
+        hasMore: snap.docs.length === pageSize,
       });
-      history.sort((a, b) => (b.timestamp?.getTime() || 0) - (a.timestamp?.getTime() || 0));
-      callback(history);
     }, (err) => {
       console.warn('getTeamEditHistory listener error:', err);
-      callback([]);
+      callback([], { lastDoc: null, hasMore: false });
     });
+  },
+
+  getTeamEditHistoryPage: async (
+    teamId: string,
+    cursor: QueryDocumentSnapshot<DocumentData>,
+    pageSize: number = DEFAULT_EDIT_HISTORY_PAGE_SIZE
+  ): Promise<EditHistoryPageResult> => {
+    const q = query(
+      collection(db, 'editHistory'),
+      where('teamId', '==', teamId),
+      orderBy('timestamp', 'desc'),
+      startAfter(cursor),
+      limit(pageSize)
+    );
+    const snap = await getDocs(q);
+    const items = snap.docs.map(mapEditHistoryDoc);
+    const lastDoc = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null;
+    return {
+      items,
+      lastDoc,
+      hasMore: snap.docs.length === pageSize,
+    };
   },
 
   markAttendance: async (params: {

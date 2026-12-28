@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   StyleSheet, 
   View, 
@@ -9,10 +9,11 @@ import {
   ActivityIndicator 
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import { getThemeColors } from '../utils/theme';
 import { useStore } from '../store/useStore';
 import { EditHistory } from '../models/types';
-import { expenseService } from '../services/expenseService';
+import { expenseService, DEFAULT_EDIT_HISTORY_PAGE_SIZE } from '../services/expenseService';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardVisible } from '../utils/useKeyboardVisible';
 
@@ -30,24 +31,65 @@ export default function ChangeHistoryModal({ visible, onClose, entityId }: Chang
   const colors = getThemeColors(darkMode);
   const styles = getStyles(colors);
 
-  const [historyList, setHistoryList] = useState<EditHistory[]>([]);
+  const [liveHistory, setLiveHistory] = useState<EditHistory[]>([]);
+  const [olderHistory, setOlderHistory] = useState<EditHistory[]>([]);
+  const [cursor, setCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const hasLoadedOlderRef = useRef(false);
+
+  const historyList = useMemo(() => {
+    if (olderHistory.length === 0) return liveHistory;
+    const seen = new Set<string>();
+    const combined: EditHistory[] = [];
+    for (const item of [...liveHistory, ...olderHistory]) {
+      const key = item.id || `${item.entityId}_${item.timestamp?.getTime?.() || 0}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        combined.push(item);
+      }
+    }
+    return combined;
+  }, [liveHistory, olderHistory]);
 
   useEffect(() => {
     if (!visible) return;
     setLoading(true);
+    setLiveHistory([]);
+    setOlderHistory([]);
+    setCursor(null);
+    setHasMore(false);
+    setLoadingMore(false);
+    hasLoadedOlderRef.current = false;
 
-    let unsub: () => void;
+    let unsub: (() => void) | undefined;
     if (entityId) {
-      unsub = expenseService.getEditHistory(entityId, (data) => {
-        setHistoryList(data);
-        setLoading(false);
-      });
+      unsub = expenseService.getEditHistory(
+        entityId,
+        (data, meta) => {
+          setLiveHistory(data);
+          if (!hasLoadedOlderRef.current) {
+            setCursor(meta?.lastDoc ?? null);
+            setHasMore(Boolean(meta?.hasMore));
+          }
+          setLoading(false);
+        },
+        DEFAULT_EDIT_HISTORY_PAGE_SIZE
+      );
     } else if (activeTeamId) {
-      unsub = expenseService.getTeamEditHistory(activeTeamId, (data) => {
-        setHistoryList(data);
-        setLoading(false);
-      });
+      unsub = expenseService.getTeamEditHistory(
+        activeTeamId,
+        (data, meta) => {
+          setLiveHistory(data);
+          if (!hasLoadedOlderRef.current) {
+            setCursor(meta?.lastDoc ?? null);
+            setHasMore(Boolean(meta?.hasMore));
+          }
+          setLoading(false);
+        },
+        DEFAULT_EDIT_HISTORY_PAGE_SIZE
+      );
     } else {
       setLoading(false);
     }
@@ -56,6 +98,29 @@ export default function ChangeHistoryModal({ visible, onClose, entityId }: Chang
       if (unsub) unsub();
     };
   }, [visible, entityId, activeTeamId]);
+
+  const handleLoadMore = async () => {
+    if (loadingMore || !hasMore || !cursor) return;
+    setLoadingMore(true);
+    try {
+      const page = entityId
+        ? await expenseService.getEditHistoryPage(entityId, cursor, DEFAULT_EDIT_HISTORY_PAGE_SIZE)
+        : activeTeamId
+        ? await expenseService.getTeamEditHistoryPage(activeTeamId, cursor, DEFAULT_EDIT_HISTORY_PAGE_SIZE)
+        : null;
+
+      if (page) {
+        hasLoadedOlderRef.current = true;
+        setOlderHistory((prev) => [...prev, ...page.items]);
+        setCursor(page.lastDoc);
+        setHasMore(page.hasMore);
+      }
+    } catch (err) {
+      console.warn('Failed to load older edit history:', err);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const formatTime = (d: Date) => {
     if (!d || isNaN(d.getTime())) return '';
@@ -178,6 +243,21 @@ export default function ChangeHistoryModal({ visible, onClose, entityId }: Chang
               renderItem={renderHistoryItem}
               contentContainerStyle={{ paddingBottom: 20 }}
               showsVerticalScrollIndicator={false}
+              ListFooterComponent={
+                hasMore ? (
+                  <TouchableOpacity
+                    style={styles.loadMoreBtn}
+                    onPress={handleLoadMore}
+                    disabled={loadingMore}
+                  >
+                    {loadingMore ? (
+                      <ActivityIndicator size="small" color={colors.primary} />
+                    ) : (
+                      <Text style={styles.loadMoreText}>Load Older History</Text>
+                    )}
+                  </TouchableOpacity>
+                ) : null
+              }
             />
           )}
 
@@ -292,5 +372,21 @@ const getStyles = (colors: any) => StyleSheet.create({
     fontSize: 11,
     color: colors.textSecondary,
     marginVertical: 1,
+  },
+  loadMoreBtn: {
+    marginTop: 6,
+    marginBottom: 8,
+    paddingVertical: 11,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background,
+  },
+  loadMoreText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.primary,
   },
 });

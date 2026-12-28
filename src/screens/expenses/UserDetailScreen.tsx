@@ -25,6 +25,8 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 }
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../../store/useStore';
+import { useExpenseRange } from '../../hooks/useExpenseRange';
+import { getMonthBounds } from '../../utils/expenseRange';
 import { getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -142,21 +144,26 @@ export default function UserDetailScreen() {
     });
   };
 
-  const selectedMonthStart = React.useMemo(() => {
-    return new Date(selectedMonthDate.getFullYear(), selectedMonthDate.getMonth(), 1, 0, 0, 0);
-  }, [selectedMonthDate]);
+  const teamIdForExpenses = React.useMemo(() => {
+    if (!currentAppUser) return null;
+    return activeTeamId || currentAppUser.teamId || `personal_${currentAppUser.id.split('_')[0]}`;
+  }, [currentAppUser, activeTeamId]);
 
-  const selectedMonthEnd = React.useMemo(() => {
-    return new Date(selectedMonthDate.getFullYear(), selectedMonthDate.getMonth() + 1, 0, 23, 59, 59);
-  }, [selectedMonthDate]);
+  const selectedMonthBounds = React.useMemo(() => getMonthBounds(selectedMonthDate), [selectedMonthDate]);
+  const selectedMonthStart = selectedMonthBounds.start;
+  const selectedMonthEnd = selectedMonthBounds.end;
 
-  // All team expenses for the selected month
-  const monthTeamExpenses = React.useMemo(() => {
-    return expenses.filter((e) => {
-      const expDate = new Date(e.date);
-      return expDate >= selectedMonthStart && expDate <= selectedMonthEnd;
-    });
-  }, [expenses, selectedMonthStart, selectedMonthEnd]);
+  // All team expenses for the selected month (live window or cached historical range)
+  const {
+    expenses: monthTeamExpenses,
+    isLoading: isLoadingMonthExpenses,
+  } = useExpenseRange({
+    teamId: teamIdForExpenses,
+    startDate: selectedMonthStart,
+    endDate: selectedMonthEnd,
+    rangeKey: selectedMonthBounds.key,
+    enabled: Boolean(teamIdForExpenses),
+  });
 
   // Filter user specific expenses for selected month
   const userExpenses = React.useMemo(() => {
@@ -562,6 +569,7 @@ export default function UserDetailScreen() {
         previousState
       );
 
+      useStore.getState().invalidateHistoricalRanges();
       setSelectedExpense(null);
       Alert.alert('Success', 'Expense updated successfully.');
     } catch (e: any) {
@@ -598,6 +606,7 @@ export default function UserDetailScreen() {
                 currentAppUser?.id || '',
                 currentAppUser?.name || 'Unknown'
               );
+              useStore.getState().invalidateHistoricalRanges();
               setSelectedExpense(null);
               Alert.alert('Success', 'Expense deleted.');
             } catch (e: any) {
