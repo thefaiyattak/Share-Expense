@@ -5,6 +5,7 @@ import {
   HistoricalExpenseRangeEntry,
   isRangeCoveredByLiveWindow,
 } from '../utils/expenseRange';
+import { DEFAULT_CATEGORY_COLORS } from '../utils/theme';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
 
@@ -75,10 +76,10 @@ export const useStore = create<AppState>((set, get) => ({
   members: [],
   attendance: [],
   categoryColors: {
-    breakfast: '#FFA726',
-    lunch: '#4CAF50',
-    dinner: '#5C6BC0',
-    utility: '#EF5350',
+    breakfast: DEFAULT_CATEGORY_COLORS.breakfast,
+    lunch: DEFAULT_CATEGORY_COLORS.lunch,
+    dinner: DEFAULT_CATEGORY_COLORS.dinner,
+    utility: DEFAULT_CATEGORY_COLORS.utility,
   },
   toast: null,
 

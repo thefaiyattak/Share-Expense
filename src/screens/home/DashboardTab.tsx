@@ -1425,26 +1425,26 @@ export default function DashboardTab() {
             style={[
               styles.statCard, 
               { 
-                backgroundColor: darkMode ? '#1A3323' : '#E8F5E9',
-                borderColor: darkMode ? '#2E7D32' : '#C8E6C9',
+                backgroundColor: colors.primarySurface,
+                borderColor: colors.primary,
               }
             ]}
             onPress={openWalletModal}
             activeOpacity={0.8}
           >
             <View style={styles.statHeader}>
-              <Ionicons name="wallet-outline" size={18} color={darkMode ? '#81C784' : '#2E7D32'} />
-              <Text style={[styles.statLabel, { color: darkMode ? '#81C784' : '#2E7D32', fontWeight: '700' }]}>My Wallet</Text>
-              <Ionicons name="add-circle" size={16} color={darkMode ? '#81C784' : '#2E7D32'} style={{ marginLeft: 'auto' }} />
+              <Ionicons name="wallet-outline" size={18} color={colors.onPrimarySurface} />
+              <Text style={[styles.statLabel, { color: colors.onPrimarySurface, fontWeight: '700' }]}>My Wallet</Text>
+              <Ionicons name="add-circle" size={16} color={colors.onPrimarySurface} style={{ marginLeft: 'auto' }} />
             </View>
-            <Text style={[styles.statValue, { color: darkMode ? '#FFFFFF' : '#2E7D32' }]}>
+            <Text style={[styles.statValue, { color: colors.onPrimarySurface }]}>
               {formatAmount(myWallet)}
             </Text>
-            <View style={[styles.statSubRow, { borderTopColor: darkMode ? 'rgba(129, 199, 132, 0.25)' : 'rgba(46, 125, 50, 0.25)', paddingTop: 6 }]}>
-              <Text style={{ fontSize: 11, fontWeight: '700', color: darkMode ? '#FF8A80' : '#D32F2F', marginVertical: 1 }}>
+            <View style={[styles.statSubRow, { borderTopColor: colors.border, paddingTop: 6 }]}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.error, marginVertical: 1 }}>
                 Spent: {formatAmount(myShare)}
               </Text>
-              <Text style={{ fontSize: 11, fontWeight: '700', color: darkMode ? '#FFB74D' : '#E65100', marginVertical: 1 }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.onWarningSurface, marginVertical: 1 }}>
                 Left: {formatAmount(myWallet - myShare)}
               </Text>
             </View>
@@ -1455,23 +1455,23 @@ export default function DashboardTab() {
             style={[
               styles.statCard, 
               { 
-                backgroundColor: darkMode ? '#33261A' : '#FFF3E0',
-                borderColor: darkMode ? '#E65100' : '#FFE0B2',
+                backgroundColor: colors.warningSurface,
+                borderColor: colors.warning,
               }
             ]}
           >
             <View style={styles.statHeader}>
-              <Ionicons name="people-outline" size={18} color={darkMode ? '#FFB74D' : '#E65100'} />
-              <Text style={[styles.statLabel, { color: darkMode ? '#FFB74D' : '#E65100', fontWeight: '700' }]}>Collective Wallet</Text>
+              <Ionicons name="people-outline" size={18} color={colors.onWarningSurface} />
+              <Text style={[styles.statLabel, { color: colors.onWarningSurface, fontWeight: '700' }]}>Collective Wallet</Text>
             </View>
-            <Text style={[styles.statValue, { color: darkMode ? '#FFFFFF' : '#E65100' }]}>
+            <Text style={[styles.statValue, { color: colors.onWarningSurface }]}>
               {formatAmount(totalWallet)}
             </Text>
-            <View style={[styles.statSubRow, { borderTopColor: darkMode ? 'rgba(255, 183, 77, 0.25)' : 'rgba(230, 81, 0, 0.25)', paddingTop: 6 }]}>
-              <Text style={{ fontSize: 11, fontWeight: '700', color: darkMode ? '#FF8A80' : '#D32F2F', marginVertical: 1 }}>
+            <View style={[styles.statSubRow, { borderTopColor: colors.border, paddingTop: 6 }]}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.error, marginVertical: 1 }}>
                 Spent: {formatAmount(totalSpending)}
               </Text>
-              <Text style={{ fontSize: 11, fontWeight: '700', color: darkMode ? '#FFB74D' : '#E65100', marginVertical: 1 }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: colors.onWarningSurface, marginVertical: 1 }}>
                 Left: {formatAmount(totalWallet - totalSpending)}
               </Text>
             </View>

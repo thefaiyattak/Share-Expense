@@ -16,7 +16,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
 import { useExpenseRange } from '../../hooks/useExpenseRange';
 import { getCustomRangeKey, parseLocalYmd } from '../../utils/expenseRange';
-import { createThemedStyles, getThemeColors } from '../../utils/theme';
+import { createThemedStyles, getThemeColors, getAccessibleCategoryColor } from '../../utils/theme';
 import { formatCurrencyAmount, shortDayFormatter, shortMonthFormatter } from '../../utils/formatters';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { G, Circle, Rect, Line, Text as SvgText, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
@@ -197,10 +197,20 @@ export default function StatisticsScreen() {
     [filteredExpenses, filter, customStart, customEnd]
   );
 
+  const accessibleCategoryColors = useMemo(
+    () => ({
+      breakfast: getAccessibleCategoryColor('breakfast', categoryColors.breakfast, darkMode),
+      lunch: getAccessibleCategoryColor('lunch', categoryColors.lunch, darkMode),
+      dinner: getAccessibleCategoryColor('dinner', categoryColors.dinner, darkMode),
+      utility: getAccessibleCategoryColor('utility', categoryColors.utility, darkMode),
+    }),
+    [categoryColors, darkMode]
+  );
+
   // Memoized chart series coordinates (independent of selectedBarIndex)
   const { categories: chartCategories, colStep, catPointsMap } = useMemo(
-    () => computeChartSeries(daysData, categoryColors),
-    [daysData, categoryColors]
+    () => computeChartSeries(daysData, accessibleCategoryColors),
+    [daysData, accessibleCategoryColors]
   );
 
   // Guard selectedBarIndex if daysData shrinks after a filter change
@@ -273,7 +283,7 @@ export default function StatisticsScreen() {
                   const strokeDashoffset = circumference - percent * circumference;
                   const rotation = accumulatedPercent * 360;
                   accumulatedPercent += percent;
-                  const color = categoryColors[cat] || colors.textTertiary;
+                  const color = getAccessibleCategoryColor(cat, categoryColors[cat], darkMode);
                   const isSelected = selectedPieCat === cat;
 
                   return (
@@ -307,7 +317,7 @@ export default function StatisticsScreen() {
         <View style={styles.legendContainer}>
           {Object.entries(categoryTotals).map(([cat, amount]) => {
             const pct = totalSpent > 0 ? Math.round((amount / totalSpent) * 100) : 0;
-            const color = categoryColors[cat] || colors.textTertiary;
+            const color = getAccessibleCategoryColor(cat, categoryColors[cat], darkMode);
             const isSelected = selectedPieCat === cat;
 
             return (
@@ -341,10 +351,148 @@ export default function StatisticsScreen() {
 
   // Render Modern Interactive Multi-Line Chart (Matching Reference)
   const renderLineChart = () => {
+<<<<<<< HEAD
     const categories = chartCategories;
     const svgWidth = SVG_WIDTH;
     const svgHeight = SVG_HEIGHT;
     const chartBottom = CHART_BOTTOM;
+=======
+    const shortDayFormatter = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
+    const shortMonthFormatter = new Intl.DateTimeFormat('en-US', { month: 'short' });
+
+    let daysData: { dayName: string; label: string; dateStr: string; totals: Record<string, number>; dayTotal: number }[] = [];
+
+    const getExpenseTotal = (e: any) => {
+      const price = Number(e.price) || 0;
+      const qty = parseFloat(e.quantity) || 1;
+      return price * qty;
+    };
+
+    if (filter === 'Monthly') {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const maxDay = (now.getFullYear() === year && now.getMonth() === month) ? now.getDate() : daysInMonth;
+
+      for (let dayNum = 1; dayNum <= maxDay; dayNum++) {
+        const d = new Date(year, month, dayNum);
+        const dayName = shortDayFormatter.format(d);
+        const label = `${dayNum} ${shortMonthFormatter.format(d)}`;
+        const dateStr = d.toDateString();
+        const catDayTotals: Record<string, number> = { breakfast: 0, lunch: 0, dinner: 0, utility: 0 };
+
+        filteredExpenses.forEach((e) => {
+          const expDate = parseDate(e.date);
+          if (expDate.getFullYear() === d.getFullYear() &&
+              expDate.getMonth() === d.getMonth() &&
+              expDate.getDate() === d.getDate()) {
+            const cat = (e.category || '').toLowerCase();
+            if (catDayTotals[cat] !== undefined) {
+              catDayTotals[cat] += getExpenseTotal(e);
+            }
+          }
+        });
+        const dayTotal = Object.values(catDayTotals).reduce((sum, val) => sum + val, 0);
+        daysData.push({ dayName, label, dateStr, totals: catDayTotals, dayTotal });
+      }
+    } else if (filter === 'Custom' && customStart && customEnd) {
+      try {
+        const start = parseDate(customStart);
+        start.setHours(0, 0, 0, 0);
+        const end = parseDate(customEnd);
+        end.setHours(23, 59, 59, 999);
+
+        const current = new Date(start);
+        while (current <= end) {
+          const d = new Date(current);
+          const dayName = shortDayFormatter.format(d);
+          const label = `${d.getDate()} ${shortMonthFormatter.format(d)}`;
+          const dateStr = d.toDateString();
+          const catDayTotals: Record<string, number> = { breakfast: 0, lunch: 0, dinner: 0, utility: 0 };
+
+          filteredExpenses.forEach((e) => {
+            const expDate = parseDate(e.date);
+            if (expDate.getFullYear() === d.getFullYear() &&
+                expDate.getMonth() === d.getMonth() &&
+                expDate.getDate() === d.getDate()) {
+              const cat = (e.category || '').toLowerCase();
+              if (catDayTotals[cat] !== undefined) {
+                catDayTotals[cat] += getExpenseTotal(e);
+              }
+            }
+          });
+          const dayTotal = Object.values(catDayTotals).reduce((sum, val) => sum + val, 0);
+          daysData.push({ dayName, label, dateStr, totals: catDayTotals, dayTotal });
+          current.setDate(current.getDate() + 1);
+        }
+      } catch (e) {}
+    }
+
+    if (daysData.length === 0) {
+      let targetEnd = new Date();
+      if (filteredExpenses.length > 0) {
+        const validTimes = filteredExpenses.map(e => parseDate(e.date).getTime()).filter(t => t > 0);
+        if (validTimes.length > 0) {
+          const latestTime = Math.max(...validTimes);
+          const latestDate = new Date(latestTime);
+          if (latestDate <= new Date()) {
+            targetEnd = latestDate;
+          }
+        }
+      }
+
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(targetEnd);
+        d.setDate(targetEnd.getDate() - i);
+        const dayName = shortDayFormatter.format(d);
+        const label = dayName;
+        const dateStr = d.toDateString();
+        const catDayTotals: Record<string, number> = { breakfast: 0, lunch: 0, dinner: 0, utility: 0 };
+
+        filteredExpenses.forEach((e) => {
+          const expDate = parseDate(e.date);
+          if (expDate.getFullYear() === d.getFullYear() &&
+              expDate.getMonth() === d.getMonth() &&
+              expDate.getDate() === d.getDate()) {
+            const cat = (e.category || '').toLowerCase();
+            if (catDayTotals[cat] !== undefined) {
+              catDayTotals[cat] += getExpenseTotal(e);
+            }
+          }
+        });
+        const dayTotal = Object.values(catDayTotals).reduce((sum, val) => sum + val, 0);
+        daysData.push({ dayName, label, dateStr, totals: catDayTotals, dayTotal });
+      }
+    }
+
+    const categories = [
+      { key: 'breakfast', label: 'Breakfast', color: getAccessibleCategoryColor('breakfast', categoryColors.breakfast, darkMode) },
+      { key: 'lunch', label: 'Lunch', color: getAccessibleCategoryColor('lunch', categoryColors.lunch, darkMode) },
+      { key: 'dinner', label: 'Dinner', color: getAccessibleCategoryColor('dinner', categoryColors.dinner, darkMode) },
+      { key: 'utility', label: 'Utility', color: getAccessibleCategoryColor('utility', categoryColors.utility, darkMode) },
+    ];
+
+    const allCatValues = daysData.flatMap(d => categories.map(c => d.totals[c.key] || 0));
+    const maxVal = Math.max(...allCatValues, 100);
+
+    const svgWidth = 320;
+    const svgHeight = 150;
+    const chartTop = 20;
+    const chartBottom = 115;
+    const chartMaxHeight = chartBottom - chartTop;
+    const colStep = svgWidth / Math.max(daysData.length, 1);
+
+    const catPointsMap: Record<string, { x: number; y: number; val: number; idx: number; day: any }[]> = {};
+    categories.forEach(c => {
+      catPointsMap[c.key] = daysData.map((day, idx) => {
+        const val = day.totals[c.key] || 0;
+        const x = idx * colStep + colStep / 2;
+        const y = chartBottom - (val / maxVal) * chartMaxHeight;
+        return { x, y, val, idx, day };
+      });
+    });
+>>>>>>> origin/stitch/rebuild-theme-semantic-pairs-jm0-e98cf5bb-219b-49b0-9a2f-f9a3c0182c0d
 
     const chartTitleText = 'Spending by category';
 
@@ -696,14 +844,14 @@ export default function StatisticsScreen() {
         {/* Categories Grid (2x2) */}
         <View style={styles.catGrid}>
           <View style={styles.row}>
-            {renderCatCard('Breakfast', 'breakfast', 'cafe-outline', categoryColors.breakfast)}
+            {renderCatCard('Breakfast', 'breakfast', 'cafe-outline', getAccessibleCategoryColor('breakfast', categoryColors.breakfast, darkMode))}
             <View style={{ width: 10 }} />
-            {renderCatCard('Lunch', 'lunch', 'fast-food-outline', categoryColors.lunch)}
+            {renderCatCard('Lunch', 'lunch', 'fast-food-outline', getAccessibleCategoryColor('lunch', categoryColors.lunch, darkMode))}
           </View>
           <View style={[styles.row, { marginTop: 10 }]}>
-            {renderCatCard('Dinner', 'dinner', 'restaurant-outline', categoryColors.dinner)}
+            {renderCatCard('Dinner', 'dinner', 'restaurant-outline', getAccessibleCategoryColor('dinner', categoryColors.dinner, darkMode))}
             <View style={{ width: 10 }} />
-            {renderCatCard('Utilities', 'utility', 'flash-outline', categoryColors.utility)}
+            {renderCatCard('Utilities', 'utility', 'flash-outline', getAccessibleCategoryColor('utility', categoryColors.utility, darkMode))}
           </View>
         </View>
 

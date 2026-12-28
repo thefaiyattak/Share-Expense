@@ -66,7 +66,7 @@ function TabNavigator() {
           return <Ionicons name={iconName} size={size} color={color} />;
         },
         tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textTertiary,
+        tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopWidth: 1,
@@ -321,7 +321,7 @@ export default function App() {
   }, [currentAppUser]);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: darkMode ? '#121212' : '#FFFFFF' }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.surface }}>
       <SafeAreaProvider>
         <StatusBar style={darkMode ? 'light' : 'dark'} />
         <CustomToast />
@@ -372,7 +372,7 @@ export default function App() {
                 zIndex: 99999,
                 elevation: 99999,
                 opacity: splashOpacity,
-                backgroundColor: darkMode ? '#121212' : '#FFFFFF' 
+                backgroundColor: colors.surface
               }
             ]}
             pointerEvents={initializing ? 'auto' : 'none'}
@@ -461,10 +461,11 @@ export default function App() {
                   const isCancel = btn.style === 'cancel' || (btn.text && btn.text.toLowerCase() === 'cancel');
 
                   let btnBg = colors.primary;
-                  let textColor = '#FFFFFF';
+                  let textColor = colors.onPrimary;
 
                   if (isDestructive) {
-                    btnBg = '#D32F2F';
+                    btnBg = colors.error;
+                    textColor = colors.onError;
                   } else if (isCancel) {
                     btnBg = colors.background;
                     textColor = colors.textSecondary;
@@ -480,7 +481,7 @@ export default function App() {
                         width: '100%', 
                         alignItems: 'center',
                         borderWidth: isCancel ? 1 : 0,
-                        borderColor: colors.divider
+                        borderColor: colors.borderStrong
                       }}
                       onPress={() => {
                         setGlobalAlertVisible(false);

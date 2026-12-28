@@ -480,7 +480,7 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
   },
   googleBtn: {
     flexDirection: 'row',
-    backgroundColor: '#4285F4',
+    backgroundColor: colors.brandGoogle,
     paddingVertical: 14,
     paddingHorizontal: 24,
     borderRadius: 14,
@@ -494,7 +494,7 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
     width: '100%',
   },
   googleBtnText: {
-    color: '#FFFFFF',
+    color: colors.onBrandGoogle,
     fontSize: 16,
     fontWeight: 'bold',
   },
@@ -502,7 +502,7 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
     backgroundColor: colors.inputBg,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 14,
@@ -521,7 +521,7 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
     width: '100%',
   },
   submitBtnText: {
-    color: '#FFFFFF',
+    color: colors.onPrimary,
     fontSize: 16,
     fontWeight: 'bold',
   },
