@@ -8,11 +8,11 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { createThemedStyles, getThemeColors } from '../utils/theme';
 import { AppUser, PersonalLoan } from '../models/types';
+import { feedbackService } from '../services/feedbackService';
 import AppDatePickerModal from './AppDatePickerModal';
 import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from './AccessibleModal';
 import { IconButton } from './ui';
@@ -96,16 +96,16 @@ export default function LoanModal({
 
   const handleSave = async () => {
     if (!currentAppUser) {
-      Alert.alert('Error', 'You must be logged in to record a loan.');
+      feedbackService.showError('Error', 'You must be logged in to record a loan.');
       return;
     }
     if (!selectedMember) {
-      Alert.alert('Select Member', 'Please select which member you are lending to or borrowing from.');
+      feedbackService.showError('Select Member', 'Please select which member you are lending to or borrowing from.');
       return;
     }
     const numAmount = parseFloat(amount.trim());
     if (isNaN(numAmount) || numAmount <= 0) {
-      Alert.alert('Invalid Amount', 'Please enter a valid loan amount.');
+      feedbackService.showError('Invalid Amount', 'Please enter a valid loan amount.');
       return;
     }
 
@@ -137,7 +137,7 @@ export default function LoanModal({
 
       onClose();
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to save personal loan.');
+      feedbackService.showError('Error', e.message || 'Failed to save personal loan.');
     } finally {
       setSaving(false);
     }

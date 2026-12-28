@@ -9,14 +9,36 @@ import { DEFAULT_CATEGORY_COLORS } from '../utils/theme';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
 
+export interface ToastOptions {
+  persistent?: boolean;
+  durationMs?: number;
+}
+
 export interface ToastMessage {
   id: string;
   message: string;
   type: ToastType;
   title?: string;
+  persistent?: boolean;
+  durationMs?: number;
 }
 
 const inFlightRangeRequests = new Map<string, Promise<Expense[]>>();
+
+export interface DialogButton {
+  text: string;
+  style?: 'default' | 'cancel' | 'destructive';
+  onPress?: () => void | Promise<unknown>;
+}
+
+export interface DialogState {
+  visible: boolean;
+  title: string;
+  message: string;
+  buttons: DialogButton[];
+}
+
+let toastSequence = 0;
 
 interface AppState {
   currentAppUser: AppUser | null;
@@ -24,6 +46,7 @@ interface AppState {
   userTeams: any[];
   currency: string;
   darkMode: boolean;
+  autoDismissNotices: boolean;
   /** Live real-time expenses within [liveWindowStart, +infinity) */
   expenses: Expense[];
   expensesTeamId: string | null;
@@ -36,12 +59,14 @@ interface AppState {
   attendance: Attendance[];
   categoryColors: Record<string, string>;
   toast: ToastMessage | null;
+  dialog: DialogState | null;
 
   setCurrentAppUser: (user: AppUser | null) => void;
   setActiveTeamId: (teamId: string | null) => void;
   setUserTeams: (teams: any[]) => void;
   setCurrency: (currency: string) => void;
   setDarkMode: (darkMode: boolean) => void;
+  setAutoDismissNotices: (enabled: boolean) => void;
   setExpenses: (expenses: Expense[]) => void;
   setLiveWindow: (teamId: string, liveWindowStart: Date) => void;
   setLiveExpenses: (teamId: string, liveWindowStart: Date, expenses: Expense[]) => void;
@@ -57,8 +82,10 @@ interface AppState {
   setMembers: (members: AppUser[]) => void;
   setAttendance: (attendance: Attendance[]) => void;
   setCategoryColor: (category: string, color: string) => void;
-  showToast: (message: string, type?: ToastType, title?: string) => void;
+  showToast: (message: string, type?: ToastType, title?: string, options?: ToastOptions) => void;
   hideToast: () => void;
+  showDialog: (title: string, message: string, buttons?: DialogButton[]) => void;
+  hideDialog: () => void;
 }
 
 export const useStore = create<AppState>((set, get) => ({
@@ -67,6 +94,7 @@ export const useStore = create<AppState>((set, get) => ({
   userTeams: [],
   currency: 'PKR',
   darkMode: false,
+  autoDismissNotices: true,
   expenses: [],
   expensesTeamId: null,
   liveWindowStart: null,
@@ -82,12 +110,14 @@ export const useStore = create<AppState>((set, get) => ({
     utility: DEFAULT_CATEGORY_COLORS.utility,
   },
   toast: null,
+  dialog: null,
 
   setCurrentAppUser: (user) => set({ currentAppUser: user, activeTeamId: user ? user.teamId : null }),
   setActiveTeamId: (teamId) => set({ activeTeamId: teamId }),
   setUserTeams: (teams) => set({ userTeams: teams }),
   setCurrency: (currency) => set({ currency }),
   setDarkMode: (darkMode) => set({ darkMode }),
+  setAutoDismissNotices: (autoDismissNotices) => set({ autoDismissNotices }),
   setExpenses: (expenses) => set({ expenses }),
   setLiveWindow: (teamId, liveWindowStart) =>
     set((state) => {
@@ -233,14 +263,37 @@ export const useStore = create<AppState>((set, get) => ({
         [category]: color
       }
     })),
-  showToast: (message, type = 'info', title) => 
+  showToast: (message, type = 'info', title, options) => 
     set({
       toast: {
-        id: Date.now().toString(),
+        id: `${Date.now()}-${++toastSequence}`,
         message,
         type,
         title,
+        persistent: options?.persistent ?? (type === 'error' || type === 'warning'),
+        durationMs: options?.durationMs,
       }
     }),
   hideToast: () => set({ toast: null }),
+  showDialog: (title, message, buttons) => {
+    const sortedButtons: DialogButton[] = buttons && buttons.length > 0
+      ? [...buttons]
+      : [{ text: 'OK' }];
+    const cancelIndex = sortedButtons.findIndex(
+      (b) => b.style === 'cancel' || (b.text && b.text.toLowerCase() === 'cancel')
+    );
+    if (cancelIndex > -1 && sortedButtons.length > 1) {
+      const [cancelBtn] = sortedButtons.splice(cancelIndex, 1);
+      sortedButtons.push(cancelBtn);
+    }
+    set({
+      dialog: {
+        visible: true,
+        title: title || '',
+        message: message || '',
+        buttons: sortedButtons,
+      },
+    });
+  },
+  hideDialog: () => set({ dialog: null }),
 }));

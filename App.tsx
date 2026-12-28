@@ -1,6 +1,7 @@
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, ActivityIndicator, StyleSheet, LogBox, Animated, Text, Alert, TouchableOpacity } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, LogBox, Animated, Text, TouchableOpacity } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 LogBox.ignoreLogs([
   'InteractionManager has been deprecated',
@@ -25,8 +26,11 @@ import { expenseService } from './src/services/expenseService';
 import { notificationService } from './src/services/notificationService';
 import { useShallow } from 'zustand/react/shallow';
 import { useStore } from './src/store/useStore';
+import { AUTO_DISMISS_PREF_KEY } from './src/services/feedbackService';
 import { createThemedStyles, getThemeColors } from './src/utils/theme';
 import { getLiveExpensesWindowStart } from './src/utils/expenseRange';
+
+const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
 
 import CustomToast from './src/components/CustomToast';
 import AccessibleModal, { AccessibleModalHeading } from './src/components/AccessibleModal';
@@ -106,10 +110,11 @@ function TabNavigator() {
 }
 
 export default function App() {
-  const { currentAppUser, darkMode } = useStore(
+  const { currentAppUser, darkMode, dialog } = useStore(
     useShallow((s) => ({
       currentAppUser: s.currentAppUser,
       darkMode: s.darkMode,
+      dialog: s.dialog,
     }))
   );
   const {
@@ -120,46 +125,22 @@ export default function App() {
     setMembers,
     setAttendance,
     setUserTeams,
+    hideDialog,
+    setAutoDismissNotices,
   } = useStore.getState();
   const [initializing, setInitializing] = useState(true);
   const [splashMounted, setSplashMounted] = useState(true);
   const splashOpacity = React.useRef(new Animated.Value(1)).current;
 
-  const [globalAlertVisible, setGlobalAlertVisible] = useState(false);
-  const [globalAlertTitle, setGlobalAlertTitle] = useState('');
-  const [globalAlertMessage, setGlobalAlertMessage] = useState('');
-  const [globalAlertButtons, setGlobalAlertButtons] = useState<any[]>([]);
-
   useEffect(() => {
-    Alert.alert = (title: string, message?: string, buttons?: any[]) => {
-      // If it's a simple notification message with 0 or 1 'OK' button, show custom 3s toast!
-      if (!buttons || buttons.length <= 1) {
-        const typeStr = (title || '').toLowerCase();
-        let type: 'success' | 'error' | 'warning' | 'info' = 'info';
-        if (typeStr.includes('success')) type = 'success';
-        else if (typeStr.includes('error') || typeStr.includes('failed') || typeStr.includes('validation')) type = 'error';
-        else if (typeStr.includes('warning')) type = 'warning';
-
-        const toastMsg = message || title;
-        useStore.getState().showToast(toastMsg, type, title);
-        if (buttons && buttons[0]?.onPress) {
-          buttons[0].onPress();
-        }
-        return;
+    appStorage.getItem(AUTO_DISMISS_PREF_KEY).then((val: string | null) => {
+      if (val === 'false') {
+        setAutoDismissNotices(false);
+      } else if (val === 'true') {
+        setAutoDismissNotices(true);
       }
-
-      setGlobalAlertTitle(title || '');
-      setGlobalAlertMessage(message || '');
-      let sortedButtons = [...buttons];
-      const cancelIndex = sortedButtons.findIndex(b => b.style === 'cancel' || (b.text && b.text.toLowerCase() === 'cancel'));
-      if (cancelIndex > -1) {
-        const [cancelBtn] = sortedButtons.splice(cancelIndex, 1);
-        sortedButtons.push(cancelBtn);
-      }
-      setGlobalAlertButtons(sortedButtons);
-      setGlobalAlertVisible(true);
-    };
-  }, []);
+    }).catch(() => {});
+  }, [setAutoDismissNotices]);
 
   const colors = getThemeColors(darkMode);
   const styles = themedStyles(darkMode);
@@ -443,26 +424,29 @@ export default function App() {
         <AccessibleModal
           animationType="fade"
           transparent={true}
-          visible={globalAlertVisible}
-          onRequestClose={() => setGlobalAlertVisible(false)}
-          title={globalAlertTitle || 'Alert'}
+          visible={Boolean(dialog?.visible)}
+          onRequestClose={hideDialog}
+          title={dialog?.title || 'Alert'}
         >
           <View style={styles.modalOverlayCentered}>
-            <View style={{ 
-              backgroundColor: colors.surface, 
-              borderRadius: 24, 
-              padding: 22, 
-              width: '82%', 
-              maxWidth: 330,
-              alignItems: 'center',
-              borderWidth: 1,
-              borderColor: colors.divider,
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: 8 },
-              shadowOpacity: 0.18,
-              shadowRadius: 16,
-              elevation: 8
-            }}>
+            <View
+              accessibilityViewIsModal={true}
+              style={{ 
+                backgroundColor: colors.surface, 
+                borderRadius: 24, 
+                padding: 22, 
+                width: '82%', 
+                maxWidth: 330,
+                alignItems: 'center',
+                borderWidth: 1,
+                borderColor: colors.divider,
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 8 },
+                shadowOpacity: 0.18,
+                shadowRadius: 16,
+                elevation: 8
+              }}
+            >
               <View style={{
                 width: 52,
                 height: 52,
@@ -477,18 +461,18 @@ export default function App() {
                 <Ionicons name="information-circle" size={28} color={colors.primary} accessible={false} importantForAccessibility="no-hide-descendants" />
               </View>
 
-              <AccessibleModalHeading style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginBottom: !!globalAlertMessage ? 6 : 18, textAlign: 'center' }}>
-                {globalAlertTitle}
+              <AccessibleModalHeading style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginBottom: !!dialog?.message ? 6 : 18, textAlign: 'center' }}>
+                {dialog?.title || ''}
               </AccessibleModalHeading>
 
-              {!!globalAlertMessage && (
+              {!!dialog?.message && (
                 <Text style={{ fontSize: 13, color: colors.textSecondary, textAlign: 'center', lineHeight: 18, marginBottom: 20 }}>
-                  {globalAlertMessage}
+                  {dialog.message}
                 </Text>
               )}
 
               <View style={{ width: '100%', gap: 8 }}>
-                {globalAlertButtons.map((btn, index) => {
+                {(dialog?.buttons || []).map((btn, index) => {
                   const isDestructive = btn.style === 'destructive';
                   const isCancel = btn.style === 'cancel' || (btn.text && btn.text.toLowerCase() === 'cancel');
 
@@ -518,9 +502,10 @@ export default function App() {
                         borderColor: colors.borderStrong
                       }}
                       onPress={() => {
-                        setGlobalAlertVisible(false);
-                        if (btn.onPress) {
-                          setTimeout(() => btn.onPress(), 100);
+                        const handler = btn.onPress;
+                        hideDialog();
+                        if (handler) {
+                          setTimeout(() => handler(), 100);
                         }
                       }}
                     >

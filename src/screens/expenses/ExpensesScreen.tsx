@@ -5,7 +5,6 @@ import {
   Text, 
   ScrollView, 
   TouchableOpacity, 
-  Alert, 
   Share, 
   TextInput,
   RefreshControl,
@@ -26,6 +25,7 @@ import { formatCurrencyAmount } from '../../utils/formatters';
 import { Ionicons } from '@expo/vector-icons';
 import { authService } from '../../services/authService';
 import { pdfService } from '../../services/pdfService';
+import { feedbackService } from '../../services/feedbackService';
 import { useNavigation } from '@react-navigation/native';
 import Svg, { G, Circle } from 'react-native-svg';
 import { calculateIntegerPercentages } from '../../utils/math';
@@ -200,11 +200,11 @@ export default function ExpensesScreen() {
 
   const handleCopyTeamId = async () => {
     if (!activeInviteToken) {
-      Alert.alert('No Active Invite', 'Tap the rotate button to generate a new invite code.');
+      feedbackService.showError('No Active Invite', 'Tap the rotate button to generate a new invite code.');
       return;
     }
     await Clipboard.setStringAsync(activeInviteToken);
-    Alert.alert('Copied', 'Invite code copied to clipboard!');
+    feedbackService.showStatus('Copied', 'Invite code copied to clipboard!', { type: 'success' });
   };
 
   const handleShareTeamId = () => {
@@ -260,7 +260,7 @@ export default function ExpensesScreen() {
         teamId: activeTeamId,
       });
       setModalVisible(false);
-      Alert.alert('Success', `${newMemberName} has been added!`);
+      feedbackService.showStatus('Success', `${newMemberName} has been added!`, { type: 'success' });
       setNewMemberName('');
       setNewMemberEmail('');
     } catch (e: any) {
@@ -289,7 +289,7 @@ export default function ExpensesScreen() {
         });
         const reportLabel = targetUserId ? `Individual_${targetUserId}` : 'Collective';
         setTimeout(() => {
-          Alert.alert(
+          feedbackService.showDialog(
             'PDF Statement Ready',
             'What would you like to do?',
             [
@@ -306,12 +306,12 @@ export default function ExpensesScreen() {
           );
         }, 100);
       } catch (e: any) {
-        Alert.alert('Error', e.message || 'Failed to generate PDF');
+        feedbackService.showError('Error', e.message || 'Failed to generate PDF');
       }
     };
 
     if (currentAppUser.role === 'admin') {
-      Alert.alert(
+      feedbackService.showDialog(
         'Export PDF Statement',
         `Choose report scope for ${selectedMonthLabel}:`,
         [
@@ -329,7 +329,7 @@ export default function ExpensesScreen() {
             onPress: () => {
               const otherMembers = members.filter(m => m.id !== currentAppUser.id);
               if (otherMembers.length === 0) {
-                Alert.alert('Info', 'No other group members found.');
+                feedbackService.showStatus('Info', 'No other group members found.', { type: 'info' });
                 return;
               }
               const buttons = otherMembers.slice(0, 5).map(m => ({
@@ -337,7 +337,7 @@ export default function ExpensesScreen() {
                 onPress: () => runPdfExport(m.id, [m])
               }));
               buttons.push({ text: 'Cancel', style: 'cancel' } as any);
-              Alert.alert('Select Member', 'Choose a member to export:', buttons as any);
+              feedbackService.showDialog('Select Member', 'Choose a member to export:', buttons as any);
             }
           }
         ]
@@ -363,7 +363,7 @@ export default function ExpensesScreen() {
         });
         const reportLabel = targetUserId ? `Individual_${targetUserId}` : 'Collective';
         setTimeout(() => {
-          Alert.alert(
+          feedbackService.showDialog(
             'CSV Report Ready',
             'What would you like to do?',
             [
@@ -380,12 +380,12 @@ export default function ExpensesScreen() {
           );
         }, 100);
       } catch (e: any) {
-        Alert.alert('Error', e.message || 'Failed to export CSV');
+        feedbackService.showError('Error', e.message || 'Failed to export CSV');
       }
     };
 
     if (currentAppUser.role === 'admin') {
-      Alert.alert(
+      feedbackService.showDialog(
         'Export CSV Report',
         'Choose report type:',
         [
@@ -403,7 +403,7 @@ export default function ExpensesScreen() {
             onPress: () => {
               const otherMembers = members.filter(m => m.id !== currentAppUser.id);
               if (otherMembers.length === 0) {
-                Alert.alert('Info', 'No other group members found.');
+                feedbackService.showStatus('Info', 'No other group members found.', { type: 'info' });
                 return;
               }
               const buttons = otherMembers.slice(0, 5).map(m => ({
@@ -411,7 +411,7 @@ export default function ExpensesScreen() {
                 onPress: () => runCsvExport(m.id)
               }));
               buttons.push({ text: 'Cancel', style: 'cancel' } as any);
-              Alert.alert('Select Member', 'Choose a member to export:', buttons as any);
+              feedbackService.showDialog('Select Member', 'Choose a member to export:', buttons as any);
             }
           }
         ]

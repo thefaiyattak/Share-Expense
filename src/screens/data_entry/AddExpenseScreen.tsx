@@ -6,7 +6,6 @@ import {
   TextInput, 
   TouchableOpacity, 
   ScrollView, 
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Keyboard
@@ -20,6 +19,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
 import { expenseService } from '../../services/expenseService';
 import { authService } from '../../services/authService';
+import { feedbackService } from '../../services/feedbackService';
 import { createThemedStyles, getThemeColors, MIN_TOUCH_TARGET } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -67,7 +67,7 @@ export default function AddExpenseScreen() {
   const styles = themedStyles(darkMode);
 
   const handlePickReceipt = async (index: number) => {
-    Alert.alert(
+    feedbackService.showDialog(
       'Receipt Attachment',
       'Choose source',
       [
@@ -77,7 +77,7 @@ export default function AddExpenseScreen() {
           onPress: async () => {
             const { status } = await ImagePicker.requestCameraPermissionsAsync();
             if (status !== 'granted') {
-              Alert.alert('Permission needed', 'Camera access is required to capture receipts.');
+              feedbackService.showError('Permission needed', 'Camera access is required to capture receipts.', { type: 'warning' });
               return;
             }
             const result = await ImagePicker.launchCameraAsync({
@@ -94,7 +94,7 @@ export default function AddExpenseScreen() {
           onPress: async () => {
             const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
             if (status !== 'granted') {
-              Alert.alert('Permission needed', 'Media library access is required.');
+              feedbackService.showError('Permission needed', 'Media library access is required.', { type: 'warning' });
               return;
             }
             const result = await ImagePicker.launchImageLibraryAsync({
@@ -139,7 +139,7 @@ export default function AddExpenseScreen() {
   const toggleSplitUser = (id: string) => {
     if (selectedSplitUserIds.includes(id)) {
       if (selectedSplitUserIds.length === 1) {
-        Alert.alert('Validation Error', 'At least one member must be selected for the expense split.');
+        feedbackService.showError('Validation Error', 'At least one member must be selected for the expense split.');
         return;
       }
       setSelectedSplitUserIds(prev => prev.filter(mId => mId !== id));
@@ -211,11 +211,11 @@ export default function AddExpenseScreen() {
       if (liveWindowStart && expenseDate.getTime() < liveWindowStart.getTime()) {
         useStore.getState().invalidateHistoricalRanges();
       }
-      Alert.alert('Success', 'Expenses saved!', [
+      feedbackService.showDialog('Success', 'Expenses saved!', [
         { text: 'OK', onPress: () => navigation.goBack() }
       ]);
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to save expenses');
+      feedbackService.showError('Error', e.message || 'Failed to save expenses');
     } finally {
       setSaving(false);
     }
