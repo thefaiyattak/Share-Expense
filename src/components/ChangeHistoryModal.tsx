@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getThemeColors } from '../utils/theme';
+import IconButton from './ui/IconButton';
 import { useStore } from '../store/useStore';
 import { EditHistory } from '../models/types';
 import { expenseService } from '../services/expenseService';
@@ -156,9 +157,13 @@ export default function ChangeHistoryModal({ visible, onClose, entityId }: Chang
               <Ionicons name="time" size={22} color={colors.primary} />
               <Text style={styles.modalTitle}>Change Audit History</Text>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+            <IconButton
+              onPress={onClose}
+              accessibilityLabel="Close change history"
+              style={styles.closeBtn}
+            >
               <Ionicons name="close" size={22} color={colors.textSecondary} />
-            </TouchableOpacity>
+            </IconButton>
           </View>
 
           {loading ? (
@@ -226,7 +231,7 @@ const getStyles = (colors: any) => StyleSheet.create({
     marginLeft: 8,
   },
   closeBtn: {
-    padding: 4,
+    marginRight: -8,
   },
   loaderCenter: {
     padding: 40,

@@ -25,8 +25,9 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 }
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../../store/useStore';
-import { getThemeColors } from '../../utils/theme';
+import { getThemeColors, MIN_TOUCH_TARGET, MIN_TARGET_GAP } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
+import IconButton from '../../components/ui/IconButton';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Svg, { Circle } from 'react-native-svg';
 import { db } from '../../services/firebase';
@@ -656,9 +657,13 @@ export default function UserDetailScreen() {
       <GlobalLoader message="Updating..." visible={loading} />
 
       <View style={[styles.header, { backgroundColor: avatarText }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+        <IconButton
+          onPress={() => navigation.goBack()}
+          accessibilityLabel="Go back"
+          style={styles.backBtn}
+        >
           <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
-        </TouchableOpacity>
+        </IconButton>
         <View style={styles.headerContentHorizontal}>
           <View style={styles.avatarCompact}>
             {profileImageUrl ? (
@@ -687,24 +692,33 @@ export default function UserDetailScreen() {
 
           {/* Month Selector Pill */}
           <View style={styles.monthPillContainer}>
-            <TouchableOpacity onPress={handlePrevMonth} style={styles.monthPillBtn}>
+            <IconButton
+              onPress={handlePrevMonth}
+              accessibilityLabel="Previous month"
+              style={styles.monthPillBtn}
+            >
               <Ionicons name="chevron-back" size={14} color="#FFFFFF" />
-            </TouchableOpacity>
+            </IconButton>
             <Text style={styles.monthPillText}>
               {selectedMonthDate.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })}
             </Text>
-            <TouchableOpacity onPress={handleNextMonth} style={styles.monthPillBtn}>
+            <IconButton
+              onPress={handleNextMonth}
+              accessibilityLabel="Next month"
+              style={styles.monthPillBtn}
+            >
               <Ionicons name="chevron-forward" size={14} color="#FFFFFF" />
-            </TouchableOpacity>
+            </IconButton>
           </View>
 
           {/* History Icon Button */}
-          <TouchableOpacity 
+          <IconButton
             onPress={() => setHistoryModalVisible(true)}
-            style={{ marginLeft: 8, padding: 4 }}
+            accessibilityLabel="View change history"
+            style={{ marginLeft: 4 }}
           >
             <Ionicons name="time-outline" size={20} color="#FFFFFF" />
-          </TouchableOpacity>
+          </IconButton>
         </View>
       </View>
 
@@ -751,12 +765,13 @@ export default function UserDetailScreen() {
               <View style={styles.cardHeaderRow}>
                 <Ionicons name={isMonthPositive ? "arrow-up-circle" : "arrow-down-circle"} size={18} color={isMonthPositive ? colors.financial.walletDeposit : colors.financial.deficit} />
                 {currentAppUser?.role === 'admin' && (
-                  <TouchableOpacity
+                  <IconButton
                     onPress={() => setAdjustModalVisible(true)}
-                    style={{ marginLeft: 'auto' }}
+                    accessibilityLabel="Adjust balance"
+                    style={styles.adminAdjustIconBtn}
                   >
-                    <Ionicons name="options-outline" size={14} color={isMonthPositive ? colors.financial.walletDeposit : colors.financial.deficit} />
-                  </TouchableOpacity>
+                    <Ionicons name="options-outline" size={16} color={isMonthPositive ? colors.financial.walletDeposit : colors.financial.deficit} />
+                  </IconButton>
                 )}
               </View>
               <Text style={[styles.fValue, { color: isMonthPositive ? colors.financial.walletDeposit : colors.financial.deficit }]} numberOfLines={1}>
@@ -1035,65 +1050,65 @@ export default function UserDetailScreen() {
             }
 
             return listToRender.map((exp) => (
-              <TouchableOpacity
-                key={exp.id}
-                style={styles.expenseRow}
-                disabled={!isAuthorized}
-                onPress={() => {
-                  setSelectedExpense(exp);
-                  setEditItemName(exp.itemName);
-                  setEditQty(exp.quantity.toString());
-                  setEditPrice(exp.price.toString());
-                  const initialSplit = (exp.splitUserIds && exp.splitUserIds.length > 0) ? exp.splitUserIds : members.map(m => m.id);
-                  setEditSplitUserIds(initialSplit);
-                  setExpenseModalVisible(true);
-                }}
-              >
-                <View style={styles.expenseMainCol}>
-                  <Text style={styles.expenseName}>{exp.itemName}</Text>
-                  <Text style={styles.expenseDate}>
-                    {formatExactDateTime(exp.date)} · Qty: {exp.quantity} · Paid by <Text style={{ fontWeight: 'bold', color: colors.textPrimary }}>{exp.userName}</Text>
-                  </Text>
-                  {exp.isEdited && (
-                    <Text style={styles.editedLabel}>
-                      Edited by {exp.lastEditedBy}{exp.lastEditedAt ? ` at ${formatExactDateTime(exp.lastEditedAt)}` : ''}
+              <View key={exp.id} style={styles.expenseRow}>
+                <TouchableOpacity
+                  style={styles.expenseRowMainPressable}
+                  disabled={!isAuthorized}
+                  onPress={() => {
+                    setSelectedExpense(exp);
+                    setEditItemName(exp.itemName);
+                    setEditQty(exp.quantity.toString());
+                    setEditPrice(exp.price.toString());
+                    const initialSplit = (exp.splitUserIds && exp.splitUserIds.length > 0) ? exp.splitUserIds : members.map(m => m.id);
+                    setEditSplitUserIds(initialSplit);
+                    setExpenseModalVisible(true);
+                  }}
+                >
+                  <View style={styles.expenseMainCol}>
+                    <Text style={styles.expenseName}>{exp.itemName}</Text>
+                    <Text style={styles.expenseDate}>
+                      {formatExactDateTime(exp.date)} · Qty: {exp.quantity} · Paid by <Text style={{ fontWeight: 'bold', color: colors.textPrimary }}>{exp.userName}</Text>
                     </Text>
-                  )}
-                  {exp.receiptImageUrl ? (
-                    <TouchableOpacity
-                      onPress={(e) => {
-                        e.stopPropagation();
-                        Alert.alert(
-                          'Receipt',
-                          'View attached receipt?',
-                          [
-                            { text: 'Cancel', style: 'cancel' },
-                            {
-                              text: 'View',
-                              onPress: () => {
-                                setReceiptPreviewUri(exp.receiptImageUrl!);
-                                setReceiptPreviewVisible(true);
-                              }
+                    {exp.isEdited && (
+                      <Text style={styles.editedLabel}>
+                        Edited by {exp.lastEditedBy}{exp.lastEditedAt ? ` at ${formatExactDateTime(exp.lastEditedAt)}` : ''}
+                      </Text>
+                    )}
+                  </View>
+                  <View style={styles.expenseRightCol}>
+                    <Text style={styles.expenseAmount}>
+                      {formatAmount((Number(exp.price) || 0) * (parseFloat(exp.quantity) || 1))}
+                    </Text>
+                    {isAuthorized && (
+                      <Ionicons name="chevron-forward" size={14} color={colors.textTertiary} style={{ marginLeft: 8 }} />
+                    )}
+                  </View>
+                </TouchableOpacity>
+                {exp.receiptImageUrl ? (
+                  <IconButton
+                    onPress={() => {
+                      Alert.alert(
+                        'Receipt',
+                        'View attached receipt?',
+                        [
+                          { text: 'Cancel', style: 'cancel' },
+                          {
+                            text: 'View',
+                            onPress: () => {
+                              setReceiptPreviewUri(exp.receiptImageUrl!);
+                              setReceiptPreviewVisible(true);
                             }
-                          ]
-                        );
-                      }}
-                      style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}
-                    >
-                      <Ionicons name="camera" size={11} color={colors.primary} />
-                      <Text style={{ fontSize: 10, color: colors.primary, marginLeft: 3, fontWeight: '600' }}>Receipt attached</Text>
-                    </TouchableOpacity>
-                  ) : null}
-                </View>
-                <View style={styles.expenseRightCol}>
-                  <Text style={styles.expenseAmount}>
-                    {formatAmount((Number(exp.price) || 0) * (parseFloat(exp.quantity) || 1))}
-                  </Text>
-                  {isAuthorized && (
-                    <Ionicons name="chevron-forward" size={14} color={colors.textTertiary} style={{ marginLeft: 8 }} />
-                  )}
-                </View>
-              </TouchableOpacity>
+                          }
+                        ]
+                      );
+                    }}
+                    accessibilityLabel={`View receipt for ${exp.itemName}`}
+                    style={styles.expenseReceiptBtn}
+                  >
+                    <Ionicons name="receipt-outline" size={18} color={colors.primary} />
+                  </IconButton>
+                ) : null}
+              </View>
             ));
           })()}
         </View>
@@ -1208,12 +1223,13 @@ export default function UserDetailScreen() {
         onRequestClose={() => setReceiptPreviewVisible(false)}
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center', alignItems: 'center' }}>
-          <TouchableOpacity
+          <IconButton
             onPress={() => setReceiptPreviewVisible(false)}
-            style={{ position: 'absolute', top: 48, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 20, padding: 8 }}
+            accessibilityLabel="Close receipt preview"
+            style={{ position: 'absolute', top: 48, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 22 }}
           >
             <Ionicons name="close" size={22} color="#FFFFFF" />
-          </TouchableOpacity>
+          </IconButton>
           <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600', position: 'absolute', top: 54, left: 0, right: 0, textAlign: 'center' }}>Receipt</Text>
           {receiptPreviewUri ? (
             <Image
@@ -1637,14 +1653,14 @@ const getStyles = (colors: any) => StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 10,
     borderBottomLeftRadius: 20,
     borderBottomRightRadius: 20,
   },
   backBtn: {
-    padding: 6,
-    marginRight: 10,
+    marginRight: 4,
+    borderRadius: 22,
   },
   headerContentHorizontal: {
     flex: 1,
@@ -1652,19 +1668,19 @@ const getStyles = (colors: any) => StyleSheet.create({
     alignItems: 'center',
   },
   avatarCompact: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: 'rgba(255, 255, 255, 0.25)',
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
-    marginRight: 12,
+    marginRight: 8,
   },
   avatarCompactImg: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
   },
   avatarCompactText: {
     color: '#FFFFFF',
@@ -1690,19 +1706,16 @@ const getStyles = (colors: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.22)',
-    borderRadius: 16,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    marginLeft: 8,
+    borderRadius: 22,
+    marginLeft: 6,
   },
   monthPillBtn: {
-    padding: 3,
+    borderRadius: 22,
   },
   monthPillText: {
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: 'bold',
-    marginHorizontal: 4,
   },
   historySegmentContainer: {
     flexDirection: 'row',
@@ -1756,6 +1769,13 @@ const getStyles = (colors: any) => StyleSheet.create({
   cardHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 24,
+  },
+  adminAdjustIconBtn: {
+    marginLeft: 'auto',
+    marginTop: -6,
+    marginRight: -6,
+    borderRadius: 22,
   },
   fValue: {
     fontSize: 14,
@@ -1859,10 +1879,21 @@ const getStyles = (colors: any) => StyleSheet.create({
   expenseRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,
+  },
+  expenseRowMainPressable: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    minHeight: MIN_TOUCH_TARGET,
+  },
+  expenseReceiptBtn: {
+    marginLeft: MIN_TARGET_GAP,
+    borderRadius: 10,
+    backgroundColor: colors.primaryLight,
   },
   expenseMainCol: {
     flex: 1,

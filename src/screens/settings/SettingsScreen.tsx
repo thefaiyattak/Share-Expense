@@ -26,8 +26,10 @@ import { db } from '../../services/firebase';
 import { useStore } from '../../store/useStore';
 import { authService } from '../../services/authService';
 import { notificationService } from '../../services/notificationService';
-import { getThemeColors } from '../../utils/theme';
+import { getThemeColors, MIN_TOUCH_TARGET, MIN_TARGET_GAP } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
+import IconButton from '../../components/ui/IconButton';
+import PaginationDots from '../../components/ui/PaginationDots';
 import { AppUser, UserRole } from '../../models/types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
@@ -1226,9 +1228,12 @@ export default function SettingsScreen() {
           <View style={[styles.modalContent, { height: '80%', paddingBottom: modalBottomPadding }]}>
             <View style={styles.modalHeaderRow}>
               <Text style={styles.modalTitle}>Groups</Text>
-              <TouchableOpacity onPress={() => setGroupsModalVisible(false)}>
+              <IconButton
+                onPress={() => setGroupsModalVisible(false)}
+                accessibilityLabel="Close groups modal"
+              >
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
+              </IconButton>
             </View>
 
             <ScrollView style={{ width: '100%' }} contentContainerStyle={{ paddingBottom: 24 }}>
@@ -1273,61 +1278,74 @@ export default function SettingsScreen() {
                         const team = activeGroup;
                         const isAdmin = (team.role || '').toLowerCase() === 'admin';
                         return (
-                          <TouchableOpacity
+                          <View
                             key={team.teamId}
                             style={[styles.groupRow, styles.activeGroupRow]}
-                            onPress={() => {
-                              setGroupsModalVisible(false);
-                              setSelectedGroup(team);
-                              if (isAdmin) {
-                                setEditGroupName(team.teamName);
-                                setGroupEditModalVisible(true);
-                              } else {
-                                setGroupViewModalVisible(true);
-                              }
-                            }}
                           >
-                            {team.groupImageUrl ? (
-                              <Image source={{ uri: team.groupImageUrl }} style={styles.groupRowImg} />
-                            ) : (
-                              <View style={[styles.groupRowImgPlaceholder, { backgroundColor: colors.primary }]}>
-                                <Ionicons name="people" size={18} color="#FFFFFF" />
-                              </View>
-                            )}
-
-                            <View style={styles.groupInfoCol}>
-                              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-                                <Text style={[styles.groupNameText, styles.activeGroupNameText]}>{team.teamName}</Text>
-                                <View style={[
-                                  styles.groupRoleBadge,
-                                  isAdmin ? styles.groupRoleBadgeAdmin : styles.groupRoleBadgeMember
-                                ]}>
-                                  <Text style={[
-                                    styles.groupRoleBadgeText,
-                                    isAdmin ? styles.groupRoleBadgeTextAdmin : styles.groupRoleBadgeTextMember
-                                  ]}>
-                                    {isAdmin ? 'Admin' : 'Member'}
-                                  </Text>
+                            <TouchableOpacity
+                              style={styles.groupRowMain}
+                              onPress={() => {
+                                setGroupsModalVisible(false);
+                                setSelectedGroup(team);
+                                if (isAdmin) {
+                                  setEditGroupName(team.teamName);
+                                  setGroupEditModalVisible(true);
+                                } else {
+                                  setGroupViewModalVisible(true);
+                                }
+                              }}
+                            >
+                              {team.groupImageUrl ? (
+                                <Image source={{ uri: team.groupImageUrl }} style={styles.groupRowImg} />
+                              ) : (
+                                <View style={[styles.groupRowImgPlaceholder, { backgroundColor: colors.primary }]}>
+                                  <Ionicons name="people" size={18} color="#FFFFFF" />
                                 </View>
+                              )}
+
+                              <View style={styles.groupInfoCol}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                                  <Text style={[styles.groupNameText, styles.activeGroupNameText]}>{team.teamName}</Text>
+                                  <View style={[
+                                    styles.groupRoleBadge,
+                                    isAdmin ? styles.groupRoleBadgeAdmin : styles.groupRoleBadgeMember
+                                  ]}>
+                                    <Text style={[
+                                      styles.groupRoleBadgeText,
+                                      isAdmin ? styles.groupRoleBadgeTextAdmin : styles.groupRoleBadgeTextMember
+                                    ]}>
+                                      {isAdmin ? 'Admin' : 'Member'}
+                                    </Text>
+                                  </View>
+                                </View>
+                                <Text style={styles.inviteCodeLabel}>Invite Code: <Text style={styles.inviteCodeVal}>{team.teamId}</Text></Text>
                               </View>
-                              <Text style={styles.inviteCodeLabel}>Invite Code: <Text style={styles.inviteCodeVal}>{team.teamId}</Text></Text>
-                            </View>
+                            </TouchableOpacity>
 
                             <View style={styles.groupActionsCol}>
-                              <TouchableOpacity onPress={() => handleCopyTeamId(team.teamId)} style={styles.actionIconBtn}>
+                              <IconButton
+                                onPress={() => handleCopyTeamId(team.teamId)}
+                                accessibilityLabel={`Copy invite code for ${team.teamName}`}
+                                style={styles.actionIconBtn}
+                              >
                                 <Ionicons name="copy-outline" size={16} color={colors.textSecondary} />
-                              </TouchableOpacity>
-                              <TouchableOpacity onPress={() => handleShareTeamId(team.teamId)} style={styles.actionIconBtn}>
+                              </IconButton>
+                              <IconButton
+                                onPress={() => handleShareTeamId(team.teamId)}
+                                accessibilityLabel={`Share invite code for ${team.teamName}`}
+                                style={styles.actionIconBtn}
+                              >
                                 <Ionicons name="share-social-outline" size={16} color={colors.textSecondary} />
-                              </TouchableOpacity>
-                              <TouchableOpacity
+                              </IconButton>
+                              <IconButton
                                 onPress={() => handleSwitchGroup(team)}
+                                accessibilityLabel={`${team.teamName} is active group`}
                                 style={[styles.switchActBtn, styles.switchActBtnActive]}
                               >
                                 <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
-                              </TouchableOpacity>
+                              </IconButton>
                             </View>
-                          </TouchableOpacity>
+                          </View>
                         );
                       })()}
                     </View>
@@ -1340,51 +1358,64 @@ export default function SettingsScreen() {
                         ADMIN GROUPS ({otherAdminGroups.length})
                       </Text>
                       {otherAdminGroups.map((team) => (
-                        <TouchableOpacity
+                        <View
                           key={team.teamId}
                           style={styles.groupRow}
-                          onPress={() => {
-                            setGroupsModalVisible(false);
-                            setSelectedGroup(team);
-                            setEditGroupName(team.teamName);
-                            setGroupEditModalVisible(true);
-                          }}
                         >
-                          {team.groupImageUrl ? (
-                            <Image source={{ uri: team.groupImageUrl }} style={styles.groupRowImg} />
-                          ) : (
-                            <View style={[styles.groupRowImgPlaceholder, { backgroundColor: colors.primary }]}>
-                              <Ionicons name="people" size={18} color="#FFFFFF" />
-                            </View>
-                          )}
-
-                          <View style={styles.groupInfoCol}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-                              <Text style={styles.groupNameText}>{team.teamName}</Text>
-                              <View style={[styles.groupRoleBadge, styles.groupRoleBadgeAdmin]}>
-                                <Text style={[styles.groupRoleBadgeText, styles.groupRoleBadgeTextAdmin]}>
-                                  Admin
-                                </Text>
+                          <TouchableOpacity
+                            style={styles.groupRowMain}
+                            onPress={() => {
+                              setGroupsModalVisible(false);
+                              setSelectedGroup(team);
+                              setEditGroupName(team.teamName);
+                              setGroupEditModalVisible(true);
+                            }}
+                          >
+                            {team.groupImageUrl ? (
+                              <Image source={{ uri: team.groupImageUrl }} style={styles.groupRowImg} />
+                            ) : (
+                              <View style={[styles.groupRowImgPlaceholder, { backgroundColor: colors.primary }]}>
+                                <Ionicons name="people" size={18} color="#FFFFFF" />
                               </View>
+                            )}
+
+                            <View style={styles.groupInfoCol}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                                <Text style={styles.groupNameText}>{team.teamName}</Text>
+                                <View style={[styles.groupRoleBadge, styles.groupRoleBadgeAdmin]}>
+                                  <Text style={[styles.groupRoleBadgeText, styles.groupRoleBadgeTextAdmin]}>
+                                    Admin
+                                  </Text>
+                                </View>
+                              </View>
+                              <Text style={styles.inviteCodeLabel}>Invite Code: <Text style={styles.inviteCodeVal}>{team.teamId}</Text></Text>
                             </View>
-                            <Text style={styles.inviteCodeLabel}>Invite Code: <Text style={styles.inviteCodeVal}>{team.teamId}</Text></Text>
-                          </View>
+                          </TouchableOpacity>
 
                           <View style={styles.groupActionsCol}>
-                            <TouchableOpacity onPress={() => handleCopyTeamId(team.teamId)} style={styles.actionIconBtn}>
+                            <IconButton
+                              onPress={() => handleCopyTeamId(team.teamId)}
+                              accessibilityLabel={`Copy invite code for ${team.teamName}`}
+                              style={styles.actionIconBtn}
+                            >
                               <Ionicons name="copy-outline" size={16} color={colors.textSecondary} />
-                            </TouchableOpacity>
-                            <TouchableOpacity onPress={() => handleShareTeamId(team.teamId)} style={styles.actionIconBtn}>
+                            </IconButton>
+                            <IconButton
+                              onPress={() => handleShareTeamId(team.teamId)}
+                              accessibilityLabel={`Share invite code for ${team.teamName}`}
+                              style={styles.actionIconBtn}
+                            >
                               <Ionicons name="share-social-outline" size={16} color={colors.textSecondary} />
-                            </TouchableOpacity>
-                            <TouchableOpacity
+                            </IconButton>
+                            <IconButton
                               onPress={() => handleSwitchGroup(team)}
+                              accessibilityLabel={`Switch to ${team.teamName}`}
                               style={styles.switchActBtn}
                             >
                               <Ionicons name="swap-horizontal" size={18} color={colors.textSecondary} />
-                            </TouchableOpacity>
+                            </IconButton>
                           </View>
-                        </TouchableOpacity>
+                        </View>
                       ))}
                     </View>
                   )}
@@ -1396,50 +1427,63 @@ export default function SettingsScreen() {
                         MEMBER GROUPS ({otherMemberGroups.length})
                       </Text>
                       {otherMemberGroups.map((team) => (
-                        <TouchableOpacity
+                        <View
                           key={team.teamId}
                           style={styles.groupRow}
-                          onPress={() => {
-                            setGroupsModalVisible(false);
-                            setSelectedGroup(team);
-                            setGroupViewModalVisible(true);
-                          }}
                         >
-                          {team.groupImageUrl ? (
-                            <Image source={{ uri: team.groupImageUrl }} style={styles.groupRowImg} />
-                          ) : (
-                            <View style={[styles.groupRowImgPlaceholder, { backgroundColor: colors.primary }]}>
-                              <Ionicons name="people" size={18} color="#FFFFFF" />
-                            </View>
-                          )}
-
-                          <View style={styles.groupInfoCol}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-                              <Text style={styles.groupNameText}>{team.teamName}</Text>
-                              <View style={[styles.groupRoleBadge, styles.groupRoleBadgeMember]}>
-                                <Text style={[styles.groupRoleBadgeText, styles.groupRoleBadgeTextMember]}>
-                                  Member
-                                </Text>
+                          <TouchableOpacity
+                            style={styles.groupRowMain}
+                            onPress={() => {
+                              setGroupsModalVisible(false);
+                              setSelectedGroup(team);
+                              setGroupViewModalVisible(true);
+                            }}
+                          >
+                            {team.groupImageUrl ? (
+                              <Image source={{ uri: team.groupImageUrl }} style={styles.groupRowImg} />
+                            ) : (
+                              <View style={[styles.groupRowImgPlaceholder, { backgroundColor: colors.primary }]}>
+                                <Ionicons name="people" size={18} color="#FFFFFF" />
                               </View>
+                            )}
+
+                            <View style={styles.groupInfoCol}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                                <Text style={styles.groupNameText}>{team.teamName}</Text>
+                                <View style={[styles.groupRoleBadge, styles.groupRoleBadgeMember]}>
+                                  <Text style={[styles.groupRoleBadgeText, styles.groupRoleBadgeTextMember]}>
+                                    Member
+                                  </Text>
+                                </View>
+                              </View>
+                              <Text style={styles.inviteCodeLabel}>Invite Code: <Text style={styles.inviteCodeVal}>{team.teamId}</Text></Text>
                             </View>
-                            <Text style={styles.inviteCodeLabel}>Invite Code: <Text style={styles.inviteCodeVal}>{team.teamId}</Text></Text>
-                          </View>
+                          </TouchableOpacity>
 
                           <View style={styles.groupActionsCol}>
-                            <TouchableOpacity onPress={() => handleCopyTeamId(team.teamId)} style={styles.actionIconBtn}>
+                            <IconButton
+                              onPress={() => handleCopyTeamId(team.teamId)}
+                              accessibilityLabel={`Copy invite code for ${team.teamName}`}
+                              style={styles.actionIconBtn}
+                            >
                               <Ionicons name="copy-outline" size={16} color={colors.textSecondary} />
-                            </TouchableOpacity>
-                            <TouchableOpacity onPress={() => handleShareTeamId(team.teamId)} style={styles.actionIconBtn}>
+                            </IconButton>
+                            <IconButton
+                              onPress={() => handleShareTeamId(team.teamId)}
+                              accessibilityLabel={`Share invite code for ${team.teamName}`}
+                              style={styles.actionIconBtn}
+                            >
                               <Ionicons name="share-social-outline" size={16} color={colors.textSecondary} />
-                            </TouchableOpacity>
-                            <TouchableOpacity
+                            </IconButton>
+                            <IconButton
                               onPress={() => handleSwitchGroup(team)}
+                              accessibilityLabel={`Switch to ${team.teamName}`}
                               style={styles.switchActBtn}
                             >
                               <Ionicons name="swap-horizontal" size={18} color={colors.textSecondary} />
-                            </TouchableOpacity>
+                            </IconButton>
                           </View>
-                        </TouchableOpacity>
+                        </View>
                       ))}
                     </View>
                   )}
@@ -1464,9 +1508,12 @@ export default function SettingsScreen() {
           <View style={[styles.modalContent, { maxHeight: '90%', paddingBottom: modalBottomPadding }]}>
             <View style={styles.modalHeaderRow}>
               <Text style={styles.modalTitle}>Profile & Account Settings</Text>
-              <TouchableOpacity onPress={handleCloseProfileModal}>
+              <IconButton
+                onPress={handleCloseProfileModal}
+                accessibilityLabel="Close profile settings"
+              >
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
+              </IconButton>
             </View>
 
             <ScrollView style={{ width: '100%' }} contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
@@ -1486,7 +1533,12 @@ export default function SettingsScreen() {
                 </TouchableOpacity>
                 <Text style={styles.profilePickerText}>Tap to upload profile picture</Text>
                 {Boolean(profileImageUri) && (
-                  <TouchableOpacity onPress={handleRemoveProfileImage} style={{ marginTop: 4, paddingVertical: 2 }}>
+                  <TouchableOpacity
+                    onPress={handleRemoveProfileImage}
+                    accessibilityRole="button"
+                    accessibilityLabel="Remove profile picture"
+                    style={styles.removePictureBtn}
+                  >
                     <Text style={{ fontSize: 12, color: colors.error, fontWeight: '600' }}>Remove picture</Text>
                   </TouchableOpacity>
                 )}
@@ -1584,9 +1636,12 @@ export default function SettingsScreen() {
                 <Ionicons name="key-outline" size={20} color={colors.primary} style={{ marginRight: 8 }} />
                 <Text style={styles.modalTitle}>Forget / Change Password</Text>
               </View>
-              <TouchableOpacity onPress={() => setSecurityModalVisible(false)}>
+              <IconButton
+                onPress={() => setSecurityModalVisible(false)}
+                accessibilityLabel="Close password settings"
+              >
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
+              </IconButton>
             </View>
 
             <ScrollView style={{ width: '100%' }} contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
@@ -1640,9 +1695,12 @@ export default function SettingsScreen() {
           <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
             <View style={[styles.modalHeaderRow, { marginBottom: 4 }]}>
               <Text style={styles.modalTitle}>Manage Group</Text>
-              <TouchableOpacity onPress={handleCloseGroupEditModal} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <IconButton
+                onPress={handleCloseGroupEditModal}
+                accessibilityLabel="Close manage group"
+              >
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
+              </IconButton>
             </View>
             <Text style={styles.modalSubtitle}>Configure name, picture, and members.</Text>
 
@@ -1940,9 +1998,12 @@ export default function SettingsScreen() {
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
             <View style={[styles.modalHeaderRow, { marginBottom: 12 }]}>
               <Text style={styles.modalTitle}>Select currency</Text>
-              <TouchableOpacity onPress={() => setCurrencyModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <IconButton
+                onPress={() => setCurrencyModalVisible(false)}
+                accessibilityLabel="Close currency selector"
+              >
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
+              </IconButton>
             </View>
 
             {currenciesList.map((c) => {
@@ -2107,9 +2168,12 @@ export default function SettingsScreen() {
                 <Ionicons name="notifications-outline" size={22} color={colors.primary} />
                 <Text style={[styles.modalTitle, { marginLeft: 8, marginBottom: 0 }]}>Notification Settings</Text>
               </View>
-              <TouchableOpacity onPress={() => setNotifModalVisible(false)}>
+              <IconButton
+                onPress={() => setNotifModalVisible(false)}
+                accessibilityLabel="Close notification settings"
+              >
                 <Ionicons name="close" size={22} color={colors.textSecondary} />
-              </TouchableOpacity>
+              </IconButton>
             </View>
 
             <ScrollView style={{ maxHeight: 420, width: '100%' }}>
@@ -2291,9 +2355,12 @@ export default function SettingsScreen() {
                 <Ionicons name="book-outline" size={22} color={colors.primary} style={{ marginRight: 8 }} />
                 <Text style={styles.modalTitle}>App Tutorial & Guide</Text>
               </View>
-              <TouchableOpacity onPress={() => setTutorialModalVisible(false)}>
+              <IconButton
+                onPress={() => setTutorialModalVisible(false)}
+                accessibilityLabel="Close tutorial"
+              >
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
+              </IconButton>
             </View>
 
             {/* Action Bar (Guide Step Count) */}
@@ -2324,12 +2391,13 @@ export default function SettingsScreen() {
                           </View>
                         </TouchableOpacity>
                         {!currentItem.isDefault && (
-                          <TouchableOpacity
-                            style={{ position: 'absolute', top: 8, right: 8, backgroundColor: '#D32F2F', padding: 8, borderRadius: 20 }}
+                          <IconButton
+                            style={{ position: 'absolute', top: 8, right: 8, backgroundColor: '#D32F2F', borderRadius: 22 }}
                             onPress={() => handleDeleteCustomTutorial(currentItem.id)}
+                            accessibilityLabel="Delete custom tutorial slide"
                           >
                             <Ionicons name="trash-outline" size={16} color="#FFFFFF" />
-                          </TouchableOpacity>
+                          </IconButton>
                         )}
                       </View>
                     ) : (
@@ -2351,20 +2419,13 @@ export default function SettingsScreen() {
             </ScrollView>
 
             {/* Slide Dots Indicator */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginVertical: 12, gap: 6 }}>
-              {combinedTutorials.map((_, idx) => (
-                <TouchableOpacity
-                  key={idx}
-                  onPress={() => setActiveTutorialIndex(idx)}
-                  style={{
-                    width: activeTutorialIndex === idx ? 20 : 8,
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: activeTutorialIndex === idx ? colors.primary : colors.textSecondary + '40',
-                  }}
-                />
-              ))}
-            </View>
+            <PaginationDots
+              count={combinedTutorials.length}
+              activeIndex={activeTutorialIndex}
+              activeColor={colors.primary}
+              inactiveColor={colors.textSecondary + '40'}
+              onSelect={setActiveTutorialIndex}
+            />
 
             {/* Navigation Controls */}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: 10 }}>
@@ -2372,6 +2433,7 @@ export default function SettingsScreen() {
                 disabled={activeTutorialIndex === 0}
                 style={{
                   flex: 1,
+                  minHeight: MIN_TOUCH_TARGET,
                   paddingVertical: 12,
                   borderRadius: 12,
                   backgroundColor: activeTutorialIndex === 0 ? colors.inputBg : colors.surface,
@@ -2391,6 +2453,7 @@ export default function SettingsScreen() {
               <TouchableOpacity
                 style={{
                   flex: 1,
+                  minHeight: MIN_TOUCH_TARGET,
                   paddingVertical: 12,
                   borderRadius: 12,
                   backgroundColor: colors.primary,
@@ -2428,12 +2491,13 @@ export default function SettingsScreen() {
         onRequestClose={() => setFullScreenImageSource(null)}
       >
         <View style={{ flex: 1, backgroundColor: '#000000', justifyContent: 'center', alignItems: 'center' }}>
-          <TouchableOpacity
-            style={{ position: 'absolute', top: 50, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.3)', padding: 10, borderRadius: 20 }}
+          <IconButton
+            style={{ position: 'absolute', top: 50, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.3)', borderRadius: 22 }}
             onPress={() => setFullScreenImageSource(null)}
+            accessibilityLabel="Close full screen image"
           >
             <Ionicons name="close" size={26} color="#FFFFFF" />
-          </TouchableOpacity>
+          </IconButton>
           {fullScreenImageSource && (
             <Image source={fullScreenImageSource} style={{ width: '100%', height: '90%' }} resizeMode="contain" />
           )}
@@ -2785,7 +2849,8 @@ const getStyles = (colors: any) => StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     marginBottom: 8,
     elevation: 1,
     shadowColor: '#000',
@@ -2793,6 +2858,13 @@ const getStyles = (colors: any) => StyleSheet.create({
     shadowRadius: 3,
     shadowOffset: { width: 0, height: 1 },
     width: '100%',
+  },
+  groupRowMain: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: MIN_TOUCH_TARGET,
+    paddingRight: MIN_TARGET_GAP,
   },
   groupRowImg: {
     width: 38,
@@ -2834,18 +2906,17 @@ const getStyles = (colors: any) => StyleSheet.create({
   groupActionsCol: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: MIN_TARGET_GAP,
   },
   actionIconBtn: {
-    padding: 6,
-    marginLeft: 4,
+    borderRadius: 10,
   },
   switchActBtn: {
-    padding: 6,
-    marginLeft: 4,
+    borderRadius: 10,
   },
   switchActBtnActive: {
     backgroundColor: colors.primaryLight,
-    borderRadius: 8,
+    borderRadius: 10,
   },
   itemRow: {
     flexDirection: 'row',
@@ -3060,6 +3131,13 @@ const getStyles = (colors: any) => StyleSheet.create({
     fontSize: 12,
     color: colors.textSecondary,
     marginTop: 8,
+  },
+  removePictureBtn: {
+    marginTop: 4,
+    minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   groupImagePickerWrapper: {
     alignItems: 'center',

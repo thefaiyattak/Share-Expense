@@ -17,6 +17,7 @@ import { authService } from '../../services/authService';
 import { useStore } from '../../store/useStore';
 import { getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
+import IconButton from '../../components/ui/IconButton';
 let GoogleSignin: any = null;
 let statusCodes: any = { SIGN_IN_CANCELLED: '12501', IN_PROGRESS: '12502', PLAY_SERVICES_NOT_AVAILABLE: '12500' };
 try {
@@ -272,9 +273,13 @@ export default function LoginScreen() {
                 <View style={{ width: '100%' }}>
                   <View style={styles.emailPanelHeader}>
                     <Text style={styles.emailPanelTitle}>Email & Password</Text>
-                    <TouchableOpacity onPress={() => setLoginTab('google')}>
+                    <IconButton
+                      onPress={() => setLoginTab('google')}
+                      accessibilityLabel="Close email sign-in"
+                      style={{ marginRight: -10 }}
+                    >
                       <Ionicons name="close-circle-outline" size={20} color={colors.textTertiary} />
-                    </TouchableOpacity>
+                    </IconButton>
                   </View>
 
                   <TextInput
@@ -287,9 +292,9 @@ export default function LoginScreen() {
                     autoCapitalize="none"
                     autoComplete="email"
                   />
-                  <View style={{ position: 'relative' }}>
+                  <View style={{ position: 'relative', marginBottom: 12 }}>
                     <TextInput
-                      style={[styles.input, { paddingRight: 48 }]}
+                      style={[styles.input, { paddingRight: 48, marginBottom: 0 }]}
                       placeholder="Password"
                       placeholderTextColor={colors.textSecondary}
                       value={passwordInput}
@@ -297,12 +302,13 @@ export default function LoginScreen() {
                       secureTextEntry={!showPassword}
                       autoCapitalize="none"
                     />
-                    <TouchableOpacity
+                    <IconButton
                       onPress={() => setShowPassword(v => !v)}
-                      style={{ position: 'absolute', right: 14, top: 14 }}
+                      accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                      style={{ position: 'absolute', right: 2, top: 0, bottom: 0 }}
                     >
                       <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textSecondary} />
-                    </TouchableOpacity>
+                    </IconButton>
                   </View>
 
                   <TouchableOpacity

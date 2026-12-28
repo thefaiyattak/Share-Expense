@@ -8,7 +8,8 @@ import {
   TouchableWithoutFeedback
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { getThemeColors, AppColors } from '../utils/theme';
+import { getThemeColors, AppColors, MIN_TOUCH_TARGET } from '../utils/theme';
+import IconButton from './ui/IconButton';
 import { useStore } from '../store/useStore';
 
 interface AppDatePickerModalProps {
@@ -114,15 +115,23 @@ export default function AppDatePickerModal({
 
               {/* Month Selector Row */}
               <View style={styles.monthRow}>
-                <TouchableOpacity onPress={handlePrevMonth} style={styles.navBtn}>
+                <IconButton
+                  onPress={handlePrevMonth}
+                  accessibilityLabel="Previous month"
+                  style={styles.navBtn}
+                >
                   <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
-                </TouchableOpacity>
+                </IconButton>
                 <Text style={[styles.monthTitle, { color: colors.textPrimary }]}>
                   {monthNameFormatter.format(viewDate)}
                 </Text>
-                <TouchableOpacity onPress={handleNextMonth} style={styles.navBtn}>
+                <IconButton
+                  onPress={handleNextMonth}
+                  accessibilityLabel="Next month"
+                  style={styles.navBtn}
+                >
                   <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
-                </TouchableOpacity>
+                </IconButton>
               </View>
 
               {/* Weekday Labels */}
@@ -234,15 +243,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
   },
   monthTitle: {
     fontSize: 15,
     fontWeight: 'bold',
   },
   navBtn: {
-    padding: 6,
+    borderRadius: 22,
   },
   weekRow: {
     flexDirection: 'row',
@@ -264,7 +273,7 @@ const styles = StyleSheet.create({
   },
   daySlot: {
     width: '14.2%',
-    height: 40,
+    height: MIN_TOUCH_TARGET,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -286,8 +295,11 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   actionBtn: {
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   actionBtnText: {
     fontSize: 14,

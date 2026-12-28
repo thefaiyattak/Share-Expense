@@ -19,8 +19,9 @@ import * as ImagePicker from 'expo-image-picker';
 import { useStore } from '../../store/useStore';
 import { expenseService } from '../../services/expenseService';
 import { authService } from '../../services/authService';
-import { getThemeColors } from '../../utils/theme';
+import { getThemeColors, MIN_TOUCH_TARGET } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
+import IconButton from '../../components/ui/IconButton';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { MealCategory } from '../../models/types';
 
@@ -218,13 +219,17 @@ export default function AddExpenseScreen() {
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
         <View style={styles.appBar}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <IconButton
+            onPress={() => navigation.goBack()}
+            accessibilityLabel="Go back"
+            style={styles.backBtn}
+          >
             <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-          </TouchableOpacity>
+          </IconButton>
           <Text style={styles.appBarTitle}>
             Add {category.charAt(0).toUpperCase() + category.slice(1)} Expense
           </Text>
-          <View style={{ width: 24 }} />
+          <View style={{ width: MIN_TOUCH_TARGET }} />
         </View>
 
         <ScrollView 
@@ -247,9 +252,13 @@ export default function AddExpenseScreen() {
             <View style={styles.itemHeader}>
               <Text style={styles.itemTitle}>Item {i + 1}</Text>
               {items.length > 1 && (
-                <TouchableOpacity onPress={() => removeItemRow(i)}>
+                <IconButton
+                  onPress={() => removeItemRow(i)}
+                  accessibilityLabel={`Remove item ${i + 1}`}
+                  style={{ marginRight: -10 }}
+                >
                   <Ionicons name="close-circle-outline" size={20} color={colors.error} />
-                </TouchableOpacity>
+                </IconButton>
               )}
             </View>
 
@@ -400,10 +409,10 @@ const getStyles = (colors: any) => StyleSheet.create({
     backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderColor: colors.divider,
-    paddingHorizontal: 16,
+    paddingHorizontal: 8,
   },
   backBtn: {
-    padding: 4,
+    borderRadius: 22,
   },
   appBarTitle: {
     fontSize: 18,
@@ -543,8 +552,10 @@ const getStyles = (colors: any) => StyleSheet.create({
     color: colors.textPrimary,
   },
   selectAllBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   selectAllText: {
     fontSize: 12,

@@ -97,8 +97,17 @@ export const getThemeColors = (darkMode: boolean) => {
   return darkMode ? darkThemeCache : lightThemeCache;
 };
 
+export const MIN_TOUCH_TARGET = 44;
+export const WCAG_MIN_TARGET = 24;
+export const MIN_TARGET_GAP = 8;
+
 export const AppTheme = {
   colors: AppColors,
+  touchTargets: {
+    minTouchTarget: MIN_TOUCH_TARGET,
+    wcagMinTarget: WCAG_MIN_TARGET,
+    minTargetGap: MIN_TARGET_GAP,
+  },
   fonts: {
     regular: 'Poppins-Regular',
     medium: 'Poppins-Medium',
