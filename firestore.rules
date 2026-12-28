@@ -382,6 +382,17 @@ service cloud.firestore {
     }
 
     // -------------------------------------------------------------------------
+    // 6b. Per-Recipient Private Notifications Subcollection
+    // -------------------------------------------------------------------------
+    match /users/{userId}/notifications/{notifId} {
+      allow read, update, delete: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && (
+        (request.auth.uid == userId && isTeamOrPersonalMember(request.resource.data.teamId)) ||
+        (isTeamMember(request.resource.data.teamId) && isUidTeamMember(userId, request.resource.data.teamId))
+      );
+    }
+
+    // -------------------------------------------------------------------------
     // Default-Deny Fallback
     // -------------------------------------------------------------------------
     match /{document=**} {

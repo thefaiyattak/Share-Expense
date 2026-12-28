@@ -44,7 +44,8 @@
     "test:shares": "node --test src/services/__tests__/expenseService.calculateShares.test.mjs",
     "test:services": "node --test src/services/__tests__/*.test.mjs",
     "test:android-config": "node --test tests/android-security-config.test.mjs",
-    "test": "npm run test:auth && npm run test:services && npm run test:android-config"
+    "test:notifications": "node --test tests/notificationScoping.test.mjs",
+    "test": "npm run test:auth && npm run test:services && npm run test:android-config && npm run test:notifications"
   },
   "private": true
 }
