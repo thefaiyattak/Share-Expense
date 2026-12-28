@@ -8,11 +8,18 @@ import {
   Platform 
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useShallow } from 'zustand/react/shallow';
 import { useStore, ToastType } from '../store/useStore';
 import { getThemeColors } from '../utils/theme';
 
 export default function CustomToast() {
-  const { toast, hideToast, darkMode } = useStore();
+  const { toast, darkMode } = useStore(
+    useShallow((s) => ({
+      toast: s.toast,
+      darkMode: s.darkMode,
+    }))
+  );
+  const hideToast = useStore.getState().hideToast;
   const colors = getThemeColors(darkMode);
 
   const translateY = useRef(new Animated.Value(-120)).current;

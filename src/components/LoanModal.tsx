@@ -12,7 +12,7 @@ import {
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { getThemeColors } from '../utils/theme';
+import { createThemedStyles, getThemeColors } from '../utils/theme';
 import { AppUser, PersonalLoan } from '../models/types';
 import AppDatePickerModal from './AppDatePickerModal';
 
@@ -42,7 +42,7 @@ export default function LoanModal({
   existingLoans = [],
 }: LoanModalProps) {
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors, darkMode);
+  const styles = themedStyles(darkMode);
 
   // Form State
   const [loanType, setLoanType] = useState<'give' | 'borrow'>(initialType);
@@ -362,7 +362,7 @@ export default function LoanModal({
   );
 }
 
-const getStyles = (colors: any, darkMode: boolean) =>
+const themedStyles = createThemedStyles((colors, darkMode) =>
   StyleSheet.create({
     modalOverlay: {
       flex: 1,
@@ -585,4 +585,4 @@ const getStyles = (colors: any, darkMode: boolean) =>
       fontWeight: '800',
       letterSpacing: 0.2,
     },
-  });
+  }));

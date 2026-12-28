@@ -3,6 +3,7 @@ import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Platform, Alert } from 'react-native';
 import { AppUser, Expense } from '../models/types';
+import { formatCurrencyAmount } from '../utils/formatters';
 
 export const pdfService = {
   generatePdf: async (params: {
@@ -28,8 +29,7 @@ export const pdfService = {
 
     const total = filteredExpenses.reduce((sum, e) => sum + ((Number(e.price) || 0) * (parseFloat(e.quantity) || 1)), 0);
 
-    const formatter = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
-    const formatAmt = (num: number) => `${currency} ${formatter.format(num)}`;
+    const formatAmt = (num: number) => formatCurrencyAmount(currency, num);
 
     const currentKey = params.monthKey || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
     const getUserMonthWallet = (u: AppUser) => {

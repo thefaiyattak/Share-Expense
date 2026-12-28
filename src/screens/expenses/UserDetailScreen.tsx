@@ -24,8 +24,10 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
   } catch (e) {}
 }
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
-import { getThemeColors } from '../../utils/theme';
+import { createThemedStyles, getThemeColors } from '../../utils/theme';
+import { formatCurrencyAmount } from '../../utils/formatters';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Svg, { Circle } from 'react-native-svg';
@@ -46,10 +48,20 @@ export default function UserDetailScreen() {
   const modalBottomPadding = isKeyboardVisible ? 14 : Math.max(insets.bottom + 6, 18);
   const navigation = useNavigation();
   const route = useRoute<any>();
-  const { currency, expenses, currentAppUser, setCurrentAppUser, setExpenses, setMembers, members, darkMode, activeTeamId } = useStore();
+  const { currency, expenses, currentAppUser, members, darkMode, activeTeamId } = useStore(
+    useShallow((s) => ({
+      currency: s.currency,
+      expenses: s.expenses,
+      currentAppUser: s.currentAppUser,
+      members: s.members,
+      darkMode: s.darkMode,
+      activeTeamId: s.activeTeamId,
+    }))
+  );
+  const { setCurrentAppUser, setExpenses, setMembers } = useStore.getState();
 
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors);
+  const styles = themedStyles(darkMode);
 
   const { 
     userId,
@@ -97,7 +109,7 @@ export default function UserDetailScreen() {
   const isAuthorized = currentAppUser?.role === 'admin' || currentAppUser?.id === userId;
 
   const formatAmount = (val: number) => {
-    return `${currency} ${new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 }).format(val)}`;
+    return formatCurrencyAmount(currency, val);
   };
 
   const formatExactDateTime = (val: any) => {
@@ -1629,7 +1641,7 @@ export default function UserDetailScreen() {
   );
 }
 
-const getStyles = (colors: any) => StyleSheet.create({
+const themedStyles = createThemedStyles((colors) => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
@@ -2003,4 +2015,4 @@ const getStyles = (colors: any) => StyleSheet.create({
     color: colors.textSecondary,
     fontSize: 14,
   },
-});
+}));

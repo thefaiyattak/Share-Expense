@@ -11,9 +11,11 @@ import {
   UIManager
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
 import { expenseService } from '../../services/expenseService';
-import { getThemeColors } from '../../utils/theme';
+import { createThemedStyles, getThemeColors } from '../../utils/theme';
+import { formatCurrencyAmount, shortDayFormatter, shortMonthFormatter } from '../../utils/formatters';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { G, Circle, Rect, Line, Text as SvgText, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 import AppDatePickerModal from '../../components/AppDatePickerModal';
@@ -25,7 +27,16 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 }
 
 export default function StatisticsScreen() {
-  const { currentAppUser, currency, expenses, members, categoryColors, darkMode } = useStore();
+  const { currentAppUser, currency, expenses, members, categoryColors, darkMode } = useStore(
+    useShallow((s) => ({
+      currentAppUser: s.currentAppUser,
+      currency: s.currency,
+      expenses: s.expenses,
+      members: s.members,
+      categoryColors: s.categoryColors,
+      darkMode: s.darkMode,
+    }))
+  );
   const [filter, setFilter] = useState('Monthly');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
@@ -99,10 +110,10 @@ export default function StatisticsScreen() {
   }, []);
 
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors, darkMode);
+  const styles = themedStyles(darkMode);
 
   const formatAmount = (val: number) => {
-    return `${currency} ${new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 }).format(val)}`;
+    return formatCurrencyAmount(currency, val);
   };
 
   const parseDate = (val: any): Date => {
@@ -313,9 +324,6 @@ export default function StatisticsScreen() {
 
   // Render Modern Interactive Multi-Line Chart (Matching Reference)
   const renderLineChart = () => {
-    const shortDayFormatter = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
-    const shortMonthFormatter = new Intl.DateTimeFormat('en-US', { month: 'short' });
-
     let daysData: { dayName: string; label: string; dateStr: string; totals: Record<string, number>; dayTotal: number }[] = [];
 
     const getExpenseTotal = (e: any) => {
@@ -851,7 +859,7 @@ export default function StatisticsScreen() {
   );
 }
 
-const getStyles = (colors: any, darkMode: boolean) => StyleSheet.create({
+const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
@@ -1262,4 +1270,4 @@ const getStyles = (colors: any, darkMode: boolean) => StyleSheet.create({
     width: 32,
     textAlign: 'right',
   },
-});
+}));

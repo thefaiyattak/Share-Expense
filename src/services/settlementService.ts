@@ -1,4 +1,5 @@
 import { AppUser, Expense } from '../models/types';
+import { formatCurrencyAmount } from '../utils/formatters';
 
 export interface SettlementTransaction {
   fromId: string;
@@ -147,7 +148,7 @@ export const settlementService = {
     periodLabel?: string;
   }): string => {
     const { teamName, currency, settlement, mode, periodLabel } = params;
-    const formatAmt = (n: number) => `${currency} ${new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 }).format(n)}`;
+    const formatAmt = (n: number) => formatCurrencyAmount(currency, n);
     const headerPeriod = periodLabel ? `\n📅 *Period:* ${periodLabel}` : '';
 
     if (mode === 'pool') {

@@ -1,5 +1,5 @@
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, ActivityIndicator, StyleSheet, LogBox, Animated, Image, Text, Alert, Modal, TouchableOpacity } from 'react-native';
 
 LogBox.ignoreLogs([
@@ -22,8 +22,10 @@ try {
 import { authService } from './src/services/authService';
 import { expenseService } from './src/services/expenseService';
 import { notificationService } from './src/services/notificationService';
+import { useShallow } from 'zustand/react/shallow';
+import { AppUser } from './src/models/types';
 import { useStore } from './src/store/useStore';
-import { getThemeColors } from './src/utils/theme';
+import { createThemedStyles, getThemeColors } from './src/utils/theme';
 
 import CustomToast from './src/components/CustomToast';
 
@@ -41,7 +43,7 @@ const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
 function TabNavigator() {
-  const { darkMode } = useStore();
+  const darkMode = useStore((s) => s.darkMode);
   const colors = getThemeColors(darkMode);
   const insets = useSafeAreaInsets();
 
@@ -83,7 +85,13 @@ function TabNavigator() {
 }
 
 export default function App() {
-  const { currentAppUser, setCurrentAppUser, setExpenses, setMembers, setAttendance, setUserTeams, darkMode } = useStore();
+  const { currentAppUser, darkMode } = useStore(
+    useShallow((s) => ({
+      currentAppUser: s.currentAppUser,
+      darkMode: s.darkMode,
+    }))
+  );
+  const { setCurrentAppUser, setExpenses, setMembers, setAttendance, setUserTeams } = useStore.getState();
   const [initializing, setInitializing] = useState(true);
   const [splashMounted, setSplashMounted] = useState(true);
   const splashOpacity = React.useRef(new Animated.Value(1)).current;
@@ -125,18 +133,21 @@ export default function App() {
   }, []);
 
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors);
+  const styles = themedStyles(darkMode);
 
-  const navigationTheme = {
-    ...DefaultTheme,
-    colors: {
-      ...DefaultTheme.colors,
-      background: colors.background,
-      card: colors.surface,
-      text: colors.textPrimary,
-      border: colors.divider,
-    },
-  };
+  const navigationTheme = useMemo(
+    () => ({
+      ...DefaultTheme,
+      colors: {
+        ...DefaultTheme.colors,
+        background: colors.background,
+        card: colors.surface,
+        text: colors.textPrimary,
+        border: colors.divider,
+      },
+    }),
+    [colors]
+  );
 
   // Auth State Listener: waits for SDK initial session resolution and persistent user state
   useEffect(() => {
@@ -457,7 +468,7 @@ export default function App() {
   );
 }
 
-const getStyles = (colors: any) => StyleSheet.create({
+const themedStyles = createThemedStyles((colors) => StyleSheet.create({
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -470,4 +481,4 @@ const getStyles = (colors: any) => StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-});
+}));

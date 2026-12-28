@@ -12,7 +12,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useStore } from '../store/useStore';
-import { getThemeColors } from '../utils/theme';
+import { createThemedStyles, getThemeColors } from '../utils/theme';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
 
@@ -121,9 +121,9 @@ export default function AppTutorialModal({
   onClose,
   modalBottomPadding = 20,
 }: AppTutorialModalProps) {
-  const { darkMode } = useStore();
+  const darkMode = useStore((s) => s.darkMode);
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors);
+  const styles = themedStyles(darkMode);
 
   const [activeTutorialIndex, setActiveTutorialIndex] = useState(0);
   const [customTutorials, setCustomTutorials] = useState<any[]>([]);
@@ -344,7 +344,7 @@ export default function AppTutorialModal({
   );
 }
 
-const getStyles = (colors: any) =>
+const themedStyles = createThemedStyles((colors) =>
   StyleSheet.create({
     modalOverlay: {
       flex: 1,
@@ -370,4 +370,4 @@ const getStyles = (colors: any) =>
       fontWeight: 'bold',
       color: colors.textPrimary,
     },
-  });
+  }));

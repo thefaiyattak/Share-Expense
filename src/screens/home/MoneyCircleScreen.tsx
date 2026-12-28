@@ -13,17 +13,25 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
+import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
-import { getThemeColors } from '../../utils/theme';
+import { createThemedStyles, getThemeColors } from '../../utils/theme';
 import { loanService } from '../../services/loanService';
 import { PersonalLoan } from '../../models/types';
 import LoanModal from '../../components/LoanModal';
 
 export default function MoneyCircleScreen() {
   const navigation = useNavigation<any>();
-  const { currentAppUser, members, currency, darkMode } = useStore();
+  const { currentAppUser, members, currency, darkMode } = useStore(
+    useShallow((s) => ({
+      currentAppUser: s.currentAppUser,
+      members: s.members,
+      currency: s.currency,
+      darkMode: s.darkMode,
+    }))
+  );
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors, darkMode);
+  const styles = themedStyles(darkMode);
 
   const [loans, setLoans] = useState<PersonalLoan[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -435,7 +443,7 @@ export default function MoneyCircleScreen() {
   );
 }
 
-const getStyles = (colors: any, darkMode: boolean) =>
+const themedStyles = createThemedStyles((colors, darkMode) =>
   StyleSheet.create({
     safeArea: {
       flex: 1,
@@ -815,4 +823,4 @@ const getStyles = (colors: any, darkMode: boolean) =>
       textAlign: 'center',
       lineHeight: 16,
     },
-  });
+  }));

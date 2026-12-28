@@ -93,9 +93,31 @@ const darkThemeCache = {
   }
 };
 
+export type ThemeColors = typeof lightThemeCache;
+
 export const getThemeColors = (darkMode: boolean) => {
   return darkMode ? darkThemeCache : lightThemeCache;
 };
+
+export function createThemedStyles<T>(
+  factory: (colors: ThemeColors, darkMode: boolean) => T
+): (darkMode: boolean) => T {
+  let lightStyles: T | null = null;
+  let darkStyles: T | null = null;
+
+  return (darkMode: boolean): T => {
+    if (darkMode) {
+      if (!darkStyles) {
+        darkStyles = factory(darkThemeCache, true);
+      }
+      return darkStyles;
+    }
+    if (!lightStyles) {
+      lightStyles = factory(lightThemeCache, false);
+    }
+    return lightStyles;
+  };
+}
 
 export const AppTheme = {
   colors: AppColors,
