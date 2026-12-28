@@ -3,7 +3,6 @@ import {
   StyleSheet,
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
@@ -17,6 +16,8 @@ import { authService } from '../../services/authService';
 import { useStore } from '../../store/useStore';
 import { getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
+import AccessibleFormField from '../../components/AccessibleFormField';
+import FormErrorSummary from '../../components/FormErrorSummary';
 let GoogleSignin: any = null;
 let statusCodes: any = { SIGN_IN_CANCELLED: '12501', IN_PROGRESS: '12502', PLAY_SERVICES_NOT_AVAILABLE: '12500' };
 try {
@@ -42,6 +43,9 @@ export default function LoginScreen() {
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [emailError, setEmailError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [formError, setFormError] = useState('');
 
   const colors = getThemeColors(darkMode);
   const styles = getStyles(colors);
@@ -99,14 +103,29 @@ export default function LoginScreen() {
   const handleEmailPasswordSignIn = async () => {
     const email = emailInput.trim();
     const password = passwordInput;
+    let hasErr = false;
+
+    setFormError('');
+
     if (!email) {
-      showMsg('Please enter your email address.', true);
-      return;
+      setEmailError('Please enter your email address.');
+      hasErr = true;
+    } else if (!email.includes('@')) {
+      setEmailError('Please enter a valid email address.');
+      hasErr = true;
+    } else {
+      setEmailError('');
     }
+
     if (!password) {
-      showMsg('Please enter your password.', true);
-      return;
+      setPasswordError('Please enter your password.');
+      hasErr = true;
+    } else {
+      setPasswordError('');
     }
+
+    if (hasErr) return;
+
     setLoading(true);
     try {
       const user = await authService.signInWithEmail(email, password);
@@ -115,10 +134,10 @@ export default function LoginScreen() {
         setUserTeams(teams);
         setCurrentAppUser(user);
       } else {
-        showMsg('Account found but no profile exists. Please sign in with Google first.', true);
+        setFormError('Account found but no profile exists. Please sign in with Google first.');
       }
     } catch (e: any) {
-      showMsg(e.message || 'Sign in failed', true);
+      setFormError(e.message || 'Sign in failed. Please check your credentials and try again.');
     } finally {
       setLoading(false);
     }
@@ -158,7 +177,7 @@ export default function LoginScreen() {
         );
         return;
       } else {
-        showMsg('Please enter your email address in the Email field, then tap Forgot Password.', true, 'Email Required');
+        setEmailError('Please enter your email address, then tap Forgot Password.');
         return;
       }
     }
@@ -272,38 +291,63 @@ export default function LoginScreen() {
                 <View style={{ width: '100%' }}>
                   <View style={styles.emailPanelHeader}>
                     <Text style={styles.emailPanelTitle}>Email & Password</Text>
-                    <TouchableOpacity onPress={() => setLoginTab('google')}>
+                    <TouchableOpacity
+                      onPress={() => {
+                        setEmailError('');
+                        setPasswordError('');
+                        setFormError('');
+                        setLoginTab('google');
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel="Close email sign in form"
+                    >
                       <Ionicons name="close-circle-outline" size={20} color={colors.textTertiary} />
                     </TouchableOpacity>
                   </View>
 
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Email Address"
-                    placeholderTextColor={colors.textSecondary}
-                    value={emailInput}
-                    onChangeText={setEmailInput}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    autoComplete="email"
+                  <FormErrorSummary
+                    error={formError}
+                    onDismiss={() => setFormError('')}
                   />
-                  <View style={{ position: 'relative' }}>
-                    <TextInput
-                      style={[styles.input, { paddingRight: 48 }]}
-                      placeholder="Password"
-                      placeholderTextColor={colors.textSecondary}
-                      value={passwordInput}
-                      onChangeText={setPasswordInput}
-                      secureTextEntry={!showPassword}
-                      autoCapitalize="none"
-                    />
-                    <TouchableOpacity
-                      onPress={() => setShowPassword(v => !v)}
-                      style={{ position: 'absolute', right: 14, top: 14 }}
-                    >
-                      <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textSecondary} />
-                    </TouchableOpacity>
-                  </View>
+
+                  <AccessibleFormField
+                    label="Email Address"
+                    autofill="email"
+                    required
+                    placeholder="name@example.com"
+                    value={emailInput}
+                    onChangeText={(txt) => {
+                      setEmailInput(txt);
+                      if (emailError) setEmailError('');
+                      if (formError) setFormError('');
+                    }}
+                    error={emailError}
+                  />
+
+                  <AccessibleFormField
+                    label="Password"
+                    autofill="password"
+                    required
+                    placeholder="Enter your password"
+                    value={passwordInput}
+                    onChangeText={(txt) => {
+                      setPasswordInput(txt);
+                      if (passwordError) setPasswordError('');
+                      if (formError) setFormError('');
+                    }}
+                    secureTextEntry={!showPassword}
+                    error={passwordError}
+                    rightElement={
+                      <TouchableOpacity
+                        onPress={() => setShowPassword(v => !v)}
+                        accessibilityRole="button"
+                        accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                      >
+                        <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textSecondary} />
+                      </TouchableOpacity>
+                    }
+                  />
 
                   <TouchableOpacity
                     style={styles.submitBtn}

@@ -3,18 +3,18 @@ import {
   Modal,
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getThemeColors } from '../utils/theme';
 import { AppUser, PersonalLoan } from '../models/types';
 import AppDatePickerModal from './AppDatePickerModal';
+import AccessibleFormField from './AccessibleFormField';
+import FormErrorSummary from './FormErrorSummary';
 
 interface LoanModalProps {
   visible: boolean;
@@ -52,6 +52,8 @@ export default function LoanModal({
   const [date, setDate] = useState<Date>(new Date());
   const [datePickerVisible, setDatePickerVisible] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [amountError, setAmountError] = useState<string>('');
+  const [formError, setFormError] = useState<string>('');
 
   // Available group members (excluding current user)
   const otherMembers = useMemo(() => {
@@ -69,6 +71,8 @@ export default function LoanModal({
       setAmount('');
       setNote('');
       setDate(new Date());
+      setAmountError('');
+      setFormError('');
     }
   }, [visible, initialType, initialMemberId, otherMembers]);
 
@@ -92,17 +96,20 @@ export default function LoanModal({
   }, [currentAppUser, selectedMemberId, existingLoans]);
 
   const handleSave = async () => {
+    setAmountError('');
+    setFormError('');
+
     if (!currentAppUser) {
-      Alert.alert('Error', 'You must be logged in to record a loan.');
+      setFormError('You must be logged in to record a loan.');
       return;
     }
     if (!selectedMember) {
-      Alert.alert('Select Member', 'Please select which member you are lending to or borrowing from.');
+      setFormError('Please select which member you are lending to or borrowing from.');
       return;
     }
     const numAmount = parseFloat(amount.trim());
     if (isNaN(numAmount) || numAmount <= 0) {
-      Alert.alert('Invalid Amount', 'Please enter a valid loan amount.');
+      setAmountError('Please enter a valid loan amount.');
       return;
     }
 
@@ -128,7 +135,7 @@ export default function LoanModal({
 
       onClose();
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to save personal loan.');
+      setFormError(e.message || 'Failed to save personal loan.');
     } finally {
       setSaving(false);
     }
@@ -179,23 +186,33 @@ export default function LoanModal({
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={{ width: '100%' }} showsVerticalScrollIndicator={false}>
+          <ScrollView style={{ width: '100%' }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <FormErrorSummary
+              error={formError}
+              darkMode={darkMode}
+              onDismiss={() => setFormError('')}
+            />
+
             {/* Amount Hero Card */}
-            <View style={[styles.amountHeroCard, { borderColor: activeColor + '35' }]}>
-              <Text style={styles.amountHeroLabel}>
-                {isGive ? 'YOU ARE LENDING' : 'YOU ARE BORROWING'}
-              </Text>
-              <View style={styles.amountInputRow}>
-                <Text style={[styles.amountCurrencyPrefix, { color: activeColor }]}>{currency}</Text>
-                <TextInput
-                  style={[styles.heroAmountInput, { color: colors.textPrimary }]}
-                  keyboardType="numeric"
-                  placeholder=""
-                  value={amount}
-                  onChangeText={setAmount}
-                  autoFocus={true}
-                />
-              </View>
+            <View style={[styles.amountHeroCard, { borderColor: amountError ? colors.error : activeColor + '35' }]}>
+              <AccessibleFormField
+                variant="hero"
+                darkMode={darkMode}
+                label={isGive ? 'YOU ARE LENDING' : 'YOU ARE BORROWING'}
+                accessibilityLabel={isGive ? `Lending amount in ${currency}` : `Borrowing amount in ${currency}`}
+                keyboardType="numeric"
+                placeholder="0"
+                value={amount}
+                onChangeText={(txt) => {
+                  setAmount(txt);
+                  if (amountError) setAmountError('');
+                  if (formError) setFormError('');
+                }}
+                error={amountError}
+                autoFocus={true}
+                leftElement={<Text style={[styles.amountCurrencyPrefix, { color: activeColor }]}>{currency}</Text>}
+                inputStyle={[styles.heroAmountInput, { color: colors.textPrimary }]}
+              />
             </View>
 
             {/* Member Picker */}
@@ -309,13 +326,14 @@ export default function LoanModal({
                   <Ionicons name="document-text-outline" size={16} color={colors.textSecondary} />
                 </View>
                 <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.detailMiniLabel}>NOTE (OPTIONAL)</Text>
-                  <TextInput
-                    style={styles.noteInput}
+                  <AccessibleFormField
+                    variant="compact"
+                    darkMode={darkMode}
+                    label="Note (Optional)"
                     placeholder="e.g. Travel loan, food split"
-                    placeholderTextColor={colors.textTertiary}
                     value={note}
                     onChangeText={setNote}
+                    inputStyle={styles.noteInput}
                   />
                 </View>
               </View>

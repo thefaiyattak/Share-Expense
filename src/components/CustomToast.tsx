@@ -5,7 +5,8 @@ import {
   Text, 
   Animated, 
   TouchableOpacity, 
-  Platform 
+  Platform,
+  AccessibilityInfo,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore, ToastType } from '../store/useStore';
@@ -19,6 +20,8 @@ export default function CustomToast() {
   const progressAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
+    let progressTiming: Animated.CompositeAnimation | null = null;
+
     if (toast) {
       // Reset animation states
       translateY.setValue(-120);
@@ -32,17 +35,31 @@ export default function CustomToast() {
         useNativeDriver: true,
       }).start();
 
-      // Progress bar shrinks from 1 to 0 over 3000ms (3 seconds)
-      Animated.timing(progressAnim, {
-        toValue: 0,
-        duration: 3000,
-        useNativeDriver: false,
-      }).start(({ finished }) => {
-        if (finished) {
-          dismissToast();
-        }
-      });
+      const announcementTitle = toast.title || (toast.type === 'error' ? 'Error' : '');
+      const announcement = announcementTitle
+        ? `${announcementTitle}. ${toast.message}`
+        : toast.message;
+
+      if (toast.type === 'error') {
+        AccessibilityInfo.announceForAccessibility?.(announcement);
+      } else {
+        // Progress bar shrinks from 1 to 0 over 3000ms (3 seconds) for non-error toasts
+        progressTiming = Animated.timing(progressAnim, {
+          toValue: 0,
+          duration: 3000,
+          useNativeDriver: false,
+        });
+        progressTiming.start(({ finished }) => {
+          if (finished) {
+            dismissToast();
+          }
+        });
+      }
     }
+
+    return () => {
+      progressTiming?.stop();
+    };
   }, [toast]);
 
   const dismissToast = () => {
@@ -97,6 +114,7 @@ export default function CustomToast() {
 
   const config = getToastConfig(toast.type);
   const titleText = toast.title || config.defaultTitle;
+  const isError = toast.type === 'error';
 
   const progressWidth = progressAnim.interpolate({
     inputRange: [0, 1],
@@ -113,30 +131,42 @@ export default function CustomToast() {
       ]}
       pointerEvents="box-none"
     >
-      <View style={[styles.toastCard, { backgroundColor: config.bg, borderColor: config.border }]}>
+      <View
+        style={[styles.toastCard, { backgroundColor: config.bg, borderColor: config.border }]}
+        accessibilityLiveRegion={isError ? 'assertive' : 'polite'}
+        accessibilityRole={isError ? 'alert' : undefined}
+      >
         <View style={styles.contentRow}>
           <Ionicons name={config.icon} size={24} color={config.iconColor} style={styles.icon} />
           <View style={styles.textContainer}>
             <Text style={[styles.title, { color: config.border }]}>{titleText}</Text>
             <Text style={[styles.message, { color: colors.textPrimary }]}>{toast.message}</Text>
           </View>
-          <TouchableOpacity onPress={dismissToast} style={styles.closeBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <TouchableOpacity
+            onPress={dismissToast}
+            style={styles.closeBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss notification"
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
             <Ionicons name="close" size={18} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
 
-        {/* 3 Seconds Progress Bar */}
-        <View style={styles.progressTrack}>
-          <Animated.View
-            style={[
-              styles.progressBar,
-              {
-                width: progressWidth,
-                backgroundColor: config.border,
-              },
-            ]}
-          />
-        </View>
+        {/* 3 Seconds Progress Bar (hidden for persistent error toasts) */}
+        {!isError && (
+          <View style={styles.progressTrack}>
+            <Animated.View
+              style={[
+                styles.progressBar,
+                {
+                  width: progressWidth,
+                  backgroundColor: config.border,
+                },
+              ]}
+            />
+          </View>
+        )}
       </View>
     </Animated.View>
   );

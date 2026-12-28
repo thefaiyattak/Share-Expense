@@ -7,7 +7,6 @@ import {
   ScrollView, 
   Alert,
   Modal,
-  TextInput,
   ActivityIndicator,
   FlatList,
   RefreshControl,
@@ -33,6 +32,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GlobalLoader } from '../../components/GlobalLoader';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
 import AppTutorialModal from '../../components/AppTutorialModal';
+import AccessibleFormField from '../../components/AccessibleFormField';
 import LoanModal from '../../components/LoanModal';
 import { loanService } from '../../services/loanService';
 import { PersonalLoan, Expense } from '../../models/types';
@@ -816,7 +816,7 @@ export default function DashboardTab() {
       setCreateError('Group name is required');
       return;
     }
-    setCreateModalVisible(false);
+    setCreateError('');
     setLoading(true);
     try {
       const teamId = await authService.createTeam(newGroupName.trim());
@@ -833,10 +833,10 @@ export default function DashboardTab() {
       }
       setNewGroupName('');
       setCreateError('');
+      setCreateModalVisible(false);
       Alert.alert('Success', 'Group created successfully!');
     } catch (e: any) {
       setCreateError(e.message || 'Failed to create group');
-      setCreateModalVisible(true);
     } finally {
       setLoading(false);
     }
@@ -848,7 +848,7 @@ export default function DashboardTab() {
       setJoinError('Invite code is required');
       return;
     }
-    setJoinModalVisible(false);
+    setJoinError('');
     setLoading(true);
     try {
       const joinedUser = await authService.joinTeam(cleanCode);
@@ -1660,42 +1660,40 @@ export default function DashboardTab() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Create a new group</Text>
-            <Text style={styles.modalSubtitle}>You will be the administrator of this group.</Text>
+          <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
+            <ScrollView style={{ width: '100%' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <Text style={styles.modalTitle}>Create a new group</Text>
+              <Text style={styles.modalSubtitle}>You will be the administrator of this group.</Text>
 
-            <TextInput 
-              style={[styles.modalInput, createError ? { borderColor: colors.error, borderWidth: 1.5 } : null]}
-              placeholder="Group Name (e.g. My Family)"
-              placeholderTextColor={colors.textSecondary}
-              value={newGroupName}
-              onChangeText={(txt) => {
-                setNewGroupName(txt);
-                if (createError) setCreateError('');
-              }}
-            />
-            {createError ? (
-              <Text style={{ color: colors.error, fontSize: 11, fontWeight: '600', marginTop: -8, marginBottom: 12, marginLeft: 4 }}>
-                {createError}
-              </Text>
-            ) : null}
+              <AccessibleFormField
+                label="Group Name"
+                required
+                placeholder="Group Name (e.g. My Family)"
+                value={newGroupName}
+                onChangeText={(txt) => {
+                  setNewGroupName(txt);
+                  if (createError) setCreateError('');
+                }}
+                error={createError}
+              />
 
-            <TouchableOpacity 
-              style={styles.modalSubmitBtn}
-              onPress={handleCreateGroup}
-            >
-              <Text style={styles.modalSubmitBtnText}>Create Group</Text>
-            </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.modalSubmitBtn}
+                onPress={handleCreateGroup}
+              >
+                <Text style={styles.modalSubmitBtnText}>Create Group</Text>
+              </TouchableOpacity>
 
-            <TouchableOpacity 
-              style={styles.modalCancelBtn}
-              onPress={() => {
-                setCreateError('');
-                setCreateModalVisible(false);
-              }}
-            >
-              <Text style={styles.modalCancelBtnText}>Cancel</Text>
-            </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.modalCancelBtn}
+                onPress={() => {
+                  setCreateError('');
+                  setCreateModalVisible(false);
+                }}
+              >
+                <Text style={styles.modalCancelBtnText}>Cancel</Text>
+              </TouchableOpacity>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>
@@ -1711,77 +1709,75 @@ export default function DashboardTab() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Join a group</Text>
-            <Text style={styles.modalSubtitle}>Enter the invite code (Team ID) provided by the group admin.</Text>
+          <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
+            <ScrollView style={{ width: '100%' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <Text style={styles.modalTitle}>Join a group</Text>
+              <Text style={styles.modalSubtitle}>Enter the invite code (Team ID) provided by the group admin.</Text>
 
-            <View style={{ position: 'relative', justifyContent: 'center', marginBottom: 16 }}>
-              <TextInput 
-                style={[styles.modalInput, { paddingRight: 80, marginBottom: 0 }, joinError ? { borderColor: colors.error, borderWidth: 1.5 } : null]}
+              <AccessibleFormField
+                label="Invite Code"
+                required
                 placeholder="Invite Code (e.g. A1B2C3D4)"
-                placeholderTextColor={colors.textSecondary}
                 value={inviteCodeInput}
                 onChangeText={(txt) => {
                   setInviteCodeInput(authService.extractInviteCode(txt));
                   if (joinError) setJoinError('');
                 }}
                 autoCapitalize="characters"
+                error={joinError}
+                rightElement={
+                  <TouchableOpacity
+                    onPress={async () => {
+                      try {
+                        const text = await Clipboard.getStringAsync();
+                        if (text) {
+                          const extracted = authService.extractInviteCode(text);
+                          if (extracted) {
+                            setInviteCodeInput(extracted);
+                            if (joinError) setJoinError('');
+                          } else {
+                            setJoinError('No valid invite code found in clipboard.');
+                          }
+                        } else {
+                          setJoinError('Clipboard is empty.');
+                        }
+                      } catch (_) {}
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Paste invite code from clipboard"
+                    style={{
+                      paddingVertical: 6,
+                      paddingHorizontal: 8,
+                      backgroundColor: colors.primaryLight,
+                      borderRadius: 6,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons name="clipboard-outline" size={13} color={colors.primaryDark} style={{ marginRight: 3 }} />
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primaryDark }}>Paste</Text>
+                  </TouchableOpacity>
+                }
               />
-              <TouchableOpacity
-                onPress={async () => {
-                  try {
-                    const text = await Clipboard.getStringAsync();
-                    if (text) {
-                      const extracted = authService.extractInviteCode(text);
-                      if (extracted) {
-                        setInviteCodeInput(extracted);
-                        if (joinError) setJoinError('');
-                      } else {
-                        Alert.alert('Clipboard', 'No valid invite code found in clipboard.');
-                      }
-                    } else {
-                      Alert.alert('Clipboard', 'Clipboard is empty.');
-                    }
-                  } catch (_) {}
-                }}
-                style={{
-                  position: 'absolute',
-                  right: 8,
-                  paddingVertical: 6,
-                  paddingHorizontal: 8,
-                  backgroundColor: colors.primaryLight,
-                  borderRadius: 6,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                }}
-                activeOpacity={0.7}
+
+              <TouchableOpacity 
+                style={[styles.modalSubmitBtn, { backgroundColor: '#2E7D32' }]}
+                onPress={handleJoinGroup}
               >
-                <Ionicons name="clipboard-outline" size={13} color={colors.primaryDark} style={{ marginRight: 3 }} />
-                <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primaryDark }}>Paste</Text>
+                <Text style={styles.modalSubmitBtnText}>Join Group</Text>
               </TouchableOpacity>
-            </View>
-            {joinError ? (
-              <Text style={{ color: colors.error, fontSize: 11, fontWeight: '600', marginTop: -8, marginBottom: 12, marginLeft: 4 }}>
-                {joinError}
-              </Text>
-            ) : null}
 
-            <TouchableOpacity 
-              style={[styles.modalSubmitBtn, { backgroundColor: '#2E7D32' }]}
-              onPress={handleJoinGroup}
-            >
-              <Text style={styles.modalSubmitBtnText}>Join Group</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              style={styles.modalCancelBtn}
-              onPress={() => {
-                setJoinError('');
-                setJoinModalVisible(false);
-              }}
-            >
-              <Text style={styles.modalCancelBtnText}>Cancel</Text>
-            </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.modalCancelBtn}
+                onPress={() => {
+                  setJoinError('');
+                  setJoinModalVisible(false);
+                }}
+              >
+                <Text style={styles.modalCancelBtnText}>Cancel</Text>
+              </TouchableOpacity>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>
@@ -1955,82 +1951,78 @@ export default function DashboardTab() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Update My Wallet</Text>
-            <Text style={styles.modalSubtitle}>Add or subtract money from your personal wallet balance, or configure your monthly spending target.</Text>
+          <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
+            <ScrollView style={{ width: '100%' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <Text style={styles.modalTitle}>Update My Wallet</Text>
+              <Text style={styles.modalSubtitle}>Add or subtract money from your personal wallet balance, or configure your monthly spending target.</Text>
 
-            {/* Operation Selector: Add (+) vs Subtract (-) */}
-            <View style={{ flexDirection: 'row', width: '100%', marginBottom: 14, backgroundColor: colors.inputBg, borderRadius: 10, padding: 4 }}>
-              <TouchableOpacity 
-                style={{
-                  flex: 1,
-                  paddingVertical: 8,
-                  alignItems: 'center',
-                  borderRadius: 8,
-                  backgroundColor: walletOperation === 'add' ? '#2E7D32' : 'transparent'
+              {/* Operation Selector: Add (+) vs Subtract (-) */}
+              <View style={{ flexDirection: 'row', width: '100%', marginBottom: 14, backgroundColor: colors.inputBg, borderRadius: 10, padding: 4 }}>
+                <TouchableOpacity 
+                  style={{
+                    flex: 1,
+                    paddingVertical: 8,
+                    alignItems: 'center',
+                    borderRadius: 8,
+                    backgroundColor: walletOperation === 'add' ? '#2E7D32' : 'transparent'
+                  }}
+                  onPress={() => setWalletOperation('add')}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: walletOperation === 'add' ? '#FFFFFF' : colors.textSecondary }}>
+                    + Add Funds
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity 
+                  style={{
+                    flex: 1,
+                    paddingVertical: 8,
+                    alignItems: 'center',
+                    borderRadius: 8,
+                    backgroundColor: walletOperation === 'subtract' ? '#D32F2F' : 'transparent'
+                  }}
+                  onPress={() => setWalletOperation('subtract')}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: walletOperation === 'subtract' ? '#FFFFFF' : colors.textSecondary }}>
+                    - Subtract Funds
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <AccessibleFormField
+                label={walletOperation === 'add' ? 'Amount to Add' : 'Amount to Subtract'}
+                placeholder={`Amount to ${walletOperation === 'add' ? 'Add' : 'Subtract'} (e.g. 5000)`}
+                value={walletAmountInput}
+                onChangeText={(txt) => {
+                  setWalletAmountInput(txt);
+                  if (walletError) setWalletError('');
                 }}
-                onPress={() => setWalletOperation('add')}
+                keyboardType="numeric"
+                error={walletError}
+              />
+
+              <AccessibleFormField
+                label="Monthly Target Amount (Optional)"
+                placeholder="Monthly Target Amount (Optional)"
+                value={monthlyTargetInput}
+                onChangeText={setMonthlyTargetInput}
+                keyboardType="numeric"
+              />
+
+              <TouchableOpacity 
+                style={styles.modalSubmitBtn}
+                onPress={handleAddWalletMoney}
               >
-                <Text style={{ fontSize: 13, fontWeight: '700', color: walletOperation === 'add' ? '#FFFFFF' : colors.textSecondary }}>
-                  + Add Funds
-                </Text>
+                <Text style={styles.modalSubmitBtnText}>Save</Text>
               </TouchableOpacity>
 
               <TouchableOpacity 
-                style={{
-                  flex: 1,
-                  paddingVertical: 8,
-                  alignItems: 'center',
-                  borderRadius: 8,
-                  backgroundColor: walletOperation === 'subtract' ? '#D32F2F' : 'transparent'
-                }}
-                onPress={() => setWalletOperation('subtract')}
+                style={styles.modalCancelBtn}
+                onPress={handleCloseWalletModal}
               >
-                <Text style={{ fontSize: 13, fontWeight: '700', color: walletOperation === 'subtract' ? '#FFFFFF' : colors.textSecondary }}>
-                  - Subtract Funds
-                </Text>
+                <Text style={styles.modalCancelBtnText}>Cancel</Text>
               </TouchableOpacity>
-            </View>
-
-            <TextInput 
-              style={[styles.modalInput, walletError ? { borderColor: colors.error, borderWidth: 1.5 } : null]}
-              placeholder={`Amount to ${walletOperation === 'add' ? 'Add' : 'Subtract'} (e.g. 5000)`}
-              placeholderTextColor={colors.textSecondary}
-              value={walletAmountInput}
-              onChangeText={(txt) => {
-                setWalletAmountInput(txt);
-                if (walletError) setWalletError('');
-              }}
-              keyboardType="numeric"
-            />
-            {walletError ? (
-              <Text style={{ color: colors.error, fontSize: 11, fontWeight: '600', marginTop: -8, marginBottom: 12, marginLeft: 4 }}>
-                {walletError}
-              </Text>
-            ) : null}
-
-            <TextInput 
-              style={styles.modalInput}
-              placeholder="Monthly Target Amount (Optional)"
-              placeholderTextColor={colors.textSecondary}
-              value={monthlyTargetInput}
-              onChangeText={setMonthlyTargetInput}
-              keyboardType="numeric"
-            />
-
-            <TouchableOpacity 
-              style={styles.modalSubmitBtn}
-              onPress={handleAddWalletMoney}
-            >
-              <Text style={styles.modalSubmitBtnText}>Save</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              style={styles.modalCancelBtn}
-              onPress={handleCloseWalletModal}
-            >
-              <Text style={styles.modalCancelBtnText}>Cancel</Text>
-            </TouchableOpacity>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>

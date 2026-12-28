@@ -7,7 +7,6 @@ import {
   TouchableOpacity, 
   Alert,
   Modal,
-  TextInput,
   ActivityIndicator,
   Image,
   KeyboardAvoidingView,
@@ -39,6 +38,8 @@ import { AppUser, UserRole } from '../../models/types';
 import { calculateIntegerPercentages } from '../../utils/math';
 import ChangeHistoryModal from '../../components/ChangeHistoryModal';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
+import AccessibleFormField from '../../components/AccessibleFormField';
+import FormErrorSummary from '../../components/FormErrorSummary';
 
 export default function UserDetailScreen() {
   const insets = useSafeAreaInsets();
@@ -81,6 +82,9 @@ export default function UserDetailScreen() {
   const [editItemName, setEditItemName] = useState('');
   const [editQty, setEditQty] = useState('');
   const [editPrice, setEditPrice] = useState('');
+  const [editItemNameError, setEditItemNameError] = useState('');
+  const [editPriceError, setEditPriceError] = useState('');
+  const [editExpenseFormError, setEditExpenseFormError] = useState('');
   const [editSplitUserIds, setEditSplitUserIds] = useState<string[]>([]);
   const [editHistory, setEditHistory] = useState<any[]>([]);
   const [receiptPreviewUri, setReceiptPreviewUri] = useState<string | null>(null);
@@ -92,6 +96,7 @@ export default function UserDetailScreen() {
   const [adjustAmountInput, setAdjustAmountInput] = useState('');
   const [adjustReasonInput, setAdjustReasonInput] = useState('');
   const [adjustError, setAdjustError] = useState('');
+  const [adjustFormError, setAdjustFormError] = useState('');
 
   // Access Controls
   const isAuthorized = currentAppUser?.role === 'admin' || currentAppUser?.id === userId;
@@ -283,7 +288,9 @@ export default function UserDetailScreen() {
   // Handle Wallet Update
   const [walletOperation, setWalletOperation] = useState<'add' | 'subtract'>('add');
   const [walletError, setWalletError] = useState('');
+  const [walletFormError, setWalletFormError] = useState('');
   const handleUpdateWallet = async () => {
+    setWalletFormError('');
     if (!walletInput.trim()) {
       setWalletError('Amount is required');
       return;
@@ -293,7 +300,7 @@ export default function UserDetailScreen() {
       setWalletError('Please enter a valid positive amount');
       return;
     }
-    setWalletModalVisible(false);
+    setWalletError('');
     setLoading(true);
     try {
       const oldWallet = userWallet;
@@ -335,9 +342,10 @@ export default function UserDetailScreen() {
       }
 
       setWalletInput('');
+      setWalletModalVisible(false);
       Alert.alert('Success', `Wallet deposit for ${selectedMonthDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })} ${walletOperation === 'add' ? 'increased' : 'decreased'} successfully.`);
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to update wallet balance');
+      setWalletFormError(e.message || 'Failed to update wallet balance');
     } finally {
       setLoading(false);
     }
@@ -345,8 +353,9 @@ export default function UserDetailScreen() {
 
   // Handle Admin Manual Adjustment (+ / -)
   const handleAdminAdjustBalance = async () => {
+    setAdjustFormError('');
     if (currentAppUser?.role !== 'admin') {
-      Alert.alert('Access Denied', 'Only the group admin can adjust member amounts or carry them to next month.');
+      setAdjustFormError('Only the group admin can adjust member amounts or carry them to next month.');
       return;
     }
     const val = Number(adjustAmountInput);
@@ -355,7 +364,7 @@ export default function UserDetailScreen() {
       return;
     }
 
-    setAdjustModalVisible(false);
+    setAdjustError('');
     setLoading(true);
     try {
       const oldWallet = userWallet;
@@ -412,13 +421,14 @@ export default function UserDetailScreen() {
 
       setAdjustAmountInput('');
       setAdjustReasonInput('');
+      setAdjustModalVisible(false);
       Alert.alert(
         'Balance Adjusted',
         `Successfully ${adjustType === 'credit' ? 'credited' : 'debited'} ${formatAmount(val)} for ${userName}. New ${selectedMonthDate.toLocaleDateString('en-US', { month: 'short' })} wallet deposit: ${formatAmount(newWalletAmount)}.`
       );
       navigation.goBack();
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to adjust balance');
+      setAdjustFormError(e.message || 'Failed to adjust balance');
     } finally {
       setLoading(false);
     }
@@ -529,15 +539,22 @@ export default function UserDetailScreen() {
 
   // Handle Expense Editing
   const handleEditExpense = async () => {
+    setEditExpenseFormError('');
+    let hasErr = false;
     if (!editItemName.trim()) {
-      Alert.alert('Error', 'Please enter an item name.');
-      return;
+      setEditItemNameError('Please enter an item name.');
+      hasErr = true;
+    } else {
+      setEditItemNameError('');
     }
     if (!editPrice.trim() || isNaN(Number(editPrice))) {
-      Alert.alert('Error', 'Please enter a valid price.');
-      return;
+      setEditPriceError('Please enter a valid price.');
+      hasErr = true;
+    } else {
+      setEditPriceError('');
     }
-    setExpenseModalVisible(false);
+    if (hasErr) return;
+
     setLoading(true);
     try {
       const previousState = {
@@ -562,10 +579,11 @@ export default function UserDetailScreen() {
         previousState
       );
 
+      setExpenseModalVisible(false);
       setSelectedExpense(null);
       Alert.alert('Success', 'Expense updated successfully.');
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to update expense');
+      setEditExpenseFormError(e.message || 'Failed to update expense');
     } finally {
       setLoading(false);
     }
@@ -1236,87 +1254,93 @@ export default function UserDetailScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
-              <Ionicons name="options-outline" size={20} color={colors.primary} style={{ marginRight: 6 }} />
-              <Text style={styles.modalTitle}>Adjust Pending Amount</Text>
-            </View>
-            <Text style={styles.modalSubtitle}>Credit (+) or Debit (-) pending balance for {userName}.</Text>
+          <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
+            <ScrollView style={{ width: '100%' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                <Ionicons name="options-outline" size={20} color={colors.primary} style={{ marginRight: 6 }} />
+                <Text style={styles.modalTitle}>Adjust Pending Amount</Text>
+              </View>
+              <Text style={styles.modalSubtitle}>Credit (+) or Debit (-) pending balance for {userName}.</Text>
 
-            {/* Adjustment Type Switcher */}
-            <View style={{ flexDirection: 'row', backgroundColor: colors.inputBg, borderRadius: 10, padding: 3, marginBottom: 16, width: '100%' }}>
-              <TouchableOpacity
-                style={{
-                  flex: 1,
-                  paddingVertical: 8,
-                  borderRadius: 8,
-                  alignItems: 'center',
-                  backgroundColor: adjustType === 'credit' ? colors.financial.walletDeposit : 'transparent'
+              <FormErrorSummary
+                error={adjustFormError}
+                onDismiss={() => setAdjustFormError('')}
+              />
+
+              {/* Adjustment Type Switcher */}
+              <View style={{ flexDirection: 'row', backgroundColor: colors.inputBg, borderRadius: 10, padding: 3, marginBottom: 16, width: '100%' }}>
+                <TouchableOpacity
+                  style={{
+                    flex: 1,
+                    paddingVertical: 8,
+                    borderRadius: 8,
+                    alignItems: 'center',
+                    backgroundColor: adjustType === 'credit' ? colors.financial.walletDeposit : 'transparent'
+                  }}
+                  onPress={() => setAdjustType('credit')}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: adjustType === 'credit' ? '#FFFFFF' : colors.textSecondary }}>
+                    + Credit (Add)
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={{
+                    flex: 1,
+                    paddingVertical: 8,
+                    borderRadius: 8,
+                    alignItems: 'center',
+                    backgroundColor: adjustType === 'debit' ? colors.financial.deficit : 'transparent'
+                  }}
+                  onPress={() => setAdjustType('debit')}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: adjustType === 'debit' ? '#FFFFFF' : colors.textSecondary }}>
+                    - Debit (Deduct)
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <AccessibleFormField
+                label="Adjustment Amount"
+                required
+                placeholder="Amount (e.g. 500)"
+                value={adjustAmountInput}
+                onChangeText={(txt) => {
+                  setAdjustAmountInput(txt);
+                  if (adjustError) setAdjustError('');
+                  if (adjustFormError) setAdjustFormError('');
                 }}
-                onPress={() => setAdjustType('credit')}
-              >
-                <Text style={{ fontSize: 13, fontWeight: '700', color: adjustType === 'credit' ? '#FFFFFF' : colors.textSecondary }}>
-                  + Credit (Add)
-                </Text>
-              </TouchableOpacity>
+                keyboardType="numeric"
+                error={adjustError}
+              />
 
-              <TouchableOpacity
-                style={{
-                  flex: 1,
-                  paddingVertical: 8,
-                  borderRadius: 8,
-                  alignItems: 'center',
-                  backgroundColor: adjustType === 'debit' ? colors.financial.deficit : 'transparent'
-                }}
-                onPress={() => setAdjustType('debit')}
-              >
-                <Text style={{ fontSize: 13, fontWeight: '700', color: adjustType === 'debit' ? '#FFFFFF' : colors.textSecondary }}>
-                  - Debit (Deduct)
-                </Text>
-              </TouchableOpacity>
-            </View>
+              <AccessibleFormField
+                label="Reason / Note (Optional)"
+                placeholder="Reason / Note (optional)"
+                value={adjustReasonInput}
+                onChangeText={setAdjustReasonInput}
+              />
 
-            <TextInput 
-              style={[styles.modalInput, adjustError ? { borderColor: colors.error, borderWidth: 1.5 } : null]}
-              placeholder="Amount (e.g. 500)"
-              placeholderTextColor={colors.textSecondary}
-              value={adjustAmountInput}
-              onChangeText={(txt) => {
-                setAdjustAmountInput(txt);
-                if (adjustError) setAdjustError('');
-              }}
-              keyboardType="numeric"
-            />
+              <View style={styles.modalBtnRow}>
+                <TouchableOpacity 
+                  style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
+                  onPress={() => {
+                    setAdjustError('');
+                    setAdjustFormError('');
+                    setAdjustModalVisible(false);
+                  }}
+                >
+                  <Text style={[styles.modalSubmitBtnTextSmall, { color: colors.textSecondary }]}>Cancel</Text>
+                </TouchableOpacity>
 
-            <TextInput 
-              style={styles.modalInput}
-              placeholder="Reason / Note (optional)"
-              placeholderTextColor={colors.textSecondary}
-              value={adjustReasonInput}
-              onChangeText={setAdjustReasonInput}
-            />
-
-            {adjustError ? (
-              <Text style={{ color: colors.error, fontSize: 11, fontWeight: '600', marginTop: -8, marginBottom: 12, marginLeft: 4 }}>
-                {adjustError}
-              </Text>
-            ) : null}
-
-            <View style={styles.modalBtnRow}>
-              <TouchableOpacity 
-                style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
-                onPress={() => setAdjustModalVisible(false)}
-              >
-                <Text style={[styles.modalSubmitBtnTextSmall, { color: colors.textSecondary }]}>Cancel</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity 
-                style={[styles.modalSubmitBtnSmall, { backgroundColor: adjustType === 'credit' ? colors.financial.walletDeposit : colors.financial.deficit }]}
-                onPress={handleAdminAdjustBalance}
-              >
-                <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Apply Adjustment</Text>
-              </TouchableOpacity>
-            </View>
+                <TouchableOpacity 
+                  style={[styles.modalSubmitBtnSmall, { backgroundColor: adjustType === 'credit' ? colors.financial.walletDeposit : colors.financial.deficit }]}
+                  onPress={handleAdminAdjustBalance}
+                >
+                  <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Apply Adjustment</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>
@@ -1332,94 +1356,100 @@ export default function UserDetailScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Update Wallet Deposit</Text>
-            <Text style={styles.modalSubtitle}>Add or subtract funds from {userName}'s wallet balance.</Text>
+          <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
+            <ScrollView style={{ width: '100%' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <Text style={styles.modalTitle}>Update Wallet Deposit</Text>
+              <Text style={styles.modalSubtitle}>Add or subtract funds from {userName}'s wallet balance.</Text>
 
-            {/* Add / Subtract Switcher */}
-            <View style={{ flexDirection: 'row', backgroundColor: colors.inputBg, borderRadius: 10, padding: 3, marginBottom: 14, width: '100%' }}>
-              <TouchableOpacity
-                style={{
-                  flex: 1,
-                  paddingVertical: 8,
-                  borderRadius: 8,
-                  alignItems: 'center',
-                  backgroundColor: walletOperation === 'add' ? colors.financial.walletDeposit : 'transparent'
-                }}
-                onPress={() => setWalletOperation('add')}
-              >
-                <Text style={{ fontSize: 13, fontWeight: '700', color: walletOperation === 'add' ? '#FFFFFF' : colors.textSecondary }}>
-                  + Add Funds
-                </Text>
-              </TouchableOpacity>
+              <FormErrorSummary
+                error={walletFormError}
+                onDismiss={() => setWalletFormError('')}
+              />
 
-              <TouchableOpacity
-                style={{
-                  flex: 1,
-                  paddingVertical: 8,
-                  borderRadius: 8,
-                  alignItems: 'center',
-                  backgroundColor: walletOperation === 'subtract' ? colors.financial.deficit : 'transparent'
-                }}
-                onPress={() => setWalletOperation('subtract')}
-              >
-                <Text style={{ fontSize: 13, fontWeight: '700', color: walletOperation === 'subtract' ? '#FFFFFF' : colors.textSecondary }}>
-                  - Deduct Funds
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            <TextInput 
-              style={[styles.modalInput, walletError ? { borderColor: colors.error, borderWidth: 1.5 } : null]}
-              placeholder="Amount (e.g. 500)"
-              placeholderTextColor={colors.textSecondary}
-              value={walletInput}
-              onChangeText={(txt) => {
-                setWalletInput(txt);
-                if (walletError) setWalletError('');
-              }}
-              keyboardType="numeric"
-            />
-            {walletError ? (
-              <Text style={{ color: colors.error, fontSize: 11, fontWeight: '600', marginTop: -8, marginBottom: 12, marginLeft: 4 }}>
-                {walletError}
-              </Text>
-            ) : null}
-
-            {/* Calculation Preview */}
-            {(() => {
-              const enteredVal = Number(walletInput.trim()) || 0;
-              const calcResult = walletOperation === 'add' ? userWallet + enteredVal : Math.max(0, userWallet - enteredVal);
-              return (
-                <View style={{ backgroundColor: colors.inputBg, borderRadius: 8, padding: 10, marginBottom: 16, width: '100%' }}>
-                  <Text style={{ fontSize: 11, color: colors.textSecondary, marginBottom: 2 }}>
-                    Current Wallet: <Text style={{ fontWeight: '700', color: colors.textPrimary }}>{formatAmount(userWallet)}</Text>
+              {/* Add / Subtract Switcher */}
+              <View style={{ flexDirection: 'row', backgroundColor: colors.inputBg, borderRadius: 10, padding: 3, marginBottom: 14, width: '100%' }}>
+                <TouchableOpacity
+                  style={{
+                    flex: 1,
+                    paddingVertical: 8,
+                    borderRadius: 8,
+                    alignItems: 'center',
+                    backgroundColor: walletOperation === 'add' ? colors.financial.walletDeposit : 'transparent'
+                  }}
+                  onPress={() => setWalletOperation('add')}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: walletOperation === 'add' ? '#FFFFFF' : colors.textSecondary }}>
+                    + Add Funds
                   </Text>
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: walletOperation === 'add' ? colors.financial.walletDeposit : colors.financial.deficit }}>
-                    New Balance: {formatAmount(calcResult)} ({walletOperation === 'add' ? `+${formatAmount(enteredVal)}` : `-${formatAmount(enteredVal)}`})
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={{
+                    flex: 1,
+                    paddingVertical: 8,
+                    borderRadius: 8,
+                    alignItems: 'center',
+                    backgroundColor: walletOperation === 'subtract' ? colors.financial.deficit : 'transparent'
+                  }}
+                  onPress={() => setWalletOperation('subtract')}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: walletOperation === 'subtract' ? '#FFFFFF' : colors.textSecondary }}>
+                    - Deduct Funds
                   </Text>
-                </View>
-              );
-            })()}
+                </TouchableOpacity>
+              </View>
 
-            <View style={styles.modalBtnRow}>
-              <TouchableOpacity 
-                style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
-                onPress={() => {
-                  setWalletInput('');
-                  setWalletModalVisible(false);
+              <AccessibleFormField
+                label="Wallet Amount"
+                required
+                placeholder="Amount (e.g. 500)"
+                value={walletInput}
+                onChangeText={(txt) => {
+                  setWalletInput(txt);
+                  if (walletError) setWalletError('');
+                  if (walletFormError) setWalletFormError('');
                 }}
-              >
-                <Text style={[styles.modalSubmitBtnTextSmall, { color: colors.textSecondary }]}>Cancel</Text>
-              </TouchableOpacity>
+                keyboardType="numeric"
+                error={walletError}
+              />
 
-              <TouchableOpacity 
-                style={[styles.modalSubmitBtnSmall, { backgroundColor: walletOperation === 'add' ? colors.financial.walletDeposit : colors.financial.deficit }]}
-                onPress={handleUpdateWallet}
-              >
-                <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Confirm Update</Text>
-              </TouchableOpacity>
-            </View>
+              {/* Calculation Preview */}
+              {(() => {
+                const enteredVal = Number(walletInput.trim()) || 0;
+                const calcResult = walletOperation === 'add' ? userWallet + enteredVal : Math.max(0, userWallet - enteredVal);
+                return (
+                  <View style={{ backgroundColor: colors.inputBg, borderRadius: 8, padding: 10, marginBottom: 16, width: '100%' }}>
+                    <Text style={{ fontSize: 11, color: colors.textSecondary, marginBottom: 2 }}>
+                      Current Wallet: <Text style={{ fontWeight: '700', color: colors.textPrimary }}>{formatAmount(userWallet)}</Text>
+                    </Text>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: walletOperation === 'add' ? colors.financial.walletDeposit : colors.financial.deficit }}>
+                      New Balance: {formatAmount(calcResult)} ({walletOperation === 'add' ? `+${formatAmount(enteredVal)}` : `-${formatAmount(enteredVal)}`})
+                    </Text>
+                  </View>
+                );
+              })()}
+
+              <View style={styles.modalBtnRow}>
+                <TouchableOpacity 
+                  style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
+                  onPress={() => {
+                    setWalletInput('');
+                    setWalletError('');
+                    setWalletFormError('');
+                    setWalletModalVisible(false);
+                  }}
+                >
+                  <Text style={[styles.modalSubmitBtnTextSmall, { color: colors.textSecondary }]}>Cancel</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity 
+                  style={[styles.modalSubmitBtnSmall, { backgroundColor: walletOperation === 'add' ? colors.financial.walletDeposit : colors.financial.deficit }]}
+                  onPress={handleUpdateWallet}
+                >
+                  <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Confirm Update</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>
@@ -1438,35 +1468,52 @@ export default function UserDetailScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Modify Expense</Text>
-            <Text style={styles.modalSubtitle}>Edit the details of this logged expense.</Text>
+          <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
+            <ScrollView style={{ width: '100%' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <Text style={styles.modalTitle}>Modify Expense</Text>
+              <Text style={styles.modalSubtitle}>Edit the details of this logged expense.</Text>
 
-            <TextInput 
-              style={styles.modalInput}
-              placeholder="Item Name"
-              placeholderTextColor={colors.textSecondary}
-              value={editItemName}
-              onChangeText={setEditItemName}
-            />
+              <FormErrorSummary
+                error={editExpenseFormError}
+                onDismiss={() => setEditExpenseFormError('')}
+              />
 
-            <View style={{ flexDirection: 'row', width: '100%' }}>
-              <TextInput 
-                style={[styles.modalInput, { flex: 1, marginRight: 8 }]}
-                placeholder="Qty (e.g. 1 kg)"
-                placeholderTextColor={colors.textSecondary}
-                value={editQty}
-                onChangeText={setEditQty}
+              <AccessibleFormField
+                label="Item Name"
+                required
+                placeholder="Item Name"
+                value={editItemName}
+                onChangeText={(txt) => {
+                  setEditItemName(txt);
+                  if (editItemNameError) setEditItemNameError('');
+                  if (editExpenseFormError) setEditExpenseFormError('');
+                }}
+                error={editItemNameError}
               />
-              <TextInput 
-                style={[styles.modalInput, { flex: 2 }]}
-                placeholder="Price"
-                placeholderTextColor={colors.textSecondary}
-                value={editPrice}
-                onChangeText={setEditPrice}
-                keyboardType="numeric"
-              />
-            </View>
+
+              <View style={{ flexDirection: 'row', width: '100%', marginBottom: 12 }}>
+                <AccessibleFormField
+                  label="Quantity"
+                  placeholder="Qty (e.g. 1 kg)"
+                  value={editQty}
+                  onChangeText={setEditQty}
+                  containerStyle={{ flex: 1, marginRight: 8, marginBottom: 0 }}
+                />
+                <AccessibleFormField
+                  label="Price"
+                  required
+                  placeholder="Price"
+                  value={editPrice}
+                  onChangeText={(txt) => {
+                    setEditPrice(txt);
+                    if (editPriceError) setEditPriceError('');
+                    if (editExpenseFormError) setEditExpenseFormError('');
+                  }}
+                  keyboardType="numeric"
+                  error={editPriceError}
+                  containerStyle={{ flex: 2, marginBottom: 0 }}
+                />
+              </View>
 
             {/* Member Selection for Split */}
             {members.length > 0 && (
@@ -1495,11 +1542,13 @@ export default function UserDetailScreen() {
                           onPress={() => {
                             if (isSelected) {
                               if (editSplitUserIds.length === 1) {
-                                Alert.alert('Validation Error', 'At least one member must be selected for the expense split.');
+                                setEditExpenseFormError('At least one member must be selected for the expense split.');
                                 return;
                               }
+                              if (editExpenseFormError) setEditExpenseFormError('');
                               setEditSplitUserIds(prev => prev.filter(id => id !== m.id));
                             } else {
+                              if (editExpenseFormError) setEditExpenseFormError('');
                               setEditSplitUserIds(prev => [...prev, m.id]);
                             }
                           }}
@@ -1601,6 +1650,9 @@ export default function UserDetailScreen() {
               <TouchableOpacity 
                 style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
                 onPress={() => {
+                  setEditItemNameError('');
+                  setEditPriceError('');
+                  setEditExpenseFormError('');
                   setExpenseModalVisible(false);
                   setSelectedExpense(null);
                 }}
@@ -1616,6 +1668,7 @@ export default function UserDetailScreen() {
                 <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Save</Text>
               </TouchableOpacity>
             </View>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>
