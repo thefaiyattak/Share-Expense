@@ -1,0 +1,211 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasAuthEmail() {
+      return isSignedIn() &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        request.auth.token.email != '';
+    }
+
+    function isDocOwner(userId) {
+      return isSignedIn() && (
+        request.auth.uid == userId ||
+        (
+          hasAuthEmail() &&
+          resource != null &&
+          'email' in resource.data &&
+          resource.data.email == request.auth.token.email
+        )
+      );
+    }
+
+    function isCreatingOwnUserDoc(userId) {
+      return isSignedIn() && (
+        request.auth.uid == userId ||
+        (
+          hasAuthEmail() &&
+          'email' in request.resource.data &&
+          request.resource.data.email == request.auth.token.email
+        )
+      );
+    }
+
+    function isTeamAdmin(teamId) {
+      return isSignedIn() && teamId is string && teamId != '' && (
+        (
+          exists(/databases/$(database)/documents/teams/$(teamId)) &&
+          get(/databases/$(database)/documents/teams/$(teamId)).data.adminId == request.auth.uid
+        ) || (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid + '_' + teamId)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid + '_' + teamId)).data.role == 'admin'
+        )
+      );
+    }
+
+    function isTeamMember(teamId) {
+      return isSignedIn() && teamId is string && teamId != '' && (
+        isTeamAdmin(teamId) ||
+        exists(/databases/$(database)/documents/users/$(request.auth.uid + '_' + teamId)) ||
+        (
+          exists(/databases/$(database)/documents/teams/$(teamId)) &&
+          (
+            request.auth.uid in get(/databases/$(database)/documents/teams/$(teamId)).data.memberIds ||
+            (request.auth.uid + '_' + teamId) in get(/databases/$(database)/documents/teams/$(teamId)).data.memberIds
+          )
+        )
+      );
+    }
+
+    function isOwnerAllowedUserUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'name',
+        'phone',
+        'bio',
+        'avatarColor',
+        'profileImageUrl',
+        'deactivated',
+        'deleted',
+        'deleteAt',
+        'pushToken',
+        'notifSettings',
+        'currency',
+        'monthlyTarget'
+      ]);
+    }
+
+    function isAdminAllowedUserUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'role',
+        'walletBalance',
+        'monthlyWallets',
+        'teamId'
+      ]) &&
+      (
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']) ||
+        request.resource.data.role in ['admin', 'user']
+      ) &&
+      (
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['teamId']) ||
+        request.resource.data.teamId == ''
+      );
+    }
+
+    match /users/{userId} {
+      allow read: if isDocOwner(userId) ||
+        (resource != null && resource.data.teamId is string && resource.data.teamId != '' && isTeamMember(resource.data.teamId));
+
+      allow create: if (
+        isCreatingOwnUserDoc(userId) &&
+        (
+          (
+            request.resource.data.role == 'user' &&
+            (!('walletBalance' in request.resource.data) || request.resource.data.walletBalance == 0) &&
+            !('monthlyWallets' in request.resource.data)
+          ) ||
+          (
+            request.resource.data.role == 'admin' &&
+            request.resource.data.teamId is string &&
+            request.resource.data.teamId != '' &&
+            exists(/databases/$(database)/documents/teams/$(request.resource.data.teamId)) &&
+            get(/databases/$(database)/documents/teams/$(request.resource.data.teamId)).data.adminId == request.auth.uid &&
+            (!('walletBalance' in request.resource.data) || request.resource.data.walletBalance == 0) &&
+            !('monthlyWallets' in request.resource.data)
+          )
+        )
+      ) || (
+        request.resource.data.teamId is string &&
+        request.resource.data.teamId != '' &&
+        isTeamAdmin(request.resource.data.teamId) &&
+        request.resource.data.role == 'user' &&
+        (!('walletBalance' in request.resource.data) || request.resource.data.walletBalance == 0) &&
+        !('monthlyWallets' in request.resource.data)
+      );
+
+      allow update: if (
+        isDocOwner(userId) &&
+        isOwnerAllowedUserUpdate()
+      ) || (
+        resource != null &&
+        resource.data.teamId is string &&
+        resource.data.teamId != '' &&
+        isTeamAdmin(resource.data.teamId) &&
+        isAdminAllowedUserUpdate()
+      );
+
+      allow delete: if resource != null &&
+        resource.data.teamId is string &&
+        resource.data.teamId != '' &&
+        isTeamAdmin(resource.data.teamId);
+    }
+
+    match /teams/{teamId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.adminId == request.auth.uid;
+      allow update: if isTeamAdmin(teamId) || (
+        isSignedIn() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
+      );
+      allow delete: if isTeamAdmin(teamId);
+    }
+
+    match /expenses/{expenseId} {
+      allow read: if isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        (resource.data.teamId is string && resource.data.teamId != '' && isTeamMember(resource.data.teamId))
+      );
+      allow create: if isSignedIn() && (
+        request.resource.data.userId == request.auth.uid ||
+        (request.resource.data.teamId is string && request.resource.data.teamId != '' && isTeamMember(request.resource.data.teamId))
+      );
+      allow update, delete: if isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        (resource.data.teamId is string && resource.data.teamId != '' && isTeamMember(resource.data.teamId))
+      );
+    }
+
+    match /attendance/{attendanceId} {
+      allow read, write: if isSignedIn() && (
+        (resource != null && resource.data.teamId is string && resource.data.teamId != '' && isTeamMember(resource.data.teamId)) ||
+        (request.resource != null && request.resource.data.teamId is string && request.resource.data.teamId != '' && isTeamMember(request.resource.data.teamId))
+      );
+    }
+
+    match /editHistory/{historyId} {
+      allow read: if isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        (resource.data.teamId is string && resource.data.teamId != '' && isTeamMember(resource.data.teamId))
+      );
+      allow create: if isSignedIn() && (
+        request.resource.data.userId == request.auth.uid ||
+        (request.resource.data.teamId is string && request.resource.data.teamId != '' && isTeamMember(request.resource.data.teamId))
+      );
+    }
+
+    match /notifications/{notificationId} {
+      allow read, delete: if isSignedIn() &&
+        resource.data.teamId is string &&
+        resource.data.teamId != '' &&
+        isTeamMember(resource.data.teamId);
+      allow create: if isSignedIn() &&
+        request.resource.data.teamId is string &&
+        request.resource.data.teamId != '' &&
+        isTeamMember(request.resource.data.teamId);
+    }
+
+    match /personal_loans/{loanId} {
+      allow read, write: if isSignedIn() && (
+        (resource != null && resource.data.teamId is string && resource.data.teamId != '' && isTeamMember(resource.data.teamId)) ||
+        (request.resource != null && request.resource.data.teamId is string && request.resource.data.teamId != '' && isTeamMember(request.resource.data.teamId))
+      );
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

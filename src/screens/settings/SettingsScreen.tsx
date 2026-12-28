@@ -22,9 +22,9 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
 import { updateDoc, doc, deleteDoc } from 'firebase/firestore';
-import { db } from '../../services/firebase';
+import { auth, db } from '../../services/firebase';
 import { useStore } from '../../store/useStore';
-import { authService } from '../../services/authService';
+import { authService, ReauthOptions } from '../../services/authService';
 import { notificationService } from '../../services/notificationService';
 import { getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
@@ -85,10 +85,15 @@ export default function SettingsScreen() {
   const [currentPasswordInput, setCurrentPasswordInput] = useState('');
   const [newPasswordInput, setNewPasswordInput] = useState('');
   const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
+  const [reauthModalVisible, setReauthModalVisible] = useState(false);
+  const [reauthPasswordInput, setReauthPasswordInput] = useState('');
+  const [pendingSensitiveAction, setPendingSensitiveAction] = useState<'deactivate' | 'delete' | null>(null);
 
   const hasPasswordSet = React.useMemo(() => {
-    return Boolean(currentAppUser?.hasPasswordSet);
-  }, [currentAppUser?.hasPasswordSet]);
+    const providerData = auth.currentUser?.providerData;
+    if (!Array.isArray(providerData)) return false;
+    return providerData.some((provider: any) => provider?.providerId === 'password');
+  }, [currentAppUser, securityModalVisible, reauthModalVisible]);
 
   // Tutorial State
   const [tutorialModalVisible, setTutorialModalVisible] = useState(false);
@@ -508,6 +513,68 @@ export default function SettingsScreen() {
     }
   };
 
+  const obtainGoogleReauthToken = async (): Promise<string> => {
+    try {
+      const gsignin = require('@react-native-google-signin/google-signin');
+      if (!gsignin?.GoogleSignin) {
+        throw new Error('Google Sign-In is unavailable on this device.');
+      }
+      const res = await gsignin.GoogleSignin.signIn();
+      const idToken = res?.data?.idToken || res?.idToken;
+      if (!idToken) {
+        throw new Error('Could not obtain a fresh Google authentication token.');
+      }
+      return idToken;
+    } catch (err: any) {
+      throw new Error(err?.message || 'Google re-authentication failed. Please sign out and sign back in.');
+    }
+  };
+
+  const handleConfirmReauthAction = async () => {
+    if (!currentAppUser || !pendingSensitiveAction) return;
+
+    let reauthOptions: ReauthOptions;
+    if (hasPasswordSet) {
+      if (!reauthPasswordInput.trim()) {
+        Alert.alert('Re-authentication Required', 'Please enter your current password to continue.');
+        return;
+      }
+      reauthOptions = { currentPassword: reauthPasswordInput };
+    } else {
+      try {
+        setLoading(true);
+        const googleIdToken = await obtainGoogleReauthToken();
+        reauthOptions = { googleIdToken };
+      } catch (e: any) {
+        setLoading(false);
+        Alert.alert('Re-authentication Failed', e.message || 'Please re-authenticate and try again.');
+        return;
+      }
+    }
+
+    const action = pendingSensitiveAction;
+    setReauthModalVisible(false);
+    setReauthPasswordInput('');
+    setPendingSensitiveAction(null);
+    setLoading(true);
+    try {
+      if (action === 'deactivate') {
+        await authService.deactivateAccount(currentAppUser.id, reauthOptions);
+      } else {
+        await authService.deleteAccount(currentAppUser.id, reauthOptions);
+      }
+      setCurrentAppUser(null);
+      setUserTeams([]);
+    } catch (e: any) {
+      Alert.alert(
+        'Error',
+        e.message || (action === 'deactivate' ? 'Failed to deactivate account' : 'Failed to delete account')
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSecurityPasswordSubmit = async () => {
     if (!newPasswordInput.trim() || newPasswordInput.length < 6) {
       Alert.alert('Validation Error', 'New password must be at least 6 characters long.');
@@ -530,8 +597,8 @@ export default function SettingsScreen() {
         await authService.changeUserPassword(currentPasswordInput, newPasswordInput, currentAppUser.id);
         Alert.alert('Password Updated', 'Your password has been successfully updated! A verification email has been sent to your inbox to confirm the change.');
       } else {
-        await authService.setUserPassword(newPasswordInput, currentAppUser.id);
-        setCurrentAppUser({ ...currentAppUser, hasPasswordSet: true });
+        const googleIdToken = await obtainGoogleReauthToken();
+        await authService.setUserPassword(newPasswordInput, currentAppUser.id, { googleIdToken });
         Alert.alert('Password Set', 'Your account password has been set successfully! A verification email has been sent to your inbox.');
       }
       setCurrentPasswordInput('');
@@ -1156,18 +1223,11 @@ export default function SettingsScreen() {
                   {
                     text: 'Deactivate',
                     style: 'destructive',
-                    onPress: async () => {
+                    onPress: () => {
                       if (currentAppUser) {
-                        try {
-                          setLoading(true);
-                          await authService.deactivateAccount(currentAppUser.id);
-                          setCurrentAppUser(null);
-                          setUserTeams([]);
-                        } catch (e: any) {
-                          Alert.alert('Error', e.message || 'Failed to deactivate account');
-                        } finally {
-                          setLoading(false);
-                        }
+                        setPendingSensitiveAction('deactivate');
+                        setReauthPasswordInput('');
+                        setReauthModalVisible(true);
                       }
                     }
                   }
@@ -1190,18 +1250,11 @@ export default function SettingsScreen() {
                   {
                     text: 'Delete Permanently',
                     style: 'destructive',
-                    onPress: async () => {
+                    onPress: () => {
                       if (currentAppUser) {
-                        try {
-                          setLoading(true);
-                          await authService.deleteAccount(currentAppUser.id);
-                          setCurrentAppUser(null);
-                          setUserTeams([]);
-                        } catch (e: any) {
-                          Alert.alert('Error', e.message || 'Failed to delete account');
-                        } finally {
-                          setLoading(false);
-                        }
+                        setPendingSensitiveAction('delete');
+                        setReauthPasswordInput('');
+                        setReauthModalVisible(true);
                       }
                     }
                   }
@@ -1622,6 +1675,83 @@ export default function SettingsScreen() {
                 <Text style={styles.modalCancelBtnText}>Cancel</Text>
               </TouchableOpacity>
             </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Re-authentication Modal for Sensitive Account Actions */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={reauthModalVisible}
+        onRequestClose={() => {
+          setReauthModalVisible(false);
+          setReauthPasswordInput('');
+          setPendingSensitiveAction(null);
+        }}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalOverlay}
+        >
+          <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
+            <View style={styles.modalHeaderRow}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Ionicons name="shield-checkmark-outline" size={20} color={colors.error} style={{ marginRight: 8 }} />
+                <Text style={styles.modalTitle}>
+                  {pendingSensitiveAction === 'delete' ? 'Confirm Account Deletion' : 'Confirm Deactivation'}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => {
+                  setReauthModalVisible(false);
+                  setReauthPasswordInput('');
+                  setPendingSensitiveAction(null);
+                }}
+              >
+                <Ionicons name="close" size={24} color={colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={{ fontSize: 13, color: colors.textSecondary, marginBottom: 16, lineHeight: 18 }}>
+              {hasPasswordSet
+                ? 'For your security, please enter your current password to verify your identity before continuing.'
+                : 'For your security, please re-authenticate with your Google account to verify your identity before continuing.'}
+            </Text>
+
+            {hasPasswordSet && (
+              <TextInput
+                style={styles.modalInput}
+                placeholder="Enter current password"
+                placeholderTextColor={colors.textSecondary}
+                secureTextEntry
+                value={reauthPasswordInput}
+                onChangeText={setReauthPasswordInput}
+                autoCapitalize="none"
+              />
+            )}
+
+            <TouchableOpacity
+              style={[styles.modalSubmitBtn, { backgroundColor: colors.error, width: '100%' }]}
+              onPress={handleConfirmReauthAction}
+            >
+              <Text style={styles.modalSubmitBtnText}>
+                {hasPasswordSet
+                  ? (pendingSensitiveAction === 'delete' ? 'Verify & Delete Account' : 'Verify & Deactivate Account')
+                  : 'Re-authenticate with Google'}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.modalCancelBtn, { marginTop: 12 }]}
+              onPress={() => {
+                setReauthModalVisible(false);
+                setReauthPasswordInput('');
+                setPendingSensitiveAction(null);
+              }}
+            >
+              <Text style={styles.modalCancelBtnText}>Cancel</Text>
+            </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
       </Modal>
