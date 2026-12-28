@@ -14,7 +14,7 @@ import {
   Timestamp 
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { Expense, Attendance, EditHistory, MealCategory } from '../models/types';
+import type { Expense, Attendance, EditHistory, MealCategory } from '../models/types';
 import { notificationService } from './notificationService';
 
 export const expenseService = {
@@ -491,37 +491,69 @@ export const expenseService = {
     allIds: string[];
   }): Record<string, number> => {
     const shares: Record<string, number> = {};
+    const allIdSet = new Set<string>(params.allIds);
     params.allIds.forEach(id => {
       shares[id] = 0;
     });
+
+    const attendanceByDate = new Map<
+      string,
+      {
+        breakfast: string[];
+        lunch: string[];
+        dinner: string[];
+        present: string[];
+      }
+    >();
+
+    for (const a of params.attendance) {
+      let aDateStr: string;
+      try {
+        aDateStr = a.date.toISOString().substring(0, 10);
+      } catch {
+        continue;
+      }
+
+      let buckets = attendanceByDate.get(aDateStr);
+      if (!buckets) {
+        buckets = {
+          breakfast: [],
+          lunch: [],
+          dinner: [],
+          present: [],
+        };
+        attendanceByDate.set(aDateStr, buckets);
+      }
+
+      if (a.attendedBreakfast) buckets.breakfast.push(a.userId);
+      if (a.attendedLunch) buckets.lunch.push(a.userId);
+      if (a.attendedDinner) buckets.dinner.push(a.userId);
+      if (a.isPresent) buckets.present.push(a.userId);
+    }
 
     params.expenses.forEach(exp => {
       const price = (Number(exp.price) || 0) * (Number(exp.quantity) || 1);
       let payers: string[] = [];
 
-      const expDateStr = exp.date.toISOString().substring(0, 10);
-      const dayAttendance = params.attendance.filter(a => {
-        try {
-          const aDateStr = a.date.toISOString().substring(0, 10);
-          return aDateStr === expDateStr;
-        } catch {
-          return false;
-        }
-      });
-
       if (exp.splitUserIds && Array.isArray(exp.splitUserIds) && exp.splitUserIds.length > 0) {
-        payers = exp.splitUserIds.filter(id => params.allIds.includes(id));
+        payers = exp.splitUserIds.filter(id => allIdSet.has(id));
       } else if (exp.category === 'utility') {
         payers = params.allIds;
-      } else if (exp.category === 'breakfast') {
-        payers = dayAttendance.filter(a => a.attendedBreakfast).map(a => a.userId);
-      } else if (exp.category === 'lunch') {
-        payers = dayAttendance.filter(a => a.attendedLunch).map(a => a.userId);
-      } else if (exp.category === 'dinner') {
-        payers = dayAttendance.filter(a => a.attendedDinner).map(a => a.userId);
       } else {
-        // none or uncategorized
-        payers = dayAttendance.filter(a => a.isPresent).map(a => a.userId);
+        const expDateStr = exp.date.toISOString().substring(0, 10);
+        const buckets = attendanceByDate.get(expDateStr);
+        if (buckets) {
+          if (exp.category === 'breakfast') {
+            payers = buckets.breakfast;
+          } else if (exp.category === 'lunch') {
+            payers = buckets.lunch;
+          } else if (exp.category === 'dinner') {
+            payers = buckets.dinner;
+          } else {
+            // none or uncategorized
+            payers = buckets.present;
+          }
+        }
       }
 
       if (payers.length === 0) {
