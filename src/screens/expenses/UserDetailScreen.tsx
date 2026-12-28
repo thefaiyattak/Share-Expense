@@ -407,7 +407,8 @@ export default function UserDetailScreen() {
       if (targetTeamId) {
         const notifTitle = 'Balance Adjusted by Admin';
         const notifDesc = `Admin ${currentAppUser?.name || ''} ${adjustType === 'credit' ? 'credited' : 'debited'} ${formatAmount(val)} to ${userName}'s ${selectedMonthDate.toLocaleDateString('en-US', { month: 'short' })} wallet.`;
-        await notificationService.notify(targetTeamId, notifTitle, notifDesc, 'transfers');
+        void notificationService.notify(targetTeamId, notifTitle, notifDesc, 'transfers')
+          .catch(err => console.error('Failed to notify balance adjustment:', err));
       }
 
       if (currentAppUser?.id === userId) {
@@ -508,7 +509,8 @@ export default function UserDetailScreen() {
               if (targetTeamId) {
                 const notifTitle = 'Month-End Balance Transferred';
                 const notifDesc = `Admin ${currentAppUser?.name || ''} transferred ${directionLabel} of ${amountFormatted} from ${selectedMonthName} into ${userName}'s ${nextMonthName} wallet.`;
-                await notificationService.notify(targetTeamId, notifTitle, notifDesc, 'transfers');
+                void notificationService.notify(targetTeamId, notifTitle, notifDesc, 'transfers')
+                  .catch(err => console.error('Failed to notify balance transfer:', err));
               }
 
               if (currentAppUser?.id === userId) {

@@ -1009,7 +1009,8 @@ export default function DashboardTab() {
         if (targetTeamId) {
           const notifTitle = `Wallet ${walletOperation === 'add' ? 'Added (+)' : 'Subtracted (-)'}`;
           const notifDesc = `${currentAppUser.name} ${walletOperation === 'add' ? 'added' : 'subtracted'} ${formatAmount(addedVal)} ${walletOperation === 'add' ? 'to' : 'from'} ${selectedDate.toLocaleDateString('en-US', { month: 'short' })} wallet.`;
-          await notificationService.notify(targetTeamId, notifTitle, notifDesc, 'walletUpdates');
+          void notificationService.notify(targetTeamId, notifTitle, notifDesc, 'walletUpdates')
+            .catch(err => console.error('Failed to notify wallet update:', err));
         }
       }
 

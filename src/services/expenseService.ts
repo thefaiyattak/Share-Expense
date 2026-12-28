@@ -112,7 +112,7 @@ export const expenseService = {
     await batch.commit();
 
     if (e.teamId) {
-      await notificationService.notify(
+      void notificationService.notify(
         e.teamId,
         'New Expense Added',
         `${e.userName} added ${e.itemName} (${(e as any).currency || 'PKR'} ${e.price})`,
@@ -173,7 +173,7 @@ export const expenseService = {
       const first = list[0];
       const totalAmount = list.reduce((sum, item) => sum + item.price, 0);
       const itemsSummary = list.map(i => i.itemName).join(', ');
-      await notificationService.notify(
+      void notificationService.notify(
         first.teamId,
         'New Expense Added',
         `${first.userName} added ${list.length} item(s): ${itemsSummary} (Total: ${(first as any).currency || 'Rs.'} ${totalAmount})`,
@@ -246,7 +246,7 @@ export const expenseService = {
     await batch.commit();
 
     if (targetTeamId) {
-      await notificationService.notify(
+      void notificationService.notify(
         targetTeamId,
         'Expense Modified',
         `${userName} updated "${itemTitle}"`,
@@ -278,7 +278,7 @@ export const expenseService = {
     await batch.commit();
 
     if (userId && userName && prevData && prevData.teamId) {
-      await notificationService.notify(
+      void notificationService.notify(
         prevData.teamId,
         'Expense Deleted',
         `${userName} deleted "${prevData.itemName || 'Expense'}"`,

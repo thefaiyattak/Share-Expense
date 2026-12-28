@@ -178,73 +178,127 @@ export const notificationService = {
         return true;
       };
 
+      const hasValidPushToken = (uData: any): boolean => {
+        return typeof uData?.pushToken === 'string' && uData.pushToken.trim().length > 0;
+      };
+
+      const fetchUsersByIds = async (
+        ids: string[],
+        usersById: Map<string, any>,
+        errorContext: string
+      ): Promise<void> => {
+        if (ids.length === 0) return;
+        const results = await Promise.allSettled(
+          ids.map(id => getDoc(doc(db, 'users', id)))
+        );
+        results.forEach((result, index) => {
+          const id = ids[index];
+          if (result.status === 'fulfilled') {
+            if (result.value.exists()) {
+              usersById.set(id, result.value.data());
+            }
+          } else {
+            console.error(`Failed to fetch ${errorContext} ${id}:`, result.reason);
+          }
+        });
+      };
+
+      const fetchBaseUidFallbacks = async (
+        recipientIds: string[],
+        usersById: Map<string, any>
+      ): Promise<void> => {
+        const baseUidsToFetch = new Set<string>();
+        recipientIds.forEach(recipientId => {
+          const uData = usersById.get(recipientId);
+          if (!hasValidPushToken(uData) && recipientId.includes('_')) {
+            const baseUid = recipientId.split('_')[0];
+            if (baseUid && !usersById.has(baseUid)) {
+              baseUidsToFetch.add(baseUid);
+            }
+          }
+        });
+        await fetchUsersByIds(Array.from(baseUidsToFetch), usersById, 'base push token for user');
+      };
+
+      const collectRecipientTokens = (
+        recipientIds: string[],
+        usersById: Map<string, any>
+      ): void => {
+        recipientIds.forEach(recipientId => {
+          let uData: any = usersById.get(recipientId) ?? null;
+          if (!hasValidPushToken(uData) && recipientId.includes('_')) {
+            const baseUid = recipientId.split('_')[0];
+            if (baseUid && usersById.has(baseUid)) {
+              uData = usersById.get(baseUid);
+            }
+          }
+          if (uData && isNotificationAllowedForUser(uData) && hasValidPushToken(uData)) {
+            recipientTokensSet.add(uData.pushToken);
+          }
+        });
+      };
+
       if (targetUserIds && targetUserIds.length > 0) {
         // Targeted notification (e.g. Money Circle between specific members)
-        for (const recipientId of targetUserIds) {
-          if (isSelfUser(recipientId)) continue;
-          try {
-            let uData: any = null;
-            const uSnap = await getDoc(doc(db, 'users', recipientId));
-            if (uSnap.exists()) uData = uSnap.data();
+        const uniqueTargetIds = Array.from(
+          new Set(targetUserIds.filter(id => Boolean(id) && !isSelfUser(id)))
+        );
+        const usersById = new Map<string, any>();
 
-            if (!uData?.pushToken && recipientId.includes('_')) {
-              const baseUid = recipientId.split('_')[0];
-              const baseSnap = await getDoc(doc(db, 'users', baseUid));
-              if (baseSnap.exists()) uData = baseSnap.data();
-            }
-
-            if (uData && isNotificationAllowedForUser(uData) && uData?.pushToken && typeof uData.pushToken === 'string' && uData.pushToken.trim().length > 0) {
-              recipientTokensSet.add(uData.pushToken);
-            }
-          } catch (err) {
-            console.error(`Failed to fetch push token for target user ${recipientId}:`, err);
-          }
-        }
+        await fetchUsersByIds(uniqueTargetIds, usersById, 'push token for target user');
+        await fetchBaseUidFallbacks(uniqueTargetIds, usersById);
+        collectRecipientTokens(uniqueTargetIds, usersById);
       } else {
         // Team-wide notification (e.g. expenses, team announcements)
-        const teamSnap = await getDoc(doc(db, 'teams', teamId));
+        const usersQuery = query(collection(db, 'users'), where('teamId', '==', teamId));
+        const [teamResult, usersResult] = await Promise.allSettled([
+          getDoc(doc(db, 'teams', teamId)),
+          getDocs(usersQuery),
+        ]);
 
         let memberIds: string[] = [];
-        if (teamSnap.exists()) {
-          memberIds = teamSnap.data()?.memberIds || [];
-        }
-
-        const usersQuery = query(collection(db, 'users'), where('teamId', '==', teamId));
-        const usersSnap = await getDocs(usersQuery).catch(() => null);
-
-        if (memberIds.length > 0) {
-          for (const recipientId of memberIds) {
-            if (isSelfUser(recipientId)) continue;
-            try {
-              let uData: any = null;
-              const uSnap = await getDoc(doc(db, 'users', recipientId));
-              if (uSnap.exists()) uData = uSnap.data();
-
-              if (!uData?.pushToken && recipientId.includes('_')) {
-                const baseUid = recipientId.split('_')[0];
-                const baseSnap = await getDoc(doc(db, 'users', baseUid));
-                if (baseSnap.exists()) uData = baseSnap.data();
-              }
-
-              if (uData && isNotificationAllowedForUser(uData) && uData?.pushToken && typeof uData.pushToken === 'string' && uData.pushToken.trim().length > 0) {
-                recipientTokensSet.add(uData.pushToken);
-              }
-            } catch (err) {
-              console.error(`Failed to fetch push token for user ${recipientId}:`, err);
+        if (teamResult.status === 'fulfilled') {
+          if (teamResult.value.exists()) {
+            const rawMemberIds = teamResult.value.data()?.memberIds;
+            if (Array.isArray(rawMemberIds)) {
+              memberIds = rawMemberIds;
             }
           }
+        } else {
+          console.error(`Failed to fetch team ${teamId} for notifications:`, teamResult.reason);
         }
 
-        if (usersSnap && !usersSnap.empty) {
-          usersSnap.docs.forEach(uDoc => {
-            if (!isSelfUser(uDoc.id)) {
-              const uData = uDoc.data();
-              if (isNotificationAllowedForUser(uData) && uData?.pushToken && typeof uData.pushToken === 'string' && uData.pushToken.trim().length > 0) {
-                recipientTokensSet.add(uData.pushToken);
-              }
-            }
-          });
+        const usersById = new Map<string, any>();
+        const teamUserIds: string[] = [];
+        if (usersResult.status === 'fulfilled') {
+          const usersSnap = usersResult.value;
+          if (usersSnap && !usersSnap.empty) {
+            usersSnap.docs.forEach(uDoc => {
+              usersById.set(uDoc.id, uDoc.data());
+              teamUserIds.push(uDoc.id);
+            });
+          }
+        } else {
+          console.error(`Failed to fetch users for team ${teamId}:`, usersResult.reason);
         }
+
+        const uniqueMemberIds = Array.from(
+          new Set(memberIds.filter(id => Boolean(id) && !isSelfUser(id)))
+        );
+        const missingMemberIds = uniqueMemberIds.filter(id => !usersById.has(id));
+
+        await fetchUsersByIds(missingMemberIds, usersById, 'push token for user');
+        await fetchBaseUidFallbacks(uniqueMemberIds, usersById);
+        collectRecipientTokens(uniqueMemberIds, usersById);
+
+        teamUserIds.forEach(userId => {
+          if (!isSelfUser(userId)) {
+            const uData = usersById.get(userId);
+            if (uData && isNotificationAllowedForUser(uData) && hasValidPushToken(uData)) {
+              recipientTokensSet.add(uData.pushToken);
+            }
+          }
+        });
       }
 
       const recipientTokens = Array.from(recipientTokensSet);

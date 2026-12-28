@@ -410,11 +410,11 @@ export const authService = {
       await appStorage.setItem(`@last_active_user_doc_id_${uid}`, userDocId);
     } catch (_) { }
 
-    await notificationService.notify(
+    void notificationService.notify(
       teamId,
       'New Member Added',
       `${name} (${email}) joined the group.`
-    );
+    ).catch(err => console.error('Failed to notify group join:', err));
 
     return newUser;
   },
@@ -531,11 +531,11 @@ export const authService = {
       await appStorage.setItem(`@last_active_user_doc_id_${uid}`, userDocId);
     } catch (_) { }
 
-    await notificationService.notify(
+    void notificationService.notify(
       params.teamId,
       'New Member Joined',
       `${params.name} joined the group.`
-    );
+    ).catch(err => console.error('Failed to notify member signup:', err));
 
     return user;
   },
