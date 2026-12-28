@@ -4,6 +4,7 @@ export type MealCategory = 'breakfast' | 'lunch' | 'dinner' | 'utility' | 'none'
 
 export interface AppUser {
   id: string;
+  authUid: string;
   name: string;
   email: string;
   phone: string;
@@ -21,6 +22,19 @@ export interface AppUser {
   deactivated?: boolean;
   deleted?: boolean;
   deleteAt?: any;
+}
+
+export interface TeamInvite {
+  id: string;
+  email: string;
+  name: string;
+  teamId: string;
+  invitedBy: string;
+  role: UserRole;
+  status: 'pending' | 'claimed';
+  createdAt: Date;
+  claimedBy?: string;
+  claimedAt?: Date;
 }
 
 export interface Team {

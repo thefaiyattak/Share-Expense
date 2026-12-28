@@ -377,12 +377,13 @@ export default function DashboardTab() {
   const [groupDropdownVisible, setGroupDropdownVisible] = useState(false);
 
   useEffect(() => {
-    if (currentAppUser?.email && (!userTeams || userTeams.length === 0)) {
-      authService.getUserTeams(currentAppUser.email).then(teams => {
+    const uid = currentAppUser?.authUid || authService.getCurrentUser()?.uid;
+    if (uid && (!userTeams || userTeams.length === 0)) {
+      authService.getUserTeams(uid).then(teams => {
         setUserTeams(teams);
       }).catch(err => console.log('Error fetching user teams:', err));
     }
-  }, [currentAppUser?.email]);
+  }, [currentAppUser?.authUid]);
 
   const handleSwitchGroup = async (team: any) => {
     if (!currentAppUser) return;
@@ -413,7 +414,7 @@ export default function DashboardTab() {
     setGroupDropdownVisible(false);
     try {
       const firebaseUser = authService.getCurrentUser();
-      const uid = firebaseUser?.uid || currentAppUser.id.split('_')[0];
+      const uid = firebaseUser?.uid || currentAppUser.authUid;
       const personalUser = await authService.switchToPersonalWorkspace(
         uid,
         currentAppUser.email,
@@ -820,9 +821,9 @@ export default function DashboardTab() {
     setLoading(true);
     try {
       const teamId = await authService.createTeam(newGroupName.trim());
-      const email = currentAppUser?.email;
-      if (email) {
-        const teams = await authService.getUserTeams(email);
+      const uid = currentAppUser?.authUid || authService.getCurrentUser()?.uid;
+      if (uid) {
+        const teams = await authService.getUserTeams(uid);
         setUserTeams(teams);
         
         const newTeam = teams.find(t => t.teamId === teamId);
@@ -852,9 +853,9 @@ export default function DashboardTab() {
     setLoading(true);
     try {
       const joinedUser = await authService.joinTeam(cleanCode);
-      const email = currentAppUser?.email;
-      if (email) {
-        const teams = await authService.getUserTeams(email);
+      const uid = currentAppUser?.authUid || authService.getCurrentUser()?.uid;
+      if (uid) {
+        const teams = await authService.getUserTeams(uid);
         setUserTeams(teams);
         
         const newTeam = teams.find(t => t.teamId === cleanCode);

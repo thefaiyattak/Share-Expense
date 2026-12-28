@@ -1,0 +1,130 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isTeamMember(teamId) {
+      return isSignedIn()
+        && teamId is string
+        && teamId != ''
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid + '_' + teamId))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid + '_' + teamId)).data.authUid == request.auth.uid;
+    }
+
+    function isTeamAdmin(teamId) {
+      return isTeamMember(teamId)
+        && get(/databases/$(database)/documents/users/$(request.auth.uid + '_' + teamId)).data.role == 'admin';
+    }
+
+    function canAccessTeamOrPersonal(teamId) {
+      return isSignedIn() && (
+        isTeamMember(teamId)
+        || teamId == 'personal_' + request.auth.uid
+      );
+    }
+
+    match /users/{userDocId} {
+      // Users can read their own documents, or team members can read fellow team members' roster docs
+      allow read: if isSignedIn() && (
+        resource.data.authUid == request.auth.uid
+        || (resource.data.teamId is string && resource.data.teamId != '' && isTeamMember(resource.data.teamId))
+      );
+
+      // Users can only create documents bound to their own Firebase Auth uid
+      allow create: if isSignedIn()
+        && request.resource.data.authUid == request.auth.uid
+        && (userDocId == request.auth.uid || userDocId.matches('^' + request.auth.uid + '_.+$'));
+
+      // Users can only update their own documents without reassigning authUid,
+      // or a team admin can update member records within their team without reassigning authUid
+      allow update: if isSignedIn() && (
+        (resource.data.authUid == request.auth.uid
+          && request.resource.data.authUid == request.auth.uid)
+        || (resource.data.teamId is string
+          && resource.data.teamId != ''
+          && isTeamAdmin(resource.data.teamId)
+          && request.resource.data.authUid == resource.data.authUid)
+      );
+
+      // Users can delete their own document, or a team admin can remove a member from their team
+      allow delete: if isSignedIn() && (
+        resource.data.authUid == request.auth.uid
+        || (resource.data.teamId is string && resource.data.teamId != '' && isTeamAdmin(resource.data.teamId))
+      );
+    }
+
+    match /teamInvites/{inviteId} {
+      // Verified invitee can read their own pending invites; team admins can read invites for their team
+      allow read: if isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == resource.data.email)
+        || isTeamAdmin(resource.data.teamId)
+      );
+
+      // Only team admins can create pending invites for their team
+      allow create: if isSignedIn()
+        && isTeamAdmin(request.resource.data.teamId)
+        && request.resource.data.invitedBy == request.auth.uid
+        && request.resource.data.status == 'pending';
+
+      // Only the verified invitee can claim their own invite
+      allow update: if isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == resource.data.email
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'claimed'
+        && request.resource.data.claimedBy == request.auth.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.teamId == resource.data.teamId;
+
+      // Team admins can revoke/delete invites for their team
+      allow delete: if isSignedIn() && isTeamAdmin(resource.data.teamId);
+    }
+
+    match /teams/{teamId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.adminId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        isTeamAdmin(teamId)
+        || isTeamMember(teamId)
+        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
+      );
+      allow delete: if isSignedIn() && isTeamAdmin(teamId);
+    }
+
+    match /expenses/{expenseId} {
+      allow read, delete: if canAccessTeamOrPersonal(resource.data.teamId);
+      allow create: if canAccessTeamOrPersonal(request.resource.data.teamId);
+      allow update: if canAccessTeamOrPersonal(resource.data.teamId)
+        && canAccessTeamOrPersonal(request.resource.data.teamId);
+    }
+
+    match /attendance/{attendanceId} {
+      allow read, delete: if canAccessTeamOrPersonal(resource.data.teamId);
+      allow create: if canAccessTeamOrPersonal(request.resource.data.teamId);
+      allow update: if canAccessTeamOrPersonal(resource.data.teamId)
+        && canAccessTeamOrPersonal(request.resource.data.teamId);
+    }
+
+    match /editHistory/{historyId} {
+      allow read, delete: if canAccessTeamOrPersonal(resource.data.teamId);
+      allow create: if canAccessTeamOrPersonal(request.resource.data.teamId);
+      allow update: if canAccessTeamOrPersonal(resource.data.teamId)
+        && canAccessTeamOrPersonal(request.resource.data.teamId);
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if canAccessTeamOrPersonal(resource.data.teamId);
+      allow create: if canAccessTeamOrPersonal(request.resource.data.teamId);
+      allow update, delete: if isSignedIn() && isTeamMember(resource.data.teamId);
+    }
+
+    match /personal_loans/{loanId} {
+      allow read, delete: if canAccessTeamOrPersonal(resource.data.teamId);
+      allow create: if canAccessTeamOrPersonal(request.resource.data.teamId);
+      allow update: if canAccessTeamOrPersonal(resource.data.teamId)
+        && canAccessTeamOrPersonal(request.resource.data.teamId);
+    }
+  }
+}

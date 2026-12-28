@@ -82,8 +82,11 @@ export default function LoginScreen() {
       const result = await authService.signInWithGoogle(email, name);
       const userToSet = result.user;
       if (userToSet) {
-        const teams = await authService.getUserTeams(email);
-        setUserTeams(teams);
+        const uid = userToSet.authUid || authService.getCurrentUser()?.uid;
+        if (uid) {
+          const teams = await authService.getUserTeams(uid);
+          setUserTeams(teams);
+        }
         setCurrentAppUser(userToSet);
         showMsg(result.isNew ? 'Signed up successfully with Google!' : 'Signed in successfully!');
       } else {
@@ -111,8 +114,11 @@ export default function LoginScreen() {
     try {
       const user = await authService.signInWithEmail(email, password);
       if (user) {
-        const teams = await authService.getUserTeams(email);
-        setUserTeams(teams);
+        const uid = user.authUid || authService.getCurrentUser()?.uid;
+        if (uid) {
+          const teams = await authService.getUserTeams(uid);
+          setUserTeams(teams);
+        }
         setCurrentAppUser(user);
       } else {
         showMsg('Account found but no profile exists. Please sign in with Google first.', true);
@@ -190,8 +196,11 @@ export default function LoginScreen() {
           const result = await authService.signInWithGoogle(email, name);
           const userToSet = result.user;
           if (userToSet) {
-            const teams = await authService.getUserTeams(email);
-            setUserTeams(teams);
+            const uid = userToSet.authUid || authService.getCurrentUser()?.uid;
+            if (uid) {
+              const teams = await authService.getUserTeams(uid);
+              setUserTeams(teams);
+            }
             setCurrentAppUser(userToSet);
             showMsg('Signed in successfully with Google!');
           } else {

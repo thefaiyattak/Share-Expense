@@ -48,7 +48,7 @@ import {
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { auth, db, storage } from './firebase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppUser, Team, UserRole } from '../models/types';
+import { AppUser, Team, TeamInvite, UserRole } from '../models/types';
 import { notificationService } from './notificationService';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
@@ -90,12 +90,17 @@ export const authService = {
     }
 
     const uid = cred.user.uid;
-    const q = query(collection(db, 'users'), where('email', '==', email), limit(1));
+    if (cred.user.emailVerified === true) {
+      await authService.claimPendingInvites().catch(() => []);
+    }
+
+    const q = query(collection(db, 'users'), where('authUid', '==', uid), limit(1));
     const snap = await getDocs(q);
 
     if (snap.empty) {
       const newUser: AppUser = {
         id: uid,
+        authUid: uid,
         name: displayName || email.split('@')[0],
         email: email,
         phone: '',
@@ -107,7 +112,7 @@ export const authService = {
       };
       await setDoc(doc(db, 'users', uid), newUser);
       try {
-        await appStorage.setItem(`@last_active_user_doc_id_${email}`, uid);
+        await appStorage.setItem(`@last_active_user_doc_id_${uid}`, uid);
       } catch (_) { }
       return { user: newUser, isNew: true };
     } else {
@@ -152,7 +157,7 @@ export const authService = {
       return { id: userDocId, ...userDocSnap.data() } as unknown as AppUser;
     }
 
-    const q = query(collection(db, 'users'), where('email', '==', email));
+    const q = query(collection(db, 'users'), where('authUid', '==', uid));
     const existingSnap = await getDocs(q);
     const docWithImage = existingSnap.docs.find(d => d.data()?.profileImageUrl);
     const existingData = docWithImage ? docWithImage.data() : (!existingSnap.empty ? existingSnap.docs[0].data() : null);
@@ -164,6 +169,7 @@ export const authService = {
 
     const newUser: AppUser = {
       id: userDocId,
+      authUid: uid,
       name,
       email,
       phone,
@@ -182,7 +188,7 @@ export const authService = {
       memberIds: arrayUnion(userDocId)
     });
     try {
-      await appStorage.setItem(`@last_active_user_doc_id_${email}`, userDocId);
+      await appStorage.setItem(`@last_active_user_doc_id_${uid}`, userDocId);
     } catch (_) { }
 
     await notificationService.notify(
@@ -219,7 +225,7 @@ export const authService = {
 
     await setDoc(doc(db, 'teams', teamId), teamData);
 
-    const q = query(collection(db, 'users'), where('email', '==', params.email));
+    const q = query(collection(db, 'users'), where('authUid', '==', uid));
     const existingSnap = await getDocs(q);
     const docWithImage = existingSnap.docs.find(d => d.data()?.profileImageUrl);
     const existingData = docWithImage ? docWithImage.data() : (!existingSnap.empty ? existingSnap.docs[0].data() : null);
@@ -230,6 +236,7 @@ export const authService = {
     const userDocId = `${uid}_${teamId}`;
     const user: AppUser = {
       id: userDocId,
+      authUid: uid,
       name: params.name,
       email: params.email,
       phone: params.phone,
@@ -246,7 +253,7 @@ export const authService = {
 
     await setDoc(doc(db, 'users', userDocId), user);
     try {
-      await appStorage.setItem(`@last_active_user_doc_id_${params.email}`, userDocId);
+      await appStorage.setItem(`@last_active_user_doc_id_${uid}`, userDocId);
     } catch (_) { }
     return user;
   },
@@ -268,7 +275,7 @@ export const authService = {
     const uid = cred.user.uid;
     const userDocId = `${uid}_${params.teamId}`;
 
-    const q = query(collection(db, 'users'), where('email', '==', params.email));
+    const q = query(collection(db, 'users'), where('authUid', '==', uid));
     const existingSnap = await getDocs(q);
     const docWithImage = existingSnap.docs.find(d => d.data()?.profileImageUrl);
     const existingData = docWithImage ? docWithImage.data() : (!existingSnap.empty ? existingSnap.docs[0].data() : null);
@@ -278,6 +285,7 @@ export const authService = {
 
     const user: AppUser = {
       id: userDocId,
+      authUid: uid,
       name: params.name,
       email: params.email,
       phone: params.phone,
@@ -297,7 +305,7 @@ export const authService = {
       memberIds: arrayUnion(userDocId)
     });
     try {
-      await appStorage.setItem(`@last_active_user_doc_id_${params.email}`, userDocId);
+      await appStorage.setItem(`@last_active_user_doc_id_${uid}`, userDocId);
     } catch (_) { }
 
     await notificationService.notify(
@@ -338,38 +346,50 @@ export const authService = {
   signInWithEmail: async (email: string, password: string): Promise<AppUser | null> => {
     try {
       const cred = await signInWithEmailAndPassword(auth, email, password);
+      if (cred.user.emailVerified === true) {
+        await authService.claimPendingInvites().catch(() => []);
+      }
       return await authService.getAppUser(cred.user.uid);
     } catch (e: any) {
       throw new Error(friendlyAuthError(e));
     }
   },
 
-  getCachedAppUser: async (email?: string): Promise<AppUser | null> => {
+  getCachedAppUser: async (uid?: string): Promise<AppUser | null> => {
     try {
-      const activeEmail = email || auth.currentUser?.email;
-      if (activeEmail) {
-        const cached = await appStorage.getItem(`@cached_app_user_${activeEmail}`);
-        if (cached) return JSON.parse(cached);
+      const activeUid = uid || auth.currentUser?.uid;
+      if (!activeUid) return null;
+      const cached = await appStorage.getItem(`@cached_app_user_${activeUid}`);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (!parsed.authUid || parsed.authUid === activeUid) {
+          return parsed;
+        }
       }
       const genericCached = await appStorage.getItem('@last_active_user_cache');
-      if (genericCached) return JSON.parse(genericCached);
+      if (genericCached) {
+        const parsed = JSON.parse(genericCached);
+        if (parsed.authUid === activeUid) {
+          return parsed;
+        }
+      }
     } catch (_) { }
     return null;
   },
 
-  getAppUser: async (uid: string, fallbackEmail?: string): Promise<AppUser | null> => {
-    const email = fallbackEmail || auth.currentUser?.email;
-    if (!email) return null;
+  getAppUser: async (uid: string): Promise<AppUser | null> => {
+    const activeUid = auth.currentUser?.uid;
+    if (!uid || (activeUid && activeUid !== uid)) return null;
     try {
-      const q = query(collection(db, 'users'), where('email', '==', email));
+      const q = query(collection(db, 'users'), where('authUid', '==', uid));
       const snap = await getDocs(q);
       if (snap.empty) {
-        return await authService.getCachedAppUser(email);
+        return await authService.getCachedAppUser(uid);
       }
 
       let savedDocId: string | null = null;
       try {
-        savedDocId = await appStorage.getItem(`@last_active_user_doc_id_${email}`);
+        savedDocId = await appStorage.getItem(`@last_active_user_doc_id_${uid}`);
       } catch (_) { }
 
       let d = snap.docs[0];
@@ -396,12 +416,12 @@ export const authService = {
 
       // Ensure profileImageUrl is shared across all groups the user is in
       if (!data.profileImageUrl) {
-        const docWithImage = snap.docs.find(docItem => docItem.data()?.profileImageUrl);
+        const docWithImage = snap.docs.find(docItem => docItem.data()?.authUid === uid && docItem.data()?.profileImageUrl);
         if (docWithImage) {
           data.profileImageUrl = docWithImage.data().profileImageUrl;
           updateDoc(userDocRef, { profileImageUrl: data.profileImageUrl }).catch(() => { });
         } else {
-          const cached = await authService.getCachedAppUser(email);
+          const cached = await authService.getCachedAppUser(uid);
           if (cached?.profileImageUrl) {
             data.profileImageUrl = cached.profileImageUrl;
             updateDoc(userDocRef, { profileImageUrl: cached.profileImageUrl }).catch(() => { });
@@ -410,7 +430,7 @@ export const authService = {
       } else {
         // Backfill any group docs for this user that are missing profileImageUrl
         snap.docs.forEach(docItem => {
-          if (docItem.id !== d.id && !docItem.data()?.profileImageUrl) {
+          if (docItem.id !== d.id && docItem.data()?.authUid === uid && !docItem.data()?.profileImageUrl) {
             updateDoc(doc(db, 'users', docItem.id), { profileImageUrl: data.profileImageUrl }).catch(() => { });
           }
         });
@@ -439,7 +459,7 @@ export const authService = {
 
         const restoredUser = { id: d.id, ...data, ...updatedFields } as unknown as AppUser;
         try {
-          await appStorage.setItem(`@cached_app_user_${email}`, JSON.stringify(restoredUser));
+          await appStorage.setItem(`@cached_app_user_${uid}`, JSON.stringify(restoredUser));
           await appStorage.setItem('@last_active_user_cache', JSON.stringify(restoredUser));
         } catch (_) { }
         return restoredUser;
@@ -447,19 +467,21 @@ export const authService = {
 
       const appUser = { id: d.id, ...data } as unknown as AppUser;
       try {
-        await appStorage.setItem(`@cached_app_user_${email}`, JSON.stringify(appUser));
+        await appStorage.setItem(`@cached_app_user_${uid}`, JSON.stringify(appUser));
         await appStorage.setItem('@last_active_user_cache', JSON.stringify(appUser));
       } catch (_) { }
       return appUser;
     } catch (err) {
       // Offline fallback: load from persistent local cache
-      return await authService.getCachedAppUser(email);
+      return await authService.getCachedAppUser(uid);
     }
   },
 
-  getUserTeams: async (email: string): Promise<any[]> => {
+  getUserTeams: async (uid: string): Promise<any[]> => {
+    const activeUid = auth.currentUser?.uid;
+    if (!uid || (activeUid && activeUid !== uid)) return [];
     try {
-      const q = query(collection(db, 'users'), where('email', '==', email));
+      const q = query(collection(db, 'users'), where('authUid', '==', uid));
       const snap = await getDocs(q);
       const teamPromises = snap.docs.map(async (uDoc) => {
         const u = uDoc.data() as AppUser;
@@ -476,12 +498,12 @@ export const authService = {
       const results = await Promise.all(teamPromises);
       const teams = results.filter(Boolean) as any[];
       try {
-        await appStorage.setItem(`@cached_user_teams_${email}`, JSON.stringify(teams));
+        await appStorage.setItem(`@cached_user_teams_${uid}`, JSON.stringify(teams));
       } catch (_) { }
       return teams;
     } catch (err) {
       try {
-        const cached = await appStorage.getItem(`@cached_user_teams_${email}`);
+        const cached = await appStorage.getItem(`@cached_user_teams_${uid}`);
         if (cached) return JSON.parse(cached);
       } catch (_) { }
       return [];
@@ -503,7 +525,7 @@ export const authService = {
       createdAt: new Date()
     });
 
-    const q = query(collection(db, 'users'), where('email', '==', email));
+    const q = query(collection(db, 'users'), where('authUid', '==', uid));
     const existingSnap = await getDocs(q);
     const docWithImage = existingSnap.docs.find(d => d.data()?.profileImageUrl);
     const existingData = docWithImage ? docWithImage.data() : (!existingSnap.empty ? existingSnap.docs[0].data() : null);
@@ -515,6 +537,7 @@ export const authService = {
 
     await setDoc(doc(db, 'users', `${uid}_${teamId}`), {
       id: `${uid}_${teamId}`,
+      authUid: uid,
       name,
       email,
       phone,
@@ -528,29 +551,104 @@ export const authService = {
       createdAt: new Date()
     });
     try {
-      await appStorage.setItem(`@last_active_user_doc_id_${email}`, `${uid}_${teamId}`);
+      await appStorage.setItem(`@last_active_user_doc_id_${uid}`, `${uid}_${teamId}`);
     } catch (_) { }
 
     return teamId;
   },
 
-  addMemberByEmail: async (params: { email: string; name: string; teamId: string }) => {
-    const docId = `${Math.abs(params.email.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0))}_${params.teamId}`;
-    const user: AppUser = {
-      id: docId,
-      name: params.name,
-      email: params.email,
-      phone: '',
-      role: 'user',
+  addMemberByEmail: async (params: { email: string; name: string; teamId: string }): Promise<TeamInvite> => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) throw new Error('Not logged in');
+
+    const normalizedEmail = params.email.trim().toLowerCase();
+    const inviteId = `${params.teamId}_${normalizedEmail.replace(/\//g, '_')}`;
+    const invite: TeamInvite = {
+      id: inviteId,
+      email: normalizedEmail,
+      name: params.name.trim(),
       teamId: params.teamId,
-      walletBalance: 0.0,
-      currency: 'Rs.',
+      invitedBy: currentUser.uid,
+      role: 'user',
+      status: 'pending',
       createdAt: new Date()
     };
-    await setDoc(doc(db, 'users', docId), user);
-    await updateDoc(doc(db, 'teams', params.teamId), {
-      memberIds: arrayUnion(docId)
-    });
+    await setDoc(doc(db, 'teamInvites', inviteId), invite);
+    return invite;
+  },
+
+  claimPendingInvites: async (): Promise<AppUser[]> => {
+    const currentUser = auth.currentUser;
+    if (!currentUser || !currentUser.email || currentUser.emailVerified !== true) {
+      return [];
+    }
+
+    const uid = currentUser.uid;
+    const verifiedEmail = currentUser.email.trim().toLowerCase();
+    const invitesQuery = query(
+      collection(db, 'teamInvites'),
+      where('email', '==', verifiedEmail),
+      where('status', '==', 'pending')
+    );
+    const invitesSnap = await getDocs(invitesQuery);
+    if (invitesSnap.empty) return [];
+
+    const existingQuery = query(collection(db, 'users'), where('authUid', '==', uid));
+    const existingSnap = await getDocs(existingQuery);
+    const docWithImage = existingSnap.docs.find(d => d.data()?.profileImageUrl);
+    const existingData = docWithImage ? docWithImage.data() : (!existingSnap.empty ? existingSnap.docs[0].data() : null);
+
+    const claimedUsers: AppUser[] = [];
+
+    for (const inviteDoc of invitesSnap.docs) {
+      const inviteData = inviteDoc.data() as TeamInvite;
+      if (
+        !inviteData.teamId ||
+        inviteData.status !== 'pending' ||
+        inviteData.email?.trim().toLowerCase() !== verifiedEmail
+      ) {
+        continue;
+      }
+
+      const userDocId = `${uid}_${inviteData.teamId}`;
+      const userDocRef = doc(db, 'users', userDocId);
+      const existingMemberSnap = await getDoc(userDocRef);
+
+      let memberUser: AppUser;
+      if (existingMemberSnap.exists() && existingMemberSnap.data()?.authUid === uid) {
+        memberUser = { id: userDocId, ...existingMemberSnap.data() } as unknown as AppUser;
+      } else {
+        memberUser = {
+          id: userDocId,
+          authUid: uid,
+          name: existingData?.name || inviteData.name || currentUser.displayName || verifiedEmail.split('@')[0],
+          email: verifiedEmail,
+          phone: existingData?.phone || '',
+          role: inviteData.role || 'user',
+          teamId: inviteData.teamId,
+          walletBalance: 0.0,
+          currency: 'Rs.',
+          ...(existingData?.profileImageUrl ? { profileImageUrl: existingData.profileImageUrl } : {}),
+          ...(existingData?.avatarColor ? { avatarColor: existingData.avatarColor } : {}),
+          ...(existingData?.bio ? { bio: existingData.bio } : {}),
+          createdAt: new Date()
+        };
+        await setDoc(userDocRef, memberUser);
+        await updateDoc(doc(db, 'teams', inviteData.teamId), {
+          memberIds: arrayUnion(userDocId)
+        });
+      }
+
+      await updateDoc(doc(db, 'teamInvites', inviteDoc.id), {
+        status: 'claimed',
+        claimedBy: uid,
+        claimedAt: new Date()
+      });
+
+      claimedUsers.push(memberUser);
+    }
+
+    return claimedUsers;
   },
 
   removeMember: async (userDocId: string, teamId: string) => {
@@ -591,18 +689,8 @@ export const authService = {
 
   syncProfileAcrossGroups: async (userId: string, data: Partial<AppUser>) => {
     try {
-      let email = auth.currentUser?.email;
-      let baseUid = auth.currentUser?.uid;
-
-      if (!email) {
-        const userSnap = await getDoc(doc(db, 'users', userId));
-        if (userSnap.exists()) {
-          const udata = userSnap.data();
-          email = udata?.email;
-        }
-      }
-
-      if (!email) return;
+      const baseUid = auth.currentUser?.uid;
+      if (!baseUid) return;
 
       const fieldsToSync: Record<string, any> = {};
       if (data.profileImageUrl !== undefined) fieldsToSync.profileImageUrl = data.profileImageUrl;
@@ -612,21 +700,22 @@ export const authService = {
 
       if (Object.keys(fieldsToSync).length === 0) return;
 
-      const q = query(collection(db, 'users'), where('email', '==', email));
+      const q = query(collection(db, 'users'), where('authUid', '==', baseUid));
       const snap = await getDocs(q);
 
       const updatePromises: Promise<any>[] = [];
       const docIds = new Set<string>();
 
       snap.docs.forEach(d => {
+        if (d.data()?.authUid !== baseUid) return;
         docIds.add(d.id);
         updatePromises.push(updateDoc(doc(db, 'users', d.id), fieldsToSync).catch(() => { }));
       });
 
-      if (baseUid && !docIds.has(baseUid)) {
+      if (!docIds.has(baseUid)) {
         updatePromises.push(
           getDoc(doc(db, 'users', baseUid)).then(bSnap => {
-            if (bSnap.exists()) {
+            if (bSnap.exists() && bSnap.data()?.authUid === baseUid) {
               return updateDoc(doc(db, 'users', baseUid), fieldsToSync);
             }
           }).catch(() => { })
@@ -637,16 +726,18 @@ export const authService = {
 
       // Keep AsyncStorage user caches updated
       try {
-        const cached = await appStorage.getItem(`@cached_app_user_${email}`);
+        const cached = await appStorage.getItem(`@cached_app_user_${baseUid}`);
         if (cached) {
           const parsed = JSON.parse(cached);
-          const updated = { ...parsed, ...fieldsToSync };
-          await appStorage.setItem(`@cached_app_user_${email}`, JSON.stringify(updated));
+          if (!parsed.authUid || parsed.authUid === baseUid) {
+            const updated = { ...parsed, ...fieldsToSync };
+            await appStorage.setItem(`@cached_app_user_${baseUid}`, JSON.stringify(updated));
+          }
         }
         const genericCached = await appStorage.getItem('@last_active_user_cache');
         if (genericCached) {
           const parsed = JSON.parse(genericCached);
-          if (parsed.email === email) {
+          if (parsed.authUid === baseUid) {
             const updated = { ...parsed, ...fieldsToSync };
             await appStorage.setItem('@last_active_user_cache', JSON.stringify(updated));
           }
@@ -749,43 +840,54 @@ export const authService = {
   },
 
   switchActiveTeam: async (userDocId: string): Promise<AppUser> => {
+    const currentUid = auth.currentUser?.uid;
+    if (!currentUid) throw new Error('Not logged in');
+
     const snap = await getDoc(doc(db, 'users', userDocId));
     if (!snap.exists()) throw new Error('User record not found.');
     const data = snap.data();
-    if (data && data.email) {
-      try {
-        await appStorage.setItem(`@last_active_user_doc_id_${data.email}`, userDocId);
-      } catch (_) { }
+    if (!data || data.authUid !== currentUid) {
+      throw new Error('Unauthorized: User record does not belong to the current account.');
+    }
 
-      // If this group document is missing profileImageUrl, inherit from other docs or cache
-      if (!data.profileImageUrl) {
-        try {
-          let profileImg = '';
-          const q = query(collection(db, 'users'), where('email', '==', data.email));
-          const allDocs = await getDocs(q);
-          const docWithImg = allDocs.docs.find(d => d.data()?.profileImageUrl);
-          if (docWithImg) {
-            profileImg = docWithImg.data().profileImageUrl;
-          } else {
-            const cached = await authService.getCachedAppUser(data.email);
-            if (cached?.profileImageUrl) profileImg = cached.profileImageUrl;
-          }
-          if (profileImg) {
-            await updateDoc(doc(db, 'users', userDocId), { profileImageUrl: profileImg });
-            data.profileImageUrl = profileImg;
-          }
-        } catch (_) { }
-      }
+    try {
+      await appStorage.setItem(`@last_active_user_doc_id_${currentUid}`, userDocId);
+    } catch (_) { }
+
+    // If this group document is missing profileImageUrl, inherit from other docs or cache
+    if (!data.profileImageUrl) {
+      try {
+        let profileImg = '';
+        const q = query(collection(db, 'users'), where('authUid', '==', currentUid));
+        const allDocs = await getDocs(q);
+        const docWithImg = allDocs.docs.find(d => d.data()?.authUid === currentUid && d.data()?.profileImageUrl);
+        if (docWithImg) {
+          profileImg = docWithImg.data().profileImageUrl;
+        } else {
+          const cached = await authService.getCachedAppUser(currentUid);
+          if (cached?.profileImageUrl) profileImg = cached.profileImageUrl;
+        }
+        if (profileImg) {
+          await updateDoc(doc(db, 'users', userDocId), { profileImageUrl: profileImg });
+          data.profileImageUrl = profileImg;
+        }
+      } catch (_) { }
     }
     return { id: snap.id, ...data } as unknown as AppUser;
   },
 
   switchToPersonalWorkspace: async (uid: string, email: string, name: string): Promise<AppUser> => {
-    // Try to find a personal user doc (where teamId is empty or id matches uid)
-    const q = query(collection(db, 'users'), where('email', '==', email));
+    const currentUid = auth.currentUser?.uid;
+    if (!currentUid) throw new Error('Not logged in');
+    if (uid && uid !== currentUid) {
+      throw new Error('Unauthorized: Cannot switch workspace for another account.');
+    }
+
+    // Try to find a personal user doc (where teamId is empty or id matches currentUid)
+    const q = query(collection(db, 'users'), where('authUid', '==', currentUid));
     const snap = await getDocs(q);
-    const personalDoc = snap.docs.find(d => !d.data()?.teamId);
-    const docWithImage = snap.docs.find(d => d.data()?.profileImageUrl);
+    const personalDoc = snap.docs.find(d => d.data()?.authUid === currentUid && !d.data()?.teamId);
+    const docWithImage = snap.docs.find(d => d.data()?.authUid === currentUid && d.data()?.profileImageUrl);
     const inheritedProfileImage = docWithImage?.data()?.profileImageUrl;
     const inheritedAvatarColor = docWithImage?.data()?.avatarColor;
 
@@ -798,9 +900,9 @@ export const authService = {
         userObj.profileImageUrl = inheritedProfileImage;
       }
     } else {
-      const personalDocRef = doc(db, 'users', uid);
+      const personalDocRef = doc(db, 'users', currentUid);
       const personalSnap = await getDoc(personalDocRef);
-      if (personalSnap.exists()) {
+      if (personalSnap.exists() && personalSnap.data()?.authUid === currentUid) {
         userObj = { id: personalSnap.id, ...personalSnap.data() } as unknown as AppUser;
         if (!userObj.profileImageUrl && inheritedProfileImage) {
           await updateDoc(personalDocRef, { profileImageUrl: inheritedProfileImage });
@@ -808,7 +910,8 @@ export const authService = {
         }
       } else {
         userObj = {
-          id: uid,
+          id: currentUid,
+          authUid: currentUid,
           name: name || email.split('@')[0],
           email: email,
           phone: '',
@@ -825,7 +928,7 @@ export const authService = {
     }
 
     try {
-      await appStorage.setItem(`@last_active_user_doc_id_${email}`, userObj.id);
+      await appStorage.setItem(`@last_active_user_doc_id_${currentUid}`, userObj.id);
     } catch (_) { }
 
     return userObj;
@@ -864,10 +967,11 @@ export const authService = {
 
   signOut: async () => {
     try {
-      const email = auth.currentUser?.email;
-      if (email) {
-        await appStorage.removeItem(`@cached_app_user_${email}`);
-        await appStorage.removeItem(`@cached_user_teams_${email}`);
+      const uid = auth.currentUser?.uid;
+      if (uid) {
+        await appStorage.removeItem(`@cached_app_user_${uid}`);
+        await appStorage.removeItem(`@cached_user_teams_${uid}`);
+        await appStorage.removeItem(`@last_active_user_doc_id_${uid}`);
       }
       await appStorage.removeItem('@last_active_user_cache');
     } catch (_) { }

@@ -35,7 +35,8 @@
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "test": "rm -rf /tmp/share-expense-test-dist && npx tsc --ignoreConfig --ignoreDeprecations 6.0 --module commonjs --moduleResolution node --target es2022 --esModuleInterop --skipLibCheck --outDir /tmp/share-expense-test-dist src/services/authService.ts && node --test tests/authService.test.cjs && rm -rf /tmp/share-expense-test-dist"
   },
   "private": true
 }
