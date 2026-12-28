@@ -12,6 +12,7 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  deleteField,
   collection,
   query,
   where,
@@ -372,8 +373,37 @@ describe('Firestore Security Rules', () => {
           phone: '+123456789',
           profileImageUrl: 'https://example.com/bob.jpg',
           avatarColor: '#123456',
+          notifSettings: { masterEnabled: true },
+        })
+      );
+
+      // Writing pushToken to shared users docs is blocked (tokens live in users/{uid}/private/pushConfig)
+      await assertFails(
+        updateDoc(doc(memberA1Db, 'users', MEMBER_A1_DOC), {
+          pushToken: 'ExponentPushToken[abc]',
+        })
+      );
+
+      // Owner can write/read pushToken in private subcollection; peers and admins cannot
+      await assertSucceeds(
+        setDoc(doc(memberA1Db, 'users', MEMBER_A1_UID, 'private', 'pushConfig'), {
           pushToken: 'ExponentPushToken[abc]',
           notifSettings: { masterEnabled: true },
+        })
+      );
+      await assertSucceeds(getDoc(doc(memberA1Db, 'users', MEMBER_A1_UID, 'private', 'pushConfig')));
+      await assertFails(getDoc(doc(memberA2Db, 'users', MEMBER_A1_UID, 'private', 'pushConfig')));
+      await assertFails(getDoc(doc(adminDb, 'users', MEMBER_A1_UID, 'private', 'pushConfig')));
+
+      // Owner can scrub a legacy pushToken field from their shared user doc during migration
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await updateDoc(doc(ctx.firestore(), 'users', MEMBER_A1_DOC), {
+          pushToken: 'ExponentPushToken[legacy]',
+        });
+      });
+      await assertSucceeds(
+        updateDoc(doc(memberA1Db, 'users', MEMBER_A1_DOC), {
+          pushToken: deleteField(),
         })
       );
 
