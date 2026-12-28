@@ -3017,7 +3017,7 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
     backgroundColor: colors.border,
   },
   heroRolePillText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: 'bold',
   },
   heroRolePillTextAdmin: {
@@ -3061,7 +3061,7 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
     borderRadius: 8,
   },
   heroMetaTagText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
     color: colors.primary,
   },
@@ -3656,7 +3656,7 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
     backgroundColor: '#F5F5F5',
   },
   groupRoleBadgeText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
   },
   groupRoleBadgeTextAdmin: {

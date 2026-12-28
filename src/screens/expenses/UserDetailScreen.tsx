@@ -43,6 +43,7 @@ import { notificationService } from '../../services/notificationService';
 import { AppUser, UserRole } from '../../models/types';
 import { calculateIntegerPercentages } from '../../utils/math';
 import ChangeHistoryModal from '../../components/ChangeHistoryModal';
+import ResponsiveMetricGrid from '../../components/ResponsiveMetricGrid';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
 import { IconButton, AccessibleTabBar, AccessibleCheckRow } from '../../components/ui';
 
@@ -708,7 +709,7 @@ export default function UserDetailScreen() {
                   borderRadius: 6,
                   backgroundColor: 'rgba(255, 255, 255, 0.25)',
                 }}>
-                  <Text style={{ fontSize: 10, fontWeight: '700', color: '#FFFFFF' }}>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#FFFFFF' }}>
                     {userMemberObj.role === 'admin' ? 'Admin' : 'Member'}
                   </Text>
                 </View>
@@ -752,9 +753,9 @@ export default function UserDetailScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.container}>
-        {/* Finance Cards Grid (2x2 Layout) */}
+        {/* Finance Cards Grid (2x2 Layout, 1-column stack at large text) */}
         <View style={styles.financeGrid}>
-          <View style={styles.row}>
+          <ResponsiveMetricGrid columns={2} gap={8}>
             {/* Wallet Balance Card */}
             <TouchableOpacity 
               disabled={!isAuthorized}
@@ -769,32 +770,30 @@ export default function UserDetailScreen() {
                 <Ionicons name="wallet" size={18} color={colors.financial.walletDeposit} accessible={false} importantForAccessibility="no-hide-descendants" />
                 {isAuthorized && <Ionicons name="create-outline" size={13} color={colors.financial.walletDeposit} style={{ marginLeft: 'auto' }} accessible={false} importantForAccessibility="no-hide-descendants" />}
               </View>
-              <Text style={[styles.fValue, { color: colors.financial.walletDeposit }]} numberOfLines={1}>{formatAmount(userWallet)}</Text>
+              <Text style={[styles.fValue, { color: colors.financial.walletDeposit }]}>{formatAmount(userWallet)}</Text>
               <Text style={[styles.fLabel, { color: colors.financial.walletDeposit }]}>Wallet Deposit</Text>
             </TouchableOpacity>
 
             {/* Spent Card */}
-            <View style={[styles.fCard2x2, { backgroundColor: colors.financial.spentLight, marginLeft: 8 }]}>
+            <View style={[styles.fCard2x2, { backgroundColor: colors.financial.spentLight }]}>
               <View style={styles.cardHeaderRow}>
                 <Ionicons name="cart" size={18} color={colors.financial.spent} />
               </View>
-              <Text style={[styles.fValue, { color: colors.financial.spent }]} numberOfLines={1}>{formatAmount(monthUserSpent)}</Text>
+              <Text style={[styles.fValue, { color: colors.financial.spent }]}>{formatAmount(monthUserSpent)}</Text>
               <Text style={[styles.fLabel, { color: colors.financial.spent }]}>Paid Out of Pocket</Text>
             </View>
-          </View>
 
-          <View style={[styles.row, { marginTop: 8 }]}>
             {/* Share Owed Card */}
             <View style={[styles.fCard2x2, { backgroundColor: colors.financial.calculatedShareLight }]}>
               <View style={styles.cardHeaderRow}>
                 <Ionicons name="pie-chart" size={18} color={colors.financial.calculatedShare} />
               </View>
-              <Text style={[styles.fValue, { color: colors.financial.calculatedShare }]} numberOfLines={1}>{formatAmount(userMonthShare)}</Text>
+              <Text style={[styles.fValue, { color: colors.financial.calculatedShare }]}>{formatAmount(userMonthShare)}</Text>
               <Text style={[styles.fLabel, { color: colors.financial.calculatedShare }]}>Your Share</Text>
             </View>
 
             {/* Net Status / Wallet Left Card */}
-            <View style={[styles.fCard2x2, { backgroundColor: isMonthPositive ? colors.financial.walletDepositLight : colors.financial.deficitLight, marginLeft: 8 }]}>
+            <View style={[styles.fCard2x2, { backgroundColor: isMonthPositive ? colors.financial.walletDepositLight : colors.financial.deficitLight }]}>
               <View style={styles.cardHeaderRow}>
                 <Ionicons name={isMonthPositive ? "arrow-up-circle" : "arrow-down-circle"} size={18} color={isMonthPositive ? colors.financial.walletDeposit : colors.financial.deficit} />
                 {currentAppUser?.role === 'admin' && (
@@ -808,14 +807,14 @@ export default function UserDetailScreen() {
                   />
                 )}
               </View>
-              <Text style={[styles.fValue, { color: isMonthPositive ? colors.financial.walletDeposit : colors.financial.deficit }]} numberOfLines={1}>
+              <Text style={[styles.fValue, { color: isMonthPositive ? colors.financial.walletDeposit : colors.financial.deficit }]}>
                 {isMonthPositive ? '+' : '-'} {formatAmount(monthDisplayBalance)}
               </Text>
               <Text style={[styles.fLabel, { color: isMonthPositive ? colors.financial.walletDeposit : colors.financial.deficit }]}>
                 {isMonthPositive ? 'Net Credit (To Receive)' : 'Net Deficit (To Pay)'}
               </Text>
             </View>
-          </View>
+          </ResponsiveMetricGrid>
 
           {/* Settlement Math Formula Breakdown Helper */}
           <View style={{ marginTop: 8, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: colors.surface, borderRadius: 8, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: colors.border }}>
@@ -1649,7 +1648,7 @@ export default function UserDetailScreen() {
 
                     return (
                       <View key={hist.id || idx} style={{ paddingVertical: 5, borderBottomWidth: 0.5, borderBottomColor: colors.divider }}>
-                        <Text style={{ fontSize: 10, color: colors.textSecondary }}>
+                        <Text style={{ fontSize: 12, color: colors.textSecondary }}>
                           Modified by {hist.userName} on {histDate}
                         </Text>
                         {changes.length > 0 ? (
@@ -1981,7 +1980,7 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
     marginTop: 2,
   },
   editedLabel: {
-    fontSize: 9,
+    fontSize: 12,
     color: colors.warning,
     fontStyle: 'italic',
     marginTop: 2,

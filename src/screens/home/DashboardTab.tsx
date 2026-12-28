@@ -40,6 +40,7 @@ import Svg, { Circle } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GlobalLoader } from '../../components/GlobalLoader';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
+import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 import AppTutorialModal from '../../components/AppTutorialModal';
 import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from '../../components/AccessibleModal';
 import HeadingText from '../../components/HeadingText';
@@ -65,6 +66,10 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 
 export default function DashboardTab() {
   const insets = useSafeAreaInsets();
+  const { fontScale } = useResponsiveLayout();
+  const clampedFontScale = Math.min(fontScale, 2);
+  const calendarItemWidth = Math.round(44 * clampedFontScale);
+  const calendarCircleSize = Math.round(32 * clampedFontScale);
   const isKeyboardVisible = useKeyboardVisible();
   const modalBottomPadding = isKeyboardVisible ? 14 : Math.max(insets.bottom + 6, 18);
   const navigation = useNavigation<any>();
@@ -1186,13 +1191,15 @@ export default function DashboardTab() {
           />
         </View>
         <FlatList
+          key={`calendar-${calendarItemWidth}`}
           ref={flatListRef}
           horizontal
           showsHorizontalScrollIndicator={false}
           data={calendarDays}
+          extraData={calendarItemWidth}
           keyExtractor={(item, index) => index.toString()}
           getItemLayout={(data, index) => (
-            { length: 44, offset: 44 * index, index }
+            { length: calendarItemWidth, offset: calendarItemWidth * index, index }
           )}
           onScrollToIndexFailed={(info) => {
             setTimeout(() => {
@@ -1216,7 +1223,7 @@ export default function DashboardTab() {
                 accessibilityRole="button"
                 accessibilityLabel={item.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
                 accessibilityState={{ selected: isSelected, disabled: isDisabled }}
-                style={[styles.dayCol, { width: 44, opacity: isDisabled ? 0.35 : 1 }]} 
+                style={[styles.dayCol, { width: Math.max(calendarItemWidth, MIN_TOUCH_TARGET), minHeight: calendarCircleSize + 24, opacity: isDisabled ? 0.35 : 1 }]}
                 onPress={() => {
                   if (!isDisabled) {
                     setSelectedDate(item);
@@ -1225,7 +1232,18 @@ export default function DashboardTab() {
                 }}
               >
                 <Text style={[styles.dayLabel, isToday && styles.todayLabel, isDisabled && { color: colors.textTertiary }]}>{dayLabel}</Text>
-                <View style={[styles.dateCircle, isSelected && styles.dateCircleSelected, isDisabled && { backgroundColor: 'transparent' }]}>
+                <View
+                  style={[
+                    styles.dateCircle,
+                    {
+                      width: calendarCircleSize,
+                      height: calendarCircleSize,
+                      borderRadius: calendarCircleSize / 2,
+                    },
+                    isSelected && styles.dateCircleSelected,
+                    isDisabled && { backgroundColor: 'transparent' },
+                  ]}
+                >
                   <Text style={[styles.dateText, isSelected && styles.dateTextSelected, isDisabled && { color: colors.textTertiary }]}>{item.getDate()}</Text>
                 </View>
               </TouchableOpacity>
@@ -2312,7 +2330,7 @@ export default function DashboardTab() {
                             <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.primary }} />
                           )}
                           <View style={{ backgroundColor: notif.badgeBg, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
-                            <Text style={{ fontSize: 10, fontWeight: '800', color: notif.badgeColor }}>
+                            <Text style={{ fontSize: 12, fontWeight: '800', color: notif.badgeColor }}>
                               {notif.badgeText}
                             </Text>
                           </View>
@@ -2747,7 +2765,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     backgroundColor: darkMode ? '#ffffff15' : '#e0e0e0',
   },
   groupRoleBadgeText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: 'bold',
   },
   groupRoleBadgeTextAdmin: {
@@ -2833,7 +2851,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     color: colors.textPrimary,
   },
   dropdownGroupSub: {
-    fontSize: 10,
+    fontSize: 12,
     color: colors.textSecondary,
     marginTop: 1,
   },
@@ -2996,7 +3014,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     paddingTop: 4,
   },
   statSubLabel: {
-    fontSize: 9,
+    fontSize: 12,
     color: colors.textSecondary,
     marginVertical: 1,
   },
@@ -3041,7 +3059,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     color: colors.textPrimary,
   },
   loanQuickSubDesc: {
-    fontSize: 10,
+    fontSize: 12,
     color: colors.textSecondary,
     marginTop: 1,
   },
@@ -3055,7 +3073,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     gap: 3,
   },
   loanPrivateTagText: {
-    fontSize: 9.5,
+    fontSize: 12,
     fontWeight: '700',
     color: colors.textSecondary,
   },
@@ -3105,7 +3123,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     color: colors.financial.walletDeposit,
   },
   loanBtnSubtitle: {
-    fontSize: 9.5,
+    fontSize: 12,
     color: colors.textSecondary,
     marginTop: 1,
   },
@@ -3161,6 +3179,8 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
   },
   dayCol: {
     alignItems: 'center',
+    minHeight: 56,
+    paddingVertical: 2,
   },
   dayLabel: {
     fontSize: 11,
@@ -3172,8 +3192,8 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     fontWeight: 'bold',
   },
   dateCircle: {
-    width: 32,
-    height: 32,
+    minWidth: 32,
+    minHeight: 32,
     borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
@@ -3255,7 +3275,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     marginLeft: 8,
   },
   itemCountBadgeText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
     color: colors.primaryDark,
   },
@@ -3264,6 +3284,8 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     borderRadius: 10,
   },
   dropdownBtn: {
+    paddingHorizontal: 4,
+    paddingVertical: 4,
     backgroundColor: colors.inputBg,
     borderRadius: 10,
     borderWidth: 1,
@@ -3334,7 +3356,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     marginLeft: 6,
   },
   dailyItemQtyText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     color: colors.primaryDark,
   },
@@ -3359,12 +3381,12 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     marginLeft: 6,
   },
   dailyItemReceiptText: {
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: '600',
     color: colors.primaryDark,
   },
   dailyItemEditedText: {
-    fontSize: 10,
+    fontSize: 12,
     color: colors.textTertiary,
     marginLeft: 4,
   },
@@ -3382,7 +3404,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     marginTop: 2,
   },
   dailyItemSplitText: {
-    fontSize: 10,
+    fontSize: 12,
     color: colors.textTertiary,
   },
   globalLoader: {
@@ -3493,7 +3515,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     marginTop: 2,
   },
   notifTime: {
-    fontSize: 10,
+    fontSize: 12,
     color: colors.textTertiary,
     marginTop: 4,
   },
@@ -3518,7 +3540,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
   },
   unreadBadgeText: {
     color: '#FFFFFF',
-    fontSize: 9.5,
+    fontSize: 12,
     fontWeight: '800',
     textAlign: 'center',
     includeFontPadding: false,

@@ -766,7 +766,7 @@ const themedStyles = createThemedStyles((colors, darkMode) =>
       gap: 3,
     },
     verifiedTagText: {
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '700',
       color: '#2E7D32',
     },
@@ -906,7 +906,7 @@ const themedStyles = createThemedStyles((colors, darkMode) =>
       gap: 3,
     },
     statLabelBadgeText: {
-      fontSize: 10.5,
+      fontSize: 12,
       fontWeight: '800',
       color: colors.financial.walletDeposit,
     },
@@ -922,7 +922,7 @@ const themedStyles = createThemedStyles((colors, darkMode) =>
       gap: 3,
     },
     statLabelBadgeTextRight: {
-      fontSize: 10.5,
+      fontSize: 12,
       fontWeight: '800',
       color: colors.financial.spent,
     },
@@ -1032,7 +1032,7 @@ const themedStyles = createThemedStyles((colors, darkMode) =>
       alignItems: 'flex-end',
     },
     spaciousStatusAction: {
-      fontSize: 9.5,
+      fontSize: 12,
       fontWeight: '900',
       letterSpacing: 0.5,
     },
@@ -1061,7 +1061,7 @@ const themedStyles = createThemedStyles((colors, darkMode) =>
       backgroundColor: colors.divider,
     },
     metricColumnLabel: {
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '700',
       color: colors.textTertiary,
       textTransform: 'uppercase',
@@ -1118,7 +1118,7 @@ const themedStyles = createThemedStyles((colors, darkMode) =>
       color: colors.textPrimary,
     },
     loanToggleSub: {
-      fontSize: 10.5,
+      fontSize: 12,
       color: colors.textSecondary,
       marginTop: 1,
     },
@@ -1246,7 +1246,7 @@ const themedStyles = createThemedStyles((colors, darkMode) =>
       borderRadius: 6,
     },
     paysBadgeText: {
-      fontSize: 8.5,
+      fontSize: 12,
       fontWeight: '900',
       color: colors.onErrorSurface,
       letterSpacing: 0.4,
@@ -1258,7 +1258,7 @@ const themedStyles = createThemedStyles((colors, darkMode) =>
       borderRadius: 6,
     },
     receivesBadgeText: {
-      fontSize: 8.5,
+      fontSize: 12,
       fontWeight: '900',
       color: colors.onPrimarySurface,
       letterSpacing: 0.4,

@@ -72,9 +72,11 @@ function TabNavigator() {
           backgroundColor: colors.surface,
           borderTopWidth: 1,
           borderTopColor: colors.divider,
-          height: 58 + (insets.bottom > 0 ? insets.bottom : 8),
+          minHeight: 58 + (insets.bottom > 0 ? insets.bottom : 8),
           paddingBottom: insets.bottom > 0 ? insets.bottom : 8,
           paddingTop: 8,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
         },
       })}
     >

@@ -33,6 +33,7 @@ import ChangeHistoryModal from '../../components/ChangeHistoryModal';
 import MonthPickerModal from '../../components/MonthPickerModal';
 import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from '../../components/AccessibleModal';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
+import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 import SettlementModal from '../../components/SettlementModal';
 import HeadingText from '../../components/HeadingText';
 import { settlementService } from '../../services/settlementService';
@@ -48,6 +49,7 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 
 export default function ExpensesScreen() {
   const insets = useSafeAreaInsets();
+  const { isLargeText } = useResponsiveLayout();
   const isKeyboardVisible = useKeyboardVisible();
   const modalBottomPadding = isKeyboardVisible ? 14 : Math.max(insets.bottom + 6, 18);
   const navigation = useNavigation<any>();
@@ -452,8 +454,8 @@ export default function ExpensesScreen() {
           </View>
         </View>
 
-        <View style={styles.chartContent}>
-          <View style={styles.pieContainer}>
+        <View style={[styles.chartContent, isLargeText && styles.chartContentLargeText]}>
+          <View style={[styles.pieContainer, isLargeText && styles.pieContainerLargeText]}>
             <View style={{ position: 'relative', width: 120, height: 120, alignItems: 'center', justifyContent: 'center' }}>
               <Svg height="120" width="120" viewBox="0 0 100 100">
                 <G transform="rotate(-90, 50, 50)">
@@ -488,14 +490,23 @@ export default function ExpensesScreen() {
                 </G>
               </Svg>
 
-              <View style={styles.donutCenterOverlay} pointerEvents="none">
-                <Text style={styles.donutCenterLabel}>{selectedMember ? selectedMember.name.split(' ')[0].toUpperCase() : 'TOTAL'}</Text>
-                <Text style={styles.donutCenterVal} numberOfLines={1}>{formatAmount(selectedMember ? selectedSpent : totalSpent)}</Text>
-              </View>
+              {!isLargeText && (
+                <View style={styles.donutCenterOverlay} pointerEvents="none">
+                  <Text style={styles.donutCenterLabel}>{selectedMember ? selectedMember.name.split(' ')[0].toUpperCase() : 'TOTAL'}</Text>
+                  <Text style={styles.donutCenterVal} numberOfLines={1}>{formatAmount(selectedMember ? selectedSpent : totalSpent)}</Text>
+                </View>
+              )}
             </View>
+
+            {isLargeText && (
+              <View style={styles.donutSummaryBlock}>
+                <Text style={styles.donutSummaryLabel}>{selectedMember ? selectedMember.name.toUpperCase() : 'TOTAL'}</Text>
+                <Text style={styles.donutSummaryVal}>{formatAmount(selectedMember ? selectedSpent : totalSpent)}</Text>
+              </View>
+            )}
           </View>
 
-          <View style={styles.chartLegend}>
+          <View style={[styles.chartLegend, isLargeText && styles.chartLegendLargeText]}>
             {members.map((m, idx) => {
               const pct = memberPctMap[m.id] || 0;
               const colorPalette = [colors.primary, colors.warning, colors.info, colors.error, colors.categories.dinner];
@@ -512,7 +523,7 @@ export default function ExpensesScreen() {
                   onPress={() => toggleMemberSelection(m.id)}
                 >
                   <View style={[styles.legendDot, { backgroundColor: color }]} />
-                  <Text style={[styles.legendText, isSelected && { fontWeight: 'bold', color }]} numberOfLines={1}>{m.name}</Text>
+                  <Text style={[styles.legendText, isSelected && { fontWeight: 'bold', color }]} numberOfLines={isLargeText ? undefined : 1}>{m.name}</Text>
                   <Text style={styles.legendAmt}>{pct}%</Text>
                 </TouchableOpacity>
               );
@@ -803,7 +814,7 @@ export default function ExpensesScreen() {
                         : colors.background
                     }}>
                       <Text style={{
-                        fontSize: 9.5,
+                        fontSize: 12,
                         fontWeight: '700',
                         color: m.role === 'admin' ? colors.onInfoSurface : colors.textSecondary
                       }}>
@@ -1099,7 +1110,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     flex: 1,
   },
   summaryChipLabel: {
-    fontSize: 9,
+    fontSize: 12,
     color: 'rgba(255, 255, 255, 0.9)',
     fontWeight: '600',
   },
@@ -1134,7 +1145,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     marginLeft: 10,
   },
   teamIdLabel: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     color: colors.warning,
   },
@@ -1204,8 +1215,18 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     flexDirection: 'row',
     alignItems: 'center',
   },
+  chartContentLargeText: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 12,
+  },
   pieContainer: {
     marginRight: 16,
+  },
+  pieContainerLargeText: {
+    marginRight: 0,
+    alignItems: 'center',
+    gap: 10,
   },
   donutCenterOverlay: {
     position: 'absolute',
@@ -1214,7 +1235,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     width: 60,
   },
   donutCenterLabel: {
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: 'bold',
     color: colors.textTertiary,
   },
@@ -1224,8 +1245,35 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     color: colors.textPrimary,
     marginTop: 1,
   },
+  donutSummaryBlock: {
+    width: '100%',
+    alignItems: 'center',
+    backgroundColor: colors.inputBg,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  donutSummaryLabel: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: colors.textTertiary,
+    textAlign: 'center',
+  },
+  donutSummaryVal: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: colors.textPrimary,
+    marginTop: 2,
+    textAlign: 'center',
+  },
   chartLegend: {
     flex: 1,
+  },
+  chartLegendLargeText: {
+    flex: 0,
+    width: '100%',
   },
   legendRow: {
     flexDirection: 'row',
@@ -1375,7 +1423,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     marginLeft: 6,
   },
   settlementBannerPillText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     color: colors.primary,
   },
@@ -1392,7 +1440,9 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
   exportBtn: {
     flex: 1,
     flexDirection: 'row',
-    height: 44,
+    minHeight: 44,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
     borderWidth: 1,
     borderColor: colors.primary,
     borderRadius: 12,

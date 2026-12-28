@@ -19,7 +19,7 @@ import { getCustomRangeKey, parseLocalYmd } from '../../utils/expenseRange';
 import { createThemedStyles, getThemeColors, getAccessibleCategoryColor } from '../../utils/theme';
 import { formatCurrencyAmount, shortDayFormatter, shortMonthFormatter } from '../../utils/formatters';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { G, Circle, Rect, Line, Text as SvgText, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { G, Circle, Rect, Line, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 import AppDatePickerModal from '../../components/AppDatePickerModal';
 import {
   CHART_BOTTOM,
@@ -35,6 +35,7 @@ import {
 } from './statisticsAggregation';
 import { AccessibleTabBar } from '../../components/ui';
 import HeadingText from '../../components/HeadingText';
+import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 
 const AMOUNT_FORMATTER = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
 
@@ -45,6 +46,7 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 }
 
 export default function StatisticsScreen() {
+  const { fontScale, isLargeText } = useResponsiveLayout();
   const { currentAppUser, activeTeamId, currency, liveExpenses, members, categoryColors, darkMode } = useStore(
     useShallow((s) => ({
       currentAppUser: s.currentAppUser,
@@ -209,10 +211,18 @@ export default function StatisticsScreen() {
     [categoryColors, darkMode]
   );
 
+  const clampedFontScale = Math.min(fontScale, 2);
+  const minColWidth = Math.round(
+    (daysData.length <= 7 ? 46 : daysData.length <= 15 ? 44 : 34) * clampedFontScale
+  );
+  const availableChartWidth = Math.max(chartWidth, 280);
+  const responsiveSvgWidth = Math.max(availableChartWidth, daysData.length * minColWidth);
+  const isChartScrollable = responsiveSvgWidth > availableChartWidth;
+
   // Memoized chart series coordinates (independent of selectedBarIndex)
   const { categories: chartCategories, colStep, catPointsMap } = useMemo(
-    () => computeChartSeries(daysData, accessibleCategoryColors),
-    [daysData, accessibleCategoryColors]
+    () => computeChartSeries(daysData, accessibleCategoryColors, responsiveSvgWidth),
+    [daysData, accessibleCategoryColors, responsiveSvgWidth]
   );
 
   // Guard selectedBarIndex if daysData shrinks after a filter change
@@ -311,12 +321,21 @@ export default function StatisticsScreen() {
               </G>
             </Svg>
 
-            {/* Donut Center Label */}
-            <View style={styles.donutCenterOverlay} pointerEvents="none">
-              <Text style={styles.donutCenterLabel}>{activeCatName}</Text>
-              <Text style={styles.donutCenterVal} numberOfLines={1}>{formatAmount(activeCatAmt)}</Text>
-            </View>
+            {/* Donut Center Label (inline at normal text size; moved below ring at large text) */}
+            {!isLargeText && (
+              <View style={styles.donutCenterOverlay} pointerEvents="none">
+                <Text style={styles.donutCenterLabel}>{activeCatName}</Text>
+                <Text style={styles.donutCenterVal} numberOfLines={1}>{formatAmount(activeCatAmt)}</Text>
+              </View>
+            )}
           </View>
+
+          {isLargeText && (
+            <View style={styles.donutSummaryBlock}>
+              <Text style={styles.donutSummaryLabel}>{activeCatName}</Text>
+              <Text style={styles.donutSummaryVal}>{formatAmount(activeCatAmt)}</Text>
+            </View>
+          )}
         </View>
 
         {/* Legend with Progress Bars */}
@@ -362,8 +381,8 @@ export default function StatisticsScreen() {
   // Render Modern Interactive Multi-Line Chart (Matching Reference)
   const renderLineChart = () => {
     const categories = chartCategories;
-    const svgWidth = SVG_WIDTH;
-    const svgHeight = SVG_HEIGHT;
+    const svgWidth = responsiveSvgWidth;
+    const svgHeight = 124;
     const chartBottom = CHART_BOTTOM;
 
     const chartTitleText = 'Spending by category';
@@ -371,17 +390,19 @@ export default function StatisticsScreen() {
     const activeSelectedIdx =
       selectedBarIndex !== null && selectedBarIndex < daysData.length ? selectedBarIndex : null;
 
+    const selectDayIndex = (idx: number) => {
+      if (idx >= 0 && idx < daysData.length && selectedBarIndex !== idx) {
+        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+        setSelectedBarIndex(idx);
+      }
+    };
+
     const handleChartTouch = (evt: any) => {
       const locX = evt.nativeEvent.locationX;
-      const totalW = chartWidth || 320;
+      const totalW = svgWidth || 320;
       const pct = Math.max(0, Math.min(locX / totalW, 0.999));
       const idx = Math.floor(pct * daysData.length);
-      if (idx >= 0 && idx < daysData.length) {
-        if (selectedBarIndex !== idx) {
-          LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-          setSelectedBarIndex(idx);
-        }
-      }
+      selectDayIndex(idx);
     };
 
     return (
@@ -422,116 +443,129 @@ export default function StatisticsScreen() {
           })}
         </View>
 
-        {/* 100% Visible Chart Container with Precise Box Touch Tracking */}
-        <View 
-          style={{ width: '100%', alignItems: 'center' }}
+        {/* Horizontally Scrollable Chart Container with Native Scaling X-Axis Labels */}
+        <View
+          style={{ width: '100%' }}
           onLayout={(e) => {
             const w = e.nativeEvent.layout.width;
             if (w > 0) setChartWidth(w);
           }}
-          pointerEvents="box-only"
-          onStartShouldSetResponder={() => true}
-          onMoveShouldSetResponder={() => true}
-          onResponderGrant={handleChartTouch}
-          onResponderMove={handleChartTouch}
         >
-          <Svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} width="100%" height={svgHeight}>
-            {/* Grid Lines */}
-            <Line x1="0" y1="25" x2={svgWidth.toString()} y2="25" stroke={colors.divider} strokeWidth="1" strokeDasharray="4 4" />
-            <Line x1="0" y1="65" x2={svgWidth.toString()} y2="65" stroke={colors.divider} strokeWidth="1" strokeDasharray="4 4" />
-            <Line x1="0" y1={chartBottom.toString()} x2={svgWidth.toString()} y2={chartBottom.toString()} stroke={colors.divider} strokeWidth="1" />
+          <ScrollView
+            ref={chartScrollRef}
+            horizontal
+            showsHorizontalScrollIndicator={isChartScrollable}
+            contentContainerStyle={{ width: svgWidth }}
+          >
+            <View style={{ width: svgWidth }}>
+              <View
+                style={{ width: svgWidth }}
+                pointerEvents="box-only"
+                onStartShouldSetResponder={() => true}
+                onMoveShouldSetResponder={() => !isChartScrollable}
+                onResponderGrant={handleChartTouch}
+                onResponderMove={handleChartTouch}
+              >
+                <Svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} width={svgWidth} height={svgHeight}>
+                  {/* Grid Lines */}
+                  <Line x1="0" y1="25" x2={svgWidth.toString()} y2="25" stroke={colors.divider} strokeWidth="1" strokeDasharray="4 4" />
+                  <Line x1="0" y1="65" x2={svgWidth.toString()} y2="65" stroke={colors.divider} strokeWidth="1" strokeDasharray="4 4" />
+                  <Line x1="0" y1={chartBottom.toString()} x2={svgWidth.toString()} y2={chartBottom.toString()} stroke={colors.divider} strokeWidth="1" />
 
-            {/* Vertical Selection Guide Line - Only Shown when Touched */}
-            {activeSelectedIdx !== null && daysData[activeSelectedIdx] && (
-              <Line
-                x1={(activeSelectedIdx * colStep + colStep / 2).toString()}
-                y1="15"
-                x2={(activeSelectedIdx * colStep + colStep / 2).toString()}
-                y2={chartBottom.toString()}
-                stroke={colors.primary}
-                strokeWidth="1.5"
-                strokeDasharray="3 3"
-              />
-            )}
+                  {/* Vertical Selection Guide Line - Only Shown when Touched */}
+                  {activeSelectedIdx !== null && daysData[activeSelectedIdx] && (
+                    <Line
+                      x1={(activeSelectedIdx * colStep + colStep / 2).toString()}
+                      y1="15"
+                      x2={(activeSelectedIdx * colStep + colStep / 2).toString()}
+                      y2={chartBottom.toString()}
+                      stroke={colors.primary}
+                      strokeWidth="1.5"
+                      strokeDasharray="3 3"
+                    />
+                  )}
 
-            {/* Category Lines */}
-            {categories.map((c) => {
-              const pts = catPointsMap[c.key] || [];
-              const pathD = createPolylinePath(pts);
-              const isSelected = selectedPieCat === c.key;
-              const opacity = selectedPieCat === null ? 1 : (isSelected ? 1 : 0.2);
-              const strokeW = isSelected ? 3.5 : 2;
-
-              return (
-                <G key={c.key} opacity={opacity}>
-                  <Path
-                    d={pathD}
-                    fill="none"
-                    stroke={c.color}
-                    strokeWidth={strokeW.toString()}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-
-                  {/* Data Node Dots */}
-                  {pts.map((pt) => {
-                    const isPointSelected = activeSelectedIdx === pt.idx;
+                  {/* Category Lines */}
+                  {categories.map((c) => {
+                    const pts = catPointsMap[c.key] || [];
+                    const pathD = createPolylinePath(pts);
+                    const isSelected = selectedPieCat === c.key;
+                    const opacity = selectedPieCat === null ? 1 : (isSelected ? 1 : 0.2);
+                    const strokeW = isSelected ? 3.5 : 2;
 
                     return (
-                      <G key={pt.idx}>
-                        {/* Vertex Circle */}
-                        <Circle
-                          cx={pt.x.toString()}
-                          cy={pt.y.toString()}
-                          r={isPointSelected ? "4.5" : "3"}
-                          fill={c.color}
-                          stroke="#FFFFFF"
-                          strokeWidth="1.5"
+                      <G key={c.key} opacity={opacity}>
+                        <Path
+                          d={pathD}
+                          fill="none"
+                          stroke={c.color}
+                          strokeWidth={strokeW.toString()}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
                         />
+
+                        {/* Data Node Dots */}
+                        {pts.map((pt) => {
+                          const isPointSelected = activeSelectedIdx === pt.idx;
+
+                          return (
+                            <G key={pt.idx}>
+                              {/* Vertex Circle */}
+                              <Circle
+                                cx={pt.x.toString()}
+                                cy={pt.y.toString()}
+                                r={isPointSelected ? "4.5" : "3"}
+                                fill={c.color}
+                                stroke="#FFFFFF"
+                                strokeWidth="1.5"
+                              />
+                            </G>
+                          );
+                        })}
                       </G>
                     );
                   })}
-                </G>
-              );
-            })}
+                </Svg>
+              </View>
 
-            {/* X-Axis Date Labels Centered Directly Below Each Graph Data Node */}
-            {daysData.map((day, idx) => {
-              const x = idx * colStep + colStep / 2;
-              const isSelected = activeSelectedIdx === idx;
-              const dateLabelStr = daysData.length <= 7 ? day.dayName 
-                : daysData.length <= 15 ? day.label 
-                : `${day.dayNum}`;
+              {/* Native X-Axis Date Labels Centered Directly Below Each Graph Data Node */}
+              <View style={styles.chartAxisRow}>
+                {daysData.map((day, idx) => {
+                  const isSelected = activeSelectedIdx === idx;
+                  const dateLabelStr = daysData.length <= 7 ? day.dayName
+                    : daysData.length <= 15 ? day.label
+                    : `${day.dayNum}`;
 
-              const fontSize = daysData.length > 20 ? "7" : daysData.length > 10 ? "8.5" : "9.5";
+                  return (
+                    <TouchableOpacity
+                      key={idx}
+                      style={[styles.chartAxisCol, { width: colStep }]}
+                      onPress={() => selectDayIndex(idx)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${day.dayName}, ${day.dateStr}, total ${formatAmount(day.dayTotal)}`}
+                    >
+                      <Text
+                        style={[
+                          styles.chartAxisLabel,
+                          {
+                            color: isSelected ? colors.primary : (day.dayTotal > 0 ? colors.textPrimary : colors.textTertiary),
+                            fontWeight: isSelected || day.dayTotal > 0 ? 'bold' : '600',
+                          },
+                        ]}
+                      >
+                        {dateLabelStr}
+                      </Text>
 
-              return (
-                <G key={idx}>
-                  <SvgText
-                    x={x.toString()}
-                    y="136"
-                    fill={isSelected ? colors.primary : (day.dayTotal > 0 ? colors.textPrimary : colors.textTertiary)}
-                    fontSize={fontSize}
-                    fontWeight={isSelected ? "bold" : (day.dayTotal > 0 ? "bold" : "600")}
-                    textAnchor="middle"
-                    alignmentBaseline="middle"
-                  >
-                    {dateLabelStr}
-                  </SvgText>
-
-                  {/* Active Spending Day Indicator Dot */}
-                  {day.dayTotal > 0 && !isSelected && (
-                    <Circle
-                      cx={x.toString()}
-                      cy="143"
-                      r="1.5"
-                      fill={colors.primary}
-                    />
-                  )}
-                </G>
-              );
-            })}
-          </Svg>
+                      {/* Active Spending Day Indicator Dot */}
+                      {day.dayTotal > 0 && !isSelected && (
+                        <View style={[styles.chartAxisDot, { backgroundColor: colors.primary }]} />
+                      )}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          </ScrollView>
         </View>
 
         {/* Interactive Detail Callout Card - Only Shown when Touched */}
@@ -870,7 +904,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     paddingVertical: 10,
   },
   dateLabelSmall: {
-    fontSize: 9,
+    fontSize: 12,
     color: colors.textTertiary,
     fontWeight: '700',
   },
@@ -909,7 +943,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     borderRadius: 10,
   },
   heroBadgeText: {
-    fontSize: 10,
+    fontSize: 12,
     color: '#FFFFFF',
     fontWeight: 'bold',
   },
@@ -958,7 +992,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     borderRadius: 6,
   },
   pctBadgeText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: 'bold',
   },
   catCardTitle: {
@@ -1020,7 +1054,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     width: 70,
   },
   donutCenterLabel: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: 'bold',
     color: colors.textTertiary,
   },
@@ -1029,6 +1063,51 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     fontWeight: 'bold',
     color: colors.textPrimary,
     marginTop: 2,
+  },
+  donutSummaryBlock: {
+    width: '100%',
+    alignItems: 'center',
+    backgroundColor: colors.inputBg,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  donutSummaryLabel: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: colors.textTertiary,
+    textAlign: 'center',
+  },
+  donutSummaryVal: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: colors.textPrimary,
+    marginTop: 2,
+    textAlign: 'center',
+  },
+  chartAxisRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingTop: 6,
+    paddingBottom: 4,
+  },
+  chartAxisCol: {
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    paddingHorizontal: 2,
+  },
+  chartAxisLabel: {
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  chartAxisDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    marginTop: 3,
   },
   legendContainer: {
     marginTop: 10,
@@ -1121,7 +1200,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     borderColor: colors.border,
   },
   calloutChipText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
     color: colors.textPrimary,
     marginLeft: 4,
@@ -1135,7 +1214,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     marginBottom: 6,
   },
   calloutItemsHeader: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     color: colors.textSecondary,
     marginBottom: 4,
@@ -1158,7 +1237,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     color: colors.textPrimary,
   },
   calloutItemBuyer: {
-    fontSize: 10,
+    fontSize: 12,
     color: colors.textSecondary,
     marginTop: 1,
   },

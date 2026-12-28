@@ -3,7 +3,7 @@
     "name": "Share Expense",
     "slug": "expense_tracker_rn",
     "version": "1.9.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "splash": {

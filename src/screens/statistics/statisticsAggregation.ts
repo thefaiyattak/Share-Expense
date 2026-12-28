@@ -273,7 +273,8 @@ export function buildDailyChartBuckets(
 
 export function computeChartSeries(
   daysData: DayChartEntry[],
-  categoryColors: Record<string, string>
+  categoryColors: Record<string, string>,
+  svgWidth: number = SVG_WIDTH
 ): {
   categories: ChartCategory[];
   maxVal: number;
@@ -296,7 +297,7 @@ export function computeChartSeries(
     }
   }
 
-  const colStep = SVG_WIDTH / Math.max(daysData.length, 1);
+  const colStep = svgWidth / Math.max(daysData.length, 1);
   const catPointsMap: Record<string, ChartPoint[]> = {};
 
   for (let j = 0; j < categories.length; j++) {

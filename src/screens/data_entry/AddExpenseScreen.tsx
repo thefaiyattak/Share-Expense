@@ -469,7 +469,7 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
     backgroundColor: colors.primary,
   },
   catText: {
-    fontSize: 10,
+    fontSize: 12,
     color: colors.textSecondary,
   },
   catTextSelected: {

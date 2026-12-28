@@ -5,6 +5,7 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
+  ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getThemeColors, AppColors, MIN_TOUCH_TARGET } from '../utils/theme';
@@ -114,117 +115,118 @@ export default function AppDatePickerModal({
           importantForAccessibility="no"
         />
         <View style={[styles.dialogCard, { backgroundColor: colors.cardBg }]}>
-          {/* Green Header */}
-          <View style={[styles.header, { backgroundColor: AppColors.primaryDark }]}>
-            <Text style={styles.headerYear}>{selectedDate.getFullYear()}</Text>
-            <AccessibleModalHeading style={styles.headerDateText}>
-              {dayFormatter.format(selectedDate)}
-            </AccessibleModalHeading>
-          </View>
+          <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
+            {/* Green Header */}
+            <View style={[styles.header, { backgroundColor: AppColors.primaryDark }]}>
+              <Text style={styles.headerYear}>{selectedDate.getFullYear()}</Text>
+              <AccessibleModalHeading style={styles.headerDateText}>
+                {dayFormatter.format(selectedDate)}
+              </AccessibleModalHeading>
+            </View>
 
-          {/* Month Selector Row */}
-          <View style={styles.monthRow}>
-            <IconButton
-              accessibilityLabel="Previous month"
-              iconName="chevron-back"
-              iconSize={20}
-              iconColor={colors.textPrimary}
-              onPress={handlePrevMonth}
-              style={styles.navBtn}
-            />
-            <Text style={[styles.monthTitle, { color: colors.textPrimary }]}>
-              {monthNameFormatter.format(viewDate)}
-            </Text>
-            <IconButton
-              accessibilityLabel="Next month"
-              iconName="chevron-forward"
-              iconSize={20}
-              iconColor={colors.textPrimary}
-              onPress={handleNextMonth}
-              style={styles.navBtn}
-            />
-          </View>
+            {/* Month Selector Row */}
+            <View style={styles.monthRow}>
+              <IconButton
+                accessibilityLabel="Previous month"
+                iconName="chevron-back"
+                iconSize={20}
+                iconColor={colors.textPrimary}
+                onPress={handlePrevMonth}
+                style={styles.navBtn}
+              />
+              <Text style={[styles.monthTitle, { color: colors.textPrimary }]}>
+                {monthNameFormatter.format(viewDate)}
+              </Text>
+              <IconButton
+                accessibilityLabel="Next month"
+                iconName="chevron-forward"
+                iconSize={20}
+                iconColor={colors.textPrimary}
+                onPress={handleNextMonth}
+                style={styles.navBtn}
+              />
+            </View>
 
-              {/* Weekday Labels */}
-              <View style={styles.weekRow}>
-                {weekDays.map((wd, i) => (
-                  <Text key={i} style={[styles.weekDayText, { color: colors.textTertiary }]}>
-                    {wd}
-                  </Text>
-                ))}
-              </View>
+            {/* Weekday Labels */}
+            <View style={styles.weekRow}>
+              {weekDays.map((wd, i) => (
+                <Text key={i} style={[styles.weekDayText, { color: colors.textTertiary }]}>
+                  {wd}
+                </Text>
+              ))}
+            </View>
 
-              {/* Days Grid */}
-              <View style={styles.daysGrid}>
-                {gridSlots.map((dayNum, idx) => {
-                  if (dayNum === null) {
-                    return <View key={idx} style={styles.daySlot} />;
-                  }
+            {/* Days Grid */}
+            <View style={styles.daysGrid}>
+              {gridSlots.map((dayNum, idx) => {
+                if (dayNum === null) {
+                  return <View key={idx} style={styles.daySlot} />;
+                }
 
-                  const slotDate = new Date(year, month, dayNum);
-                  const selected = isSameDay(slotDate, selectedDate);
-                  const disabled = isDateDisabled(slotDate);
-                  const isToday = isSameDay(slotDate, new Date());
+                const slotDate = new Date(year, month, dayNum);
+                const selected = isSameDay(slotDate, selectedDate);
+                const disabled = isDateDisabled(slotDate);
+                const isToday = isSameDay(slotDate, new Date());
 
-                  return (
-                    <TouchableOpacity
-                      key={idx}
-                      accessible={true}
-                      accessibilityRole="button"
-                      accessibilityLabel={slotDate.toLocaleDateString('en-US', {
-                        weekday: 'long',
-                        month: 'long',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
-                      accessibilityState={{ selected, disabled }}
-                      disabled={disabled}
-                      style={styles.daySlot}
-                      onPress={() => setSelectedDate(slotDate)}
+                return (
+                  <TouchableOpacity
+                    key={idx}
+                    accessible={true}
+                    accessibilityRole="button"
+                    accessibilityLabel={slotDate.toLocaleDateString('en-US', {
+                      weekday: 'long',
+                      month: 'long',
+                      day: 'numeric',
+                      year: 'numeric',
+                    })}
+                    accessibilityState={{ selected, disabled }}
+                    disabled={disabled}
+                    style={styles.daySlot}
+                    onPress={() => setSelectedDate(slotDate)}
+                  >
+                    <View
+                      style={[
+                        styles.dayCircle,
+                        selected && { backgroundColor: AppColors.primaryDark },
+                      ]}
                     >
-                      <View
+                      <Text
                         style={[
-                          styles.dayCircle,
-                          selected && { backgroundColor: AppColors.primaryDark },
+                          styles.dayText,
+                          { color: colors.textPrimary },
+                          selected && { color: '#FFFFFF', fontWeight: 'bold' },
+                          isToday && !selected && { color: AppColors.primaryDark, fontWeight: 'bold' },
+                          disabled && { color: colors.textTertiary, opacity: 0.35 },
                         ]}
                       >
-                        <Text
-                          style={[
-                            styles.dayText,
-                            { color: colors.textPrimary },
-                            selected && { color: '#FFFFFF', fontWeight: 'bold' },
-                            isToday && !selected && { color: AppColors.primaryDark, fontWeight: 'bold' },
-                            disabled && { color: colors.textTertiary, opacity: 0.35 },
-                          ]}
-                        >
-                          {dayNum}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+                        {dayNum}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
 
-              {/* Footer Actions */}
-              <View style={styles.footerRow}>
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel="Cancel date selection"
-                  onPress={onCancel}
-                  style={styles.actionBtn}
-                >
-                  <Text style={[styles.actionBtnText, { color: AppColors.primaryDark }]}>CANCEL</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel="Confirm selected date"
-                  onPress={() => onConfirm(selectedDate)}
-                  style={styles.actionBtn}
-                  accessibilityRole="button"
-                >
-                  <Text style={[styles.actionBtnText, { color: AppColors.primaryDark, fontWeight: 'bold' }]}>OK</Text>
-                </TouchableOpacity>
-              </View>
+            {/* Footer Actions */}
+            <View style={styles.footerRow}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Cancel date selection"
+                onPress={onCancel}
+                style={styles.actionBtn}
+              >
+                <Text style={[styles.actionBtnText, { color: AppColors.primaryDark }]}>CANCEL</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Confirm selected date"
+                onPress={() => onConfirm(selectedDate)}
+                style={styles.actionBtn}
+              >
+                <Text style={[styles.actionBtnText, { color: AppColors.primaryDark, fontWeight: 'bold' }]}>OK</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
         </View>
       </View>
     </AccessibleModal>
@@ -242,6 +244,7 @@ const styles = StyleSheet.create({
   dialogCard: {
     width: '90%',
     maxWidth: 340,
+    maxHeight: '90%',
     borderRadius: 16,
     overflow: 'hidden',
     elevation: 8,
@@ -299,14 +302,17 @@ const styles = StyleSheet.create({
   },
   daySlot: {
     width: '14.2%',
-    height: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+    paddingVertical: 4,
     justifyContent: 'center',
     alignItems: 'center',
   },
   dayCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    minWidth: 32,
+    minHeight: 32,
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+    borderRadius: 999,
     justifyContent: 'center',
     alignItems: 'center',
   },
