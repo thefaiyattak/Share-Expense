@@ -421,7 +421,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       justifyContent: 'center',
     },
     fieldLabel: {
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '800',
       color: colors.textTertiary,
       letterSpacing: 0.6,
@@ -490,7 +490,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       elevation: 1,
     },
     amountHeroLabel: {
-      fontSize: 10.5,
+      fontSize: 12,
       fontWeight: '800',
       color: colors.textTertiary,
       letterSpacing: 0.8,
@@ -538,7 +538,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       justifyContent: 'center',
     },
     detailMiniLabel: {
-      fontSize: 9.5,
+      fontSize: 12,
       fontWeight: '800',
       color: colors.textTertiary,
       letterSpacing: 0.5,

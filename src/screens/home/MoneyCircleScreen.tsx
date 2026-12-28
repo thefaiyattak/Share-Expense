@@ -475,7 +475,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       marginTop: 2,
     },
     privateTagText: {
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '700',
       color: colors.textSecondary,
     },
@@ -508,7 +508,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       marginBottom: 10,
     },
     heroSub: {
-      fontSize: 10.5,
+      fontSize: 12,
       fontWeight: '800',
       color: colors.primary,
       letterSpacing: 0.6,
@@ -547,7 +547,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       justifyContent: 'center',
     },
     heroStatBoxLabel: {
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '900',
       letterSpacing: 0.5,
     },
@@ -619,7 +619,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       color: colors.error,
     },
     actionBtnSub: {
-      fontSize: 10,
+      fontSize: 12,
       color: colors.textSecondary,
       marginTop: 1,
     },
@@ -677,7 +677,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       alignItems: 'flex-end',
     },
     memberStatusBadgeAction: {
-      fontSize: 9,
+      fontSize: 12,
       fontWeight: '900',
       letterSpacing: 0.5,
     },
@@ -781,7 +781,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       borderRadius: 4,
     },
     settledTagText: {
-      fontSize: 8.5,
+      fontSize: 12,
       fontWeight: '800',
       color: colors.textSecondary,
     },

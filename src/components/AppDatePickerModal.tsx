@@ -5,7 +5,8 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  TouchableWithoutFeedback
+  TouchableWithoutFeedback,
+  ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getThemeColors, AppColors } from '../utils/theme';
@@ -104,90 +105,92 @@ export default function AppDatePickerModal({
         <View style={styles.overlay}>
           <TouchableWithoutFeedback>
             <View style={[styles.dialogCard, { backgroundColor: colors.cardBg }]}>
-              {/* Green Header */}
-              <View style={[styles.header, { backgroundColor: AppColors.primaryDark }]}>
-                <Text style={styles.headerYear}>{selectedDate.getFullYear()}</Text>
-                <Text style={styles.headerDateText}>
-                  {dayFormatter.format(selectedDate)}
-                </Text>
-              </View>
-
-              {/* Month Selector Row */}
-              <View style={styles.monthRow}>
-                <TouchableOpacity onPress={handlePrevMonth} style={styles.navBtn}>
-                  <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
-                </TouchableOpacity>
-                <Text style={[styles.monthTitle, { color: colors.textPrimary }]}>
-                  {monthNameFormatter.format(viewDate)}
-                </Text>
-                <TouchableOpacity onPress={handleNextMonth} style={styles.navBtn}>
-                  <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
-                </TouchableOpacity>
-              </View>
-
-              {/* Weekday Labels */}
-              <View style={styles.weekRow}>
-                {weekDays.map((wd, i) => (
-                  <Text key={i} style={[styles.weekDayText, { color: colors.textTertiary }]}>
-                    {wd}
+              <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
+                {/* Green Header */}
+                <View style={[styles.header, { backgroundColor: AppColors.primaryDark }]}>
+                  <Text style={styles.headerYear}>{selectedDate.getFullYear()}</Text>
+                  <Text style={styles.headerDateText}>
+                    {dayFormatter.format(selectedDate)}
                   </Text>
-                ))}
-              </View>
+                </View>
 
-              {/* Days Grid */}
-              <View style={styles.daysGrid}>
-                {gridSlots.map((dayNum, idx) => {
-                  if (dayNum === null) {
-                    return <View key={idx} style={styles.daySlot} />;
-                  }
+                {/* Month Selector Row */}
+                <View style={styles.monthRow}>
+                  <TouchableOpacity onPress={handlePrevMonth} style={styles.navBtn}>
+                    <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
+                  </TouchableOpacity>
+                  <Text style={[styles.monthTitle, { color: colors.textPrimary }]}>
+                    {monthNameFormatter.format(viewDate)}
+                  </Text>
+                  <TouchableOpacity onPress={handleNextMonth} style={styles.navBtn}>
+                    <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
+                  </TouchableOpacity>
+                </View>
 
-                  const slotDate = new Date(year, month, dayNum);
-                  const selected = isSameDay(slotDate, selectedDate);
-                  const disabled = isDateDisabled(slotDate);
-                  const isToday = isSameDay(slotDate, new Date());
+                {/* Weekday Labels */}
+                <View style={styles.weekRow}>
+                  {weekDays.map((wd, i) => (
+                    <Text key={i} style={[styles.weekDayText, { color: colors.textTertiary }]}>
+                      {wd}
+                    </Text>
+                  ))}
+                </View>
 
-                  return (
-                    <TouchableOpacity
-                      key={idx}
-                      disabled={disabled}
-                      style={styles.daySlot}
-                      onPress={() => setSelectedDate(slotDate)}
-                    >
-                      <View
-                        style={[
-                          styles.dayCircle,
-                          selected && { backgroundColor: AppColors.primaryDark },
-                        ]}
+                {/* Days Grid */}
+                <View style={styles.daysGrid}>
+                  {gridSlots.map((dayNum, idx) => {
+                    if (dayNum === null) {
+                      return <View key={idx} style={styles.daySlot} />;
+                    }
+
+                    const slotDate = new Date(year, month, dayNum);
+                    const selected = isSameDay(slotDate, selectedDate);
+                    const disabled = isDateDisabled(slotDate);
+                    const isToday = isSameDay(slotDate, new Date());
+
+                    return (
+                      <TouchableOpacity
+                        key={idx}
+                        disabled={disabled}
+                        style={styles.daySlot}
+                        onPress={() => setSelectedDate(slotDate)}
                       >
-                        <Text
+                        <View
                           style={[
-                            styles.dayText,
-                            { color: colors.textPrimary },
-                            selected && { color: '#FFFFFF', fontWeight: 'bold' },
-                            isToday && !selected && { color: AppColors.primaryDark, fontWeight: 'bold' },
-                            disabled && { color: colors.textTertiary, opacity: 0.35 },
+                            styles.dayCircle,
+                            selected && { backgroundColor: AppColors.primaryDark },
                           ]}
                         >
-                          {dayNum}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+                          <Text
+                            style={[
+                              styles.dayText,
+                              { color: colors.textPrimary },
+                              selected && { color: '#FFFFFF', fontWeight: 'bold' },
+                              isToday && !selected && { color: AppColors.primaryDark, fontWeight: 'bold' },
+                              disabled && { color: colors.textTertiary, opacity: 0.35 },
+                            ]}
+                          >
+                            {dayNum}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
 
-              {/* Footer Actions */}
-              <View style={styles.footerRow}>
-                <TouchableOpacity onPress={onCancel} style={styles.actionBtn}>
-                  <Text style={[styles.actionBtnText, { color: AppColors.primaryDark }]}>CANCEL</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => onConfirm(selectedDate)}
-                  style={styles.actionBtn}
-                >
-                  <Text style={[styles.actionBtnText, { color: AppColors.primaryDark, fontWeight: 'bold' }]}>OK</Text>
-                </TouchableOpacity>
-              </View>
+                {/* Footer Actions */}
+                <View style={styles.footerRow}>
+                  <TouchableOpacity onPress={onCancel} style={styles.actionBtn}>
+                    <Text style={[styles.actionBtnText, { color: AppColors.primaryDark }]}>CANCEL</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => onConfirm(selectedDate)}
+                    style={styles.actionBtn}
+                  >
+                    <Text style={[styles.actionBtnText, { color: AppColors.primaryDark, fontWeight: 'bold' }]}>OK</Text>
+                  </TouchableOpacity>
+                </View>
+              </ScrollView>
             </View>
           </TouchableWithoutFeedback>
         </View>
@@ -207,6 +210,7 @@ const styles = StyleSheet.create({
   dialogCard: {
     width: '90%',
     maxWidth: 340,
+    maxHeight: '90%',
     borderRadius: 16,
     overflow: 'hidden',
     elevation: 8,
@@ -264,14 +268,17 @@ const styles = StyleSheet.create({
   },
   daySlot: {
     width: '14.2%',
-    height: 40,
+    minHeight: 40,
+    paddingVertical: 4,
     justifyContent: 'center',
     alignItems: 'center',
   },
   dayCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    minWidth: 32,
+    minHeight: 32,
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+    borderRadius: 999,
     justifyContent: 'center',
     alignItems: 'center',
   },

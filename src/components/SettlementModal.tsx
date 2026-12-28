@@ -710,7 +710,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       gap: 3,
     },
     verifiedTagText: {
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '700',
       color: '#2E7D32',
     },
@@ -850,7 +850,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       gap: 3,
     },
     statLabelBadgeText: {
-      fontSize: 10.5,
+      fontSize: 12,
       fontWeight: '800',
       color: colors.financial.walletDeposit,
     },
@@ -866,7 +866,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       gap: 3,
     },
     statLabelBadgeTextRight: {
-      fontSize: 10.5,
+      fontSize: 12,
       fontWeight: '800',
       color: colors.financial.spent,
     },
@@ -976,7 +976,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       alignItems: 'flex-end',
     },
     spaciousStatusAction: {
-      fontSize: 9.5,
+      fontSize: 12,
       fontWeight: '900',
       letterSpacing: 0.5,
     },
@@ -1005,7 +1005,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       backgroundColor: colors.divider,
     },
     metricColumnLabel: {
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '700',
       color: colors.textTertiary,
       textTransform: 'uppercase',
@@ -1062,7 +1062,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       color: colors.textPrimary,
     },
     loanToggleSub: {
-      fontSize: 10.5,
+      fontSize: 12,
       color: colors.textSecondary,
       marginTop: 1,
     },
@@ -1190,7 +1190,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       borderRadius: 6,
     },
     paysBadgeText: {
-      fontSize: 8.5,
+      fontSize: 12,
       fontWeight: '900',
       color: '#D32F2F',
       letterSpacing: 0.4,
@@ -1202,7 +1202,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       borderRadius: 6,
     },
     receivesBadgeText: {
-      fontSize: 8.5,
+      fontSize: 12,
       fontWeight: '900',
       color: '#2E7D32',
       letterSpacing: 0.4,
