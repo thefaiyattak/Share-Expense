@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   StyleSheet, 
   View, 
@@ -17,6 +17,20 @@ import { getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { G, Circle, Rect, Line, Text as SvgText, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 import AppDatePickerModal from '../../components/AppDatePickerModal';
+import {
+  CHART_BOTTOM,
+  SVG_HEIGHT,
+  SVG_WIDTH,
+  buildDailyChartBuckets,
+  computeCategoryTotals,
+  computeChartSeries,
+  createPolylinePath,
+  filterExpenses,
+  getExpenseTotal,
+  parseDate,
+} from './statisticsAggregation';
+
+const AMOUNT_FORMATTER = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental && !(globalThis as any).nativeFabricUIManager && !(globalThis as any).__turboModuleProxy) {
   try {
@@ -102,79 +116,50 @@ export default function StatisticsScreen() {
   const styles = getStyles(colors, darkMode);
 
   const formatAmount = (val: number) => {
-    return `${currency} ${new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 }).format(val)}`;
-  };
-
-  const parseDate = (val: any): Date => {
-    if (!val) return new Date(0);
-    if (val instanceof Date) return val;
-    if (typeof val.toDate === 'function') return val.toDate();
-    if (typeof val.seconds === 'number') return new Date(val.seconds * 1000);
-    const d = new Date(val);
-    return isNaN(d.getTime()) ? new Date(0) : d;
+    return `${currency} ${AMOUNT_FORMATTER.format(val)}`;
   };
 
   // User join date restriction logic
-  const userJoinDate = React.useMemo(() => {
+  const userJoinDate = useMemo(() => {
     if (!currentAppUser?.createdAt) return new Date(0);
     const d = parseDate(currentAppUser.createdAt);
     return isNaN(d.getTime()) ? new Date(0) : d;
   }, [currentAppUser?.createdAt]);
 
-  const userJoinMonthStart = React.useMemo(() => {
+  const userJoinMonthStart = useMemo(() => {
     return new Date(userJoinDate.getFullYear(), userJoinDate.getMonth(), 1, 0, 0, 0);
   }, [userJoinDate]);
 
-  // Dynamic filtering logic
-  const filteredExpenses = expenses.filter((e) => {
-    const expDate = parseDate(e.date);
-    const todayEnd = new Date();
-    todayEnd.setHours(23, 59, 59, 999);
-    
-    if (expDate < userJoinMonthStart) return false;
-    if (expDate > todayEnd) return false;
-    
-    if (filter === 'Daily') {
-      return expDate.toDateString() === new Date().toDateString();
-    } else if (filter === 'Weekly') {
-      const oneWeekAgo = new Date();
-      oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-      oneWeekAgo.setHours(0, 0, 0, 0);
-      return expDate >= oneWeekAgo;
-    } else if (filter === 'Monthly') {
-      const now = new Date();
-      return expDate.getMonth() === now.getMonth() && expDate.getFullYear() === now.getFullYear();
-    } else if (filter === 'Custom') {
-      if (!customStart || !customEnd) return true;
-      try {
-        const start = parseDate(customStart);
-        start.setHours(0, 0, 0, 0);
-        const end = parseDate(customEnd);
-        end.setHours(23, 59, 59, 999);
-        return expDate >= start && expDate <= end;
-      } catch (err) {
-        return true;
-      }
+  // Dynamic filtering logic (memoized with pre-computed range boundaries)
+  const filteredExpenses = useMemo(
+    () => filterExpenses(expenses, filter, customStart, customEnd, userJoinMonthStart),
+    [expenses, filter, customStart, customEnd, userJoinMonthStart]
+  );
+
+  // Math for category breakdown (memoized)
+  const { categoryTotals, totalSpent } = useMemo(
+    () => computeCategoryTotals(filteredExpenses),
+    [filteredExpenses]
+  );
+
+  // Single-pass daily chart buckets (memoized)
+  const daysData = useMemo(
+    () => buildDailyChartBuckets(filteredExpenses, filter, customStart, customEnd),
+    [filteredExpenses, filter, customStart, customEnd]
+  );
+
+  // Memoized chart series coordinates (independent of selectedBarIndex)
+  const { categories: chartCategories, colStep, catPointsMap } = useMemo(
+    () => computeChartSeries(daysData, categoryColors),
+    [daysData, categoryColors]
+  );
+
+  // Guard selectedBarIndex if daysData shrinks after a filter change
+  React.useEffect(() => {
+    if (selectedBarIndex !== null && selectedBarIndex >= daysData.length) {
+      setSelectedBarIndex(null);
     }
-    return true;
-  });
-
-  // Math for category breakdown
-  const categoryTotals: Record<string, number> = {
-    breakfast: 0,
-    lunch: 0,
-    dinner: 0,
-    utility: 0,
-  };
-
-  filteredExpenses.forEach((e) => {
-    const cat = (e.category || '').toLowerCase();
-    if (categoryTotals[cat] !== undefined) {
-      categoryTotals[cat] += (Number(e.price) || 0) * (parseFloat(e.quantity) || 1);
-    }
-  });
-
-  const totalSpent = Object.values(categoryTotals).reduce((a, b) => a + b, 0);
+  }, [selectedBarIndex, daysData.length]);
 
   // Render Modern Category Card
   const renderCatCard = (title: string, catKey: string, icon: string, color: string) => {
@@ -305,153 +290,17 @@ export default function StatisticsScreen() {
     );
   };
 
-  // Helper function for crisp multi-line chart paths
-  const createPolylinePath = (pts: { x: number; y: number }[]): string => {
-    if (pts.length === 0) return '';
-    return pts.reduce((acc, pt, i) => `${acc} ${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`, '');
-  };
-
   // Render Modern Interactive Multi-Line Chart (Matching Reference)
   const renderLineChart = () => {
-    const shortDayFormatter = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
-    const shortMonthFormatter = new Intl.DateTimeFormat('en-US', { month: 'short' });
-
-    let daysData: { dayName: string; label: string; dateStr: string; totals: Record<string, number>; dayTotal: number }[] = [];
-
-    const getExpenseTotal = (e: any) => {
-      const price = Number(e.price) || 0;
-      const qty = parseFloat(e.quantity) || 1;
-      return price * qty;
-    };
-
-    if (filter === 'Monthly') {
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = now.getMonth();
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-      const maxDay = (now.getFullYear() === year && now.getMonth() === month) ? now.getDate() : daysInMonth;
-
-      for (let dayNum = 1; dayNum <= maxDay; dayNum++) {
-        const d = new Date(year, month, dayNum);
-        const dayName = shortDayFormatter.format(d);
-        const label = `${dayNum} ${shortMonthFormatter.format(d)}`;
-        const dateStr = d.toDateString();
-        const catDayTotals: Record<string, number> = { breakfast: 0, lunch: 0, dinner: 0, utility: 0 };
-
-        filteredExpenses.forEach((e) => {
-          const expDate = parseDate(e.date);
-          if (expDate.getFullYear() === d.getFullYear() &&
-              expDate.getMonth() === d.getMonth() &&
-              expDate.getDate() === d.getDate()) {
-            const cat = (e.category || '').toLowerCase();
-            if (catDayTotals[cat] !== undefined) {
-              catDayTotals[cat] += getExpenseTotal(e);
-            }
-          }
-        });
-        const dayTotal = Object.values(catDayTotals).reduce((sum, val) => sum + val, 0);
-        daysData.push({ dayName, label, dateStr, totals: catDayTotals, dayTotal });
-      }
-    } else if (filter === 'Custom' && customStart && customEnd) {
-      try {
-        const start = parseDate(customStart);
-        start.setHours(0, 0, 0, 0);
-        const end = parseDate(customEnd);
-        end.setHours(23, 59, 59, 999);
-
-        const current = new Date(start);
-        while (current <= end) {
-          const d = new Date(current);
-          const dayName = shortDayFormatter.format(d);
-          const label = `${d.getDate()} ${shortMonthFormatter.format(d)}`;
-          const dateStr = d.toDateString();
-          const catDayTotals: Record<string, number> = { breakfast: 0, lunch: 0, dinner: 0, utility: 0 };
-
-          filteredExpenses.forEach((e) => {
-            const expDate = parseDate(e.date);
-            if (expDate.getFullYear() === d.getFullYear() &&
-                expDate.getMonth() === d.getMonth() &&
-                expDate.getDate() === d.getDate()) {
-              const cat = (e.category || '').toLowerCase();
-              if (catDayTotals[cat] !== undefined) {
-                catDayTotals[cat] += getExpenseTotal(e);
-              }
-            }
-          });
-          const dayTotal = Object.values(catDayTotals).reduce((sum, val) => sum + val, 0);
-          daysData.push({ dayName, label, dateStr, totals: catDayTotals, dayTotal });
-          current.setDate(current.getDate() + 1);
-        }
-      } catch (e) {}
-    }
-
-    if (daysData.length === 0) {
-      let targetEnd = new Date();
-      if (filteredExpenses.length > 0) {
-        const validTimes = filteredExpenses.map(e => parseDate(e.date).getTime()).filter(t => t > 0);
-        if (validTimes.length > 0) {
-          const latestTime = Math.max(...validTimes);
-          const latestDate = new Date(latestTime);
-          if (latestDate <= new Date()) {
-            targetEnd = latestDate;
-          }
-        }
-      }
-
-      for (let i = 6; i >= 0; i--) {
-        const d = new Date(targetEnd);
-        d.setDate(targetEnd.getDate() - i);
-        const dayName = shortDayFormatter.format(d);
-        const label = dayName;
-        const dateStr = d.toDateString();
-        const catDayTotals: Record<string, number> = { breakfast: 0, lunch: 0, dinner: 0, utility: 0 };
-
-        filteredExpenses.forEach((e) => {
-          const expDate = parseDate(e.date);
-          if (expDate.getFullYear() === d.getFullYear() &&
-              expDate.getMonth() === d.getMonth() &&
-              expDate.getDate() === d.getDate()) {
-            const cat = (e.category || '').toLowerCase();
-            if (catDayTotals[cat] !== undefined) {
-              catDayTotals[cat] += getExpenseTotal(e);
-            }
-          }
-        });
-        const dayTotal = Object.values(catDayTotals).reduce((sum, val) => sum + val, 0);
-        daysData.push({ dayName, label, dateStr, totals: catDayTotals, dayTotal });
-      }
-    }
-
-    const categories = [
-      { key: 'breakfast', label: 'Breakfast', color: categoryColors.breakfast },
-      { key: 'lunch', label: 'Lunch', color: categoryColors.lunch },
-      { key: 'dinner', label: 'Dinner', color: categoryColors.dinner },
-      { key: 'utility', label: 'Utility', color: categoryColors.utility },
-    ];
-
-    const allCatValues = daysData.flatMap(d => categories.map(c => d.totals[c.key] || 0));
-    const maxVal = Math.max(...allCatValues, 100);
-
-    const svgWidth = 320;
-    const svgHeight = 150;
-    const chartTop = 20;
-    const chartBottom = 115;
-    const chartMaxHeight = chartBottom - chartTop;
-    const colStep = svgWidth / Math.max(daysData.length, 1);
-
-    const catPointsMap: Record<string, { x: number; y: number; val: number; idx: number; day: any }[]> = {};
-    categories.forEach(c => {
-      catPointsMap[c.key] = daysData.map((day, idx) => {
-        const val = day.totals[c.key] || 0;
-        const x = idx * colStep + colStep / 2;
-        const y = chartBottom - (val / maxVal) * chartMaxHeight;
-        return { x, y, val, idx, day };
-      });
-    });
+    const categories = chartCategories;
+    const svgWidth = SVG_WIDTH;
+    const svgHeight = SVG_HEIGHT;
+    const chartBottom = CHART_BOTTOM;
 
     const chartTitleText = 'Spending by category';
 
-    const activeSelectedIdx = selectedBarIndex;
+    const activeSelectedIdx =
+      selectedBarIndex !== null && selectedBarIndex < daysData.length ? selectedBarIndex : null;
 
     const handleChartTouch = (evt: any) => {
       const locX = evt.nativeEvent.locationX;
@@ -577,10 +426,9 @@ export default function StatisticsScreen() {
             {daysData.map((day, idx) => {
               const x = idx * colStep + colStep / 2;
               const isSelected = activeSelectedIdx === idx;
-              const dayNum = parseDate(day.dateStr).getDate();
               const dateLabelStr = daysData.length <= 7 ? day.dayName 
                 : daysData.length <= 15 ? day.label 
-                : `${dayNum}`;
+                : `${day.dayNum}`;
 
               const fontSize = daysData.length > 20 ? "7" : daysData.length > 10 ? "8.5" : "9.5";
 
@@ -638,10 +486,7 @@ export default function StatisticsScreen() {
             </View>
 
             {(() => {
-              const selectedDayExpenses = filteredExpenses.filter((e) => {
-                const expDate = parseDate(e.date);
-                return expDate.toDateString() === daysData[activeSelectedIdx!].dateStr;
-              });
+              const selectedDayExpenses = daysData[activeSelectedIdx!].items;
 
               if (selectedDayExpenses.length === 0) return null;
 
