@@ -818,8 +818,8 @@ export default function UserDetailScreen() {
                 }}
                 onPress={handleTransferToNextMonth}
               >
-                <Ionicons name="arrow-forward-circle-outline" size={16} color="#FFFFFF" style={{ marginRight: 5 }} />
-                <Text style={{ fontSize: 12, fontWeight: '700', color: '#FFFFFF' }}>
+                <Ionicons name="arrow-forward-circle-outline" size={16} color={colors.onPrimary} style={{ marginRight: 5 }} />
+                <Text style={{ fontSize: 12, fontWeight: '700', color: colors.onPrimary }}>
                   Carry to Next Month
                 </Text>
               </TouchableOpacity>
@@ -833,13 +833,13 @@ export default function UserDetailScreen() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: userMemberObj.role === 'admin' 
-                  ? (darkMode ? '#3E2723' : '#FFEBEE') 
-                  : (darkMode ? '#152C3E' : '#E8F5E9'),
+                backgroundColor: userMemberObj.role === 'admin'
+                  ? colors.errorSurface
+                  : colors.primarySurface,
                 borderWidth: 1,
-                borderColor: userMemberObj.role === 'admin' 
-                  ? (darkMode ? '#D32F2F' : '#FFCDD2') 
-                  : (darkMode ? '#2E7D32' : '#C8E6C9'),
+                borderColor: userMemberObj.role === 'admin'
+                  ? colors.error
+                  : colors.primary,
                 borderRadius: 10,
                 paddingVertical: 10,
                 paddingHorizontal: 12,
@@ -850,13 +850,13 @@ export default function UserDetailScreen() {
               <Ionicons 
                 name={userMemberObj.role === 'admin' ? "arrow-down-circle-outline" : "shield-checkmark-outline"} 
                 size={16} 
-                color={userMemberObj.role === 'admin' ? colors.error : colors.primary} 
+                color={userMemberObj.role === 'admin' ? colors.onErrorSurface : colors.onPrimarySurface} 
                 style={{ marginRight: 6 }} 
               />
               <Text style={{ 
                 fontSize: 12, 
                 fontWeight: '700', 
-                color: userMemberObj.role === 'admin' ? colors.error : colors.primary 
+                color: userMemberObj.role === 'admin' ? colors.onErrorSurface : colors.onPrimarySurface 
               }}>
                 {userMemberObj.role === 'admin' ? 'Demote Admin to Member' : 'Promote Member to Admin'}
               </Text>
@@ -1879,7 +1879,7 @@ const getStyles = (colors: any) => StyleSheet.create({
   },
   editedLabel: {
     fontSize: 9,
-    color: '#E65100',
+    color: colors.warning,
     fontStyle: 'italic',
     marginTop: 2,
   },

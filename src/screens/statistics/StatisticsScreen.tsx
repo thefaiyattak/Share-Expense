@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useStore } from '../../store/useStore';
 import { expenseService } from '../../services/expenseService';
-import { getThemeColors } from '../../utils/theme';
+import { getThemeColors, getAccessibleCategoryColor } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { G, Circle, Rect, Line, Text as SvgText, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 import AppDatePickerModal from '../../components/AppDatePickerModal';
@@ -239,7 +239,7 @@ export default function StatisticsScreen() {
                   const strokeDashoffset = circumference - percent * circumference;
                   const rotation = accumulatedPercent * 360;
                   accumulatedPercent += percent;
-                  const color = categoryColors[cat] || colors.textTertiary;
+                  const color = getAccessibleCategoryColor(cat, categoryColors[cat], darkMode);
                   const isSelected = selectedPieCat === cat;
 
                   return (
@@ -273,7 +273,7 @@ export default function StatisticsScreen() {
         <View style={styles.legendContainer}>
           {Object.entries(categoryTotals).map(([cat, amount]) => {
             const pct = totalSpent > 0 ? Math.round((amount / totalSpent) * 100) : 0;
-            const color = categoryColors[cat] || colors.textTertiary;
+            const color = getAccessibleCategoryColor(cat, categoryColors[cat], darkMode);
             const isSelected = selectedPieCat === cat;
 
             return (
@@ -423,10 +423,10 @@ export default function StatisticsScreen() {
     }
 
     const categories = [
-      { key: 'breakfast', label: 'Breakfast', color: categoryColors.breakfast },
-      { key: 'lunch', label: 'Lunch', color: categoryColors.lunch },
-      { key: 'dinner', label: 'Dinner', color: categoryColors.dinner },
-      { key: 'utility', label: 'Utility', color: categoryColors.utility },
+      { key: 'breakfast', label: 'Breakfast', color: getAccessibleCategoryColor('breakfast', categoryColors.breakfast, darkMode) },
+      { key: 'lunch', label: 'Lunch', color: getAccessibleCategoryColor('lunch', categoryColors.lunch, darkMode) },
+      { key: 'dinner', label: 'Dinner', color: getAccessibleCategoryColor('dinner', categoryColors.dinner, darkMode) },
+      { key: 'utility', label: 'Utility', color: getAccessibleCategoryColor('utility', categoryColors.utility, darkMode) },
     ];
 
     const allCatValues = daysData.flatMap(d => categories.map(c => d.totals[c.key] || 0));
@@ -784,14 +784,14 @@ export default function StatisticsScreen() {
         {/* Categories Grid (2x2) */}
         <View style={styles.catGrid}>
           <View style={styles.row}>
-            {renderCatCard('Breakfast', 'breakfast', 'cafe-outline', categoryColors.breakfast)}
+            {renderCatCard('Breakfast', 'breakfast', 'cafe-outline', getAccessibleCategoryColor('breakfast', categoryColors.breakfast, darkMode))}
             <View style={{ width: 10 }} />
-            {renderCatCard('Lunch', 'lunch', 'fast-food-outline', categoryColors.lunch)}
+            {renderCatCard('Lunch', 'lunch', 'fast-food-outline', getAccessibleCategoryColor('lunch', categoryColors.lunch, darkMode))}
           </View>
           <View style={[styles.row, { marginTop: 10 }]}>
-            {renderCatCard('Dinner', 'dinner', 'restaurant-outline', categoryColors.dinner)}
+            {renderCatCard('Dinner', 'dinner', 'restaurant-outline', getAccessibleCategoryColor('dinner', categoryColors.dinner, darkMode))}
             <View style={{ width: 10 }} />
-            {renderCatCard('Utilities', 'utility', 'flash-outline', categoryColors.utility)}
+            {renderCatCard('Utilities', 'utility', 'flash-outline', getAccessibleCategoryColor('utility', categoryColors.utility, darkMode))}
           </View>
         </View>
 

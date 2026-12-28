@@ -416,7 +416,7 @@ export default function ExpensesScreen() {
                     const strokeDashoffset = circumference - percent * circumference;
                     const rotation = accumulatedPercent * 360;
                     accumulatedPercent += percent;
-                    const colorPalette = ['#4CAF50', '#E65100', '#1565C0', '#C62828', '#9C27B0'];
+                    const colorPalette = [colors.primary, colors.warning, colors.info, colors.error, colors.categories.dinner];
                     const color = colorPalette[idx % colorPalette.length];
                     const isSelected = selectedMemberId === m.id;
 
@@ -449,7 +449,7 @@ export default function ExpensesScreen() {
           <View style={styles.chartLegend}>
             {members.map((m, idx) => {
               const pct = memberPctMap[m.id] || 0;
-              const colorPalette = ['#4CAF50', '#E65100', '#1565C0', '#C62828', '#9C27B0'];
+              const colorPalette = [colors.primary, colors.warning, colors.info, colors.error, colors.categories.dinner];
               const color = colorPalette[idx % colorPalette.length];
               const isSelected = selectedMemberId === m.id;
 
@@ -542,19 +542,19 @@ export default function ExpensesScreen() {
           </View>
           
           <View style={styles.summaryChipsRow}>
-            <View style={[styles.summaryChip, { backgroundColor: '#D32F2F' }]}>
-              <Ionicons name="trending-down" size={14} color="#FFFFFF" style={{ marginRight: 6 }} />
+            <View style={[styles.summaryChip, { backgroundColor: colors.error }]}>
+              <Ionicons name="trending-down" size={14} color={colors.onError} style={{ marginRight: 6 }} />
               <View style={styles.summaryChipTextCol}>
-                <Text style={styles.summaryChipLabel}>Spent</Text>
-                <Text style={styles.summaryChipVal}>{formatAmount(totalSpent)}</Text>
+                <Text style={[styles.summaryChipLabel, { color: colors.onError }]}>Spent</Text>
+                <Text style={[styles.summaryChipVal, { color: colors.onError }]}>{formatAmount(totalSpent)}</Text>
               </View>
             </View>
 
-            <View style={[styles.summaryChip, { backgroundColor: '#F57F17' }]}>
-              <Ionicons name="wallet-outline" size={14} color="#FFFFFF" style={{ marginRight: 6 }} />
+            <View style={[styles.summaryChip, { backgroundColor: colors.warning }]}>
+              <Ionicons name="wallet-outline" size={14} color={colors.onWarning} style={{ marginRight: 6 }} />
               <View style={styles.summaryChipTextCol}>
-                <Text style={styles.summaryChipLabel}>Left</Text>
-                <Text style={styles.summaryChipVal}>{formatAmount(totalLeft)}</Text>
+                <Text style={[styles.summaryChipLabel, { color: colors.onWarning }]}>Left</Text>
+                <Text style={[styles.summaryChipVal, { color: colors.onWarning }]}>{formatAmount(totalLeft)}</Text>
               </View>
             </View>
           </View>
@@ -565,7 +565,7 @@ export default function ExpensesScreen() {
           <View style={styles.adminControlBox}>
             <View style={styles.teamIdBox}>
               <View style={styles.teamIdIconCircle}>
-                <Ionicons name="key-outline" size={18} color="#E65100" />
+                <Ionicons name="key-outline" size={18} color={colors.onWarningSurface} />
               </View>
               <TouchableOpacity 
                 style={styles.teamIdTextCol} 
@@ -580,14 +580,14 @@ export default function ExpensesScreen() {
                 style={[styles.shareButton, { marginRight: 4 }]}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Ionicons name="copy-outline" size={18} color="#E65100" />
+                <Ionicons name="copy-outline" size={18} color={colors.warning} />
               </TouchableOpacity>
               <TouchableOpacity 
                 onPress={handleShareTeamId} 
                 style={styles.shareButton}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Ionicons name="share-social-outline" size={18} color="#E65100" />
+                <Ionicons name="share-social-outline" size={18} color={colors.warning} />
               </TouchableOpacity>
             </View>
 
@@ -597,7 +597,7 @@ export default function ExpensesScreen() {
                 onPress={() => setModalVisible(true)}
                 activeOpacity={0.8}
               >
-                <Ionicons name="person-add-outline" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
+                <Ionicons name="person-add-outline" size={16} color={colors.onPrimary} style={{ marginRight: 6 }} />
                 <Text style={styles.adminBtnText}>Add Member</Text>
               </TouchableOpacity>
             </View>
@@ -638,8 +638,18 @@ export default function ExpensesScreen() {
           const badgeTextColor = isPositive ? colors.financial.walletDeposit : colors.financial.deficit;
           const initials = m.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
 
-          const cardColors = ['#E8F5E9', '#FFF3E0', '#E3F2FD', '#FCE4EC', '#F3E5F5'];
-          const textColors = [colors.primaryDark, '#E65100', '#1565C0', '#C62828', '#8E24AA'];
+          const cardColors = [
+            colors.primarySurface,
+            colors.warningSurface,
+            colors.infoSurface,
+            colors.errorSurface,
+          ];
+          const textColors = [
+            colors.onPrimarySurface,
+            colors.onWarningSurface,
+            colors.onInfoSurface,
+            colors.onErrorSurface,
+          ];
 
           const avatarBg = cardColors[idx % cardColors.length];
           const avatarText = textColors[idx % textColors.length];
@@ -689,14 +699,14 @@ export default function ExpensesScreen() {
                       paddingHorizontal: 6,
                       paddingVertical: 1.5,
                       borderRadius: 6,
-                      backgroundColor: m.role === 'admin' 
-                        ? (darkMode ? '#152C3E' : '#E3F2FD') 
-                        : (darkMode ? '#2D2D2D' : '#F5F5F5')
+                      backgroundColor: m.role === 'admin'
+                        ? colors.infoSurface
+                        : colors.background
                     }}>
-                      <Text style={{ 
-                        fontSize: 9.5, 
-                        fontWeight: '700', 
-                        color: m.role === 'admin' ? colors.primary : colors.textSecondary 
+                      <Text style={{
+                        fontSize: 9.5,
+                        fontWeight: '700',
+                        color: m.role === 'admin' ? colors.onInfoSurface : colors.textSecondary
                       }}>
                         {m.role === 'admin' ? 'Admin' : 'Member'}
                       </Text>
@@ -1003,7 +1013,7 @@ const getStyles = (colors: any, darkMode: boolean) => StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(230, 81, 0, 0.15)',
+    backgroundColor: colors.warningSurface,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1014,7 +1024,7 @@ const getStyles = (colors: any, darkMode: boolean) => StyleSheet.create({
   teamIdLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#E65100',
+    color: colors.warning,
   },
   teamIdVal: {
     fontSize: 14,
@@ -1037,7 +1047,7 @@ const getStyles = (colors: any, darkMode: boolean) => StyleSheet.create({
     borderRadius: 10,
   },
   adminBtnText: {
-    color: '#FFFFFF',
+    color: colors.onPrimary,
     fontWeight: 'bold',
     fontSize: 13,
   },

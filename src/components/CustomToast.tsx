@@ -61,34 +61,34 @@ export default function CustomToast() {
     switch (type) {
       case 'success':
         return {
-          bg: colors.primaryLight,
+          bg: colors.primarySurface,
           border: colors.primary,
-          iconColor: colors.primary,
+          foreground: colors.onPrimarySurface,
           icon: 'checkmark-circle' as const,
           defaultTitle: 'Success',
         };
       case 'error':
         return {
-          bg: darkMode ? '#3E1F1F' : '#FFEBEE',
-          border: '#D32F2F',
-          iconColor: '#D32F2F',
+          bg: colors.errorSurface,
+          border: colors.error,
+          foreground: colors.onErrorSurface,
           icon: 'alert-circle' as const,
           defaultTitle: 'Error',
         };
       case 'warning':
         return {
-          bg: darkMode ? '#3E2E1F' : '#FFF3E0',
-          border: '#ED6C02',
-          iconColor: '#ED6C02',
+          bg: colors.warningSurface,
+          border: colors.warning,
+          foreground: colors.onWarningSurface,
           icon: 'warning' as const,
           defaultTitle: 'Warning',
         };
       case 'info':
       default:
         return {
-          bg: darkMode ? '#1F2E3E' : '#E3F2FD',
-          border: '#0288D1',
-          iconColor: '#0288D1',
+          bg: colors.infoSurface,
+          border: colors.info,
+          foreground: colors.onInfoSurface,
           icon: 'information-circle' as const,
           defaultTitle: 'Notice',
         };
@@ -115,9 +115,9 @@ export default function CustomToast() {
     >
       <View style={[styles.toastCard, { backgroundColor: config.bg, borderColor: config.border }]}>
         <View style={styles.contentRow}>
-          <Ionicons name={config.icon} size={24} color={config.iconColor} style={styles.icon} />
+          <Ionicons name={config.icon} size={24} color={config.foreground} style={styles.icon} />
           <View style={styles.textContainer}>
-            <Text style={[styles.title, { color: config.border }]}>{titleText}</Text>
+            <Text style={[styles.title, { color: config.foreground }]}>{titleText}</Text>
             <Text style={[styles.message, { color: colors.textPrimary }]}>{toast.message}</Text>
           </View>
           <TouchableOpacity onPress={dismissToast} style={styles.closeBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>

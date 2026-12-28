@@ -563,8 +563,8 @@ export default function SettlementModal({
                       <View style={styles.transferCardInner}>
                         {/* Payer */}
                         <View style={styles.partyCol}>
-                          <View style={[styles.partyAvatar, { backgroundColor: '#FFEBEE' }]}>
-                            <Text style={[styles.partyAvatarText, { color: '#D32F2F' }]}>
+                          <View style={[styles.partyAvatar, { backgroundColor: colors.errorSurface }]}>
+                            <Text style={[styles.partyAvatarText, { color: colors.onErrorSurface }]}>
                               {tx.fromName.substring(0, 2).toUpperCase()}
                             </Text>
                           </View>
@@ -580,15 +580,15 @@ export default function SettlementModal({
                           <View style={styles.transferArrowTrack}>
                             <View style={styles.transferArrowLine} />
                             <View style={styles.arrowIconBubble}>
-                              <Ionicons name="arrow-forward" size={13} color="#FFFFFF" />
+                              <Ionicons name="arrow-forward" size={13} color={colors.onPrimary} />
                             </View>
                           </View>
                         </View>
 
                         {/* Receiver */}
                         <View style={styles.partyCol}>
-                          <View style={[styles.partyAvatar, { backgroundColor: '#E8F5E9' }]}>
-                            <Text style={[styles.partyAvatarText, { color: '#2E7D32' }]}>
+                          <View style={[styles.partyAvatar, { backgroundColor: colors.primarySurface }]}>
+                            <Text style={[styles.partyAvatarText, { color: colors.onPrimarySurface }]}>
                               {tx.toName.substring(0, 2).toUpperCase()}
                             </Text>
                           </View>
@@ -612,7 +612,7 @@ export default function SettlementModal({
               onPress={handleShareSummary}
               activeOpacity={0.85}
             >
-              <Ionicons name="logo-whatsapp" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
+              <Ionicons name="logo-whatsapp" size={18} color={colors.onBrandWhatsApp} style={{ marginRight: 8 }} />
               <Text style={styles.whatsAppButtonText}>Share Plan (WhatsApp)</Text>
             </TouchableOpacity>
 
@@ -1184,7 +1184,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       marginBottom: 3,
     },
     paysBadge: {
-      backgroundColor: '#FFEBEE',
+      backgroundColor: colors.errorSurface,
       paddingHorizontal: 7,
       paddingVertical: 2,
       borderRadius: 6,
@@ -1192,11 +1192,11 @@ const getStyles = (colors: any, darkMode: boolean) =>
     paysBadgeText: {
       fontSize: 8.5,
       fontWeight: '900',
-      color: '#D32F2F',
+      color: colors.onErrorSurface,
       letterSpacing: 0.4,
     },
     receivesBadge: {
-      backgroundColor: '#E8F5E9',
+      backgroundColor: colors.primarySurface,
       paddingHorizontal: 7,
       paddingVertical: 2,
       borderRadius: 6,
@@ -1204,7 +1204,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
     receivesBadgeText: {
       fontSize: 8.5,
       fontWeight: '900',
-      color: '#2E7D32',
+      color: colors.onPrimarySurface,
       letterSpacing: 0.4,
     },
     transferCenterCol: {
@@ -1250,19 +1250,19 @@ const getStyles = (colors: any, darkMode: boolean) =>
     whatsAppButton: {
       flex: 2,
       flexDirection: 'row',
-      backgroundColor: '#25D366',
+      backgroundColor: colors.brandWhatsApp,
       borderRadius: 16,
       paddingVertical: 14,
       alignItems: 'center',
       justifyContent: 'center',
-      shadowColor: '#25D366',
+      shadowColor: colors.brandWhatsApp,
       shadowOffset: { width: 0, height: 3 },
       shadowOpacity: 0.3,
       shadowRadius: 5,
       elevation: 3,
     },
     whatsAppButtonText: {
-      color: '#FFFFFF',
+      color: colors.onBrandWhatsApp,
       fontSize: 14,
       fontWeight: '800',
     },

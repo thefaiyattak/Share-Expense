@@ -182,31 +182,31 @@ export default function MoneyCircleScreen() {
           {/* Mini Cards Row for To Collect / To Pay */}
           <View style={styles.heroStatsRow}>
             {/* To Collect Box */}
-            <View style={[styles.heroStatBox, { backgroundColor: colors.primaryLight }]}>
+            <View style={[styles.heroStatBox, { backgroundColor: colors.primarySurface }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 4 }}>
                 <View style={[styles.miniBadgeCircle, { backgroundColor: colors.primary }]}>
-                  <Ionicons name="arrow-up" size={11} color="#FFFFFF" />
+                  <Ionicons name="arrow-up" size={11} color={colors.onPrimary} />
                 </View>
-                <Text style={[styles.heroStatBoxLabel, { color: colors.primaryDark }]}>
+                <Text style={[styles.heroStatBoxLabel, { color: colors.onPrimarySurface }]}>
                   TO COLLECT
                 </Text>
               </View>
-              <Text style={[styles.heroStatValue, { color: colors.primaryDark }]}>
+              <Text style={[styles.heroStatValue, { color: colors.onPrimarySurface }]}>
                 {formatAmt(summary.toCollect)}
               </Text>
             </View>
 
             {/* To Pay Box */}
-            <View style={[styles.heroStatBox, { backgroundColor: '#FFEBEE' }]}>
+            <View style={[styles.heroStatBox, { backgroundColor: colors.errorSurface }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 4 }}>
                 <View style={[styles.miniBadgeCircle, { backgroundColor: colors.error }]}>
-                  <Ionicons name="arrow-down" size={11} color="#FFFFFF" />
+                  <Ionicons name="arrow-down" size={11} color={colors.onError} />
                 </View>
-                <Text style={[styles.heroStatBoxLabel, { color: colors.error }]}>
+                <Text style={[styles.heroStatBoxLabel, { color: colors.onErrorSurface }]}>
                   TO PAY
                 </Text>
               </View>
-              <Text style={[styles.heroStatValue, { color: colors.error }]}>
+              <Text style={[styles.heroStatValue, { color: colors.onErrorSurface }]}>
                 {formatAmt(summary.toPay)}
               </Text>
             </View>
@@ -225,13 +225,13 @@ export default function MoneyCircleScreen() {
             activeOpacity={0.85}
           >
             <View style={styles.actionIconCircleGreen}>
-              <Ionicons name="arrow-up" size={16} color="#FFFFFF" />
+              <Ionicons name="arrow-up" size={16} color={colors.onPrimary} />
             </View>
             <View style={{ flex: 1, marginLeft: 10 }}>
               <Text style={styles.giveBtnTitle}>Lent (Give)</Text>
               <Text style={styles.actionBtnSub}>You gave money</Text>
             </View>
-            <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+            <Ionicons name="chevron-forward" size={16} color={colors.onPrimarySurface} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -244,13 +244,13 @@ export default function MoneyCircleScreen() {
             activeOpacity={0.85}
           >
             <View style={styles.actionIconCircleRed}>
-              <Ionicons name="arrow-down" size={16} color="#FFFFFF" />
+              <Ionicons name="arrow-down" size={16} color={colors.onError} />
             </View>
             <View style={{ flex: 1, marginLeft: 10 }}>
               <Text style={styles.borrowBtnTitle}>Borrow (Take)</Text>
               <Text style={styles.actionBtnSub}>You took money</Text>
             </View>
-            <Ionicons name="chevron-forward" size={16} color={colors.error} />
+            <Ionicons name="chevron-forward" size={16} color={colors.onErrorSurface} />
           </TouchableOpacity>
         </View>
 
@@ -564,7 +564,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: colors.primaryLight,
+      backgroundColor: colors.primarySurface,
       borderWidth: 1.5,
       borderColor: colors.primary,
       borderRadius: 18,
@@ -587,13 +587,13 @@ const getStyles = (colors: any, darkMode: boolean) =>
     giveBtnTitle: {
       fontSize: 13.5,
       fontWeight: '800',
-      color: colors.primaryDark,
+      color: colors.onPrimarySurface,
     },
     borrowBtn: {
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: '#FFEBEE',
+      backgroundColor: colors.errorSurface,
       borderWidth: 1.5,
       borderColor: colors.error,
       borderRadius: 18,
@@ -616,7 +616,7 @@ const getStyles = (colors: any, darkMode: boolean) =>
     borrowBtnTitle: {
       fontSize: 13.5,
       fontWeight: '800',
-      color: colors.error,
+      color: colors.onErrorSurface,
     },
     actionBtnSub: {
       fontSize: 10,
