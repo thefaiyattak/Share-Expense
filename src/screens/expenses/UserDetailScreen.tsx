@@ -28,7 +28,7 @@ import { useStore } from '../../store/useStore';
 import { getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import Svg, { Circle } from 'react-native-svg';
+import AccessibleWalletGauge from '../../components/AccessibleWalletGauge';
 import { db } from '../../services/firebase';
 import { doc, updateDoc } from 'firebase/firestore';
 import { expenseService } from '../../services/expenseService';
@@ -253,32 +253,6 @@ export default function UserDetailScreen() {
     });
     return unsub;
   }, [selectedExpense]);
-
-  // SVG Gauge calculations
-  const { spentPct, leftPct, radius, circumference, spentLength, leftLength, spentStrokeDashoffset, leftStrokeDashoffset } = React.useMemo(() => {
-    const sPct = userWallet > 0 ? Math.max(0, Math.min(monthUserSpent / userWallet, 1)) : 0;
-    const lPct = userWallet > 0 ? Math.max(0, Math.min(left / userWallet, 1)) : 0;
-    const rad = 38;
-    const circ = 2 * Math.PI * rad;
-    const gap = 8; 
-    const totalGaps = sPct > 0 && lPct > 0 ? 2 * gap : 0;
-    const availableLength = circ - totalGaps;
-    const sLen = sPct * availableLength;
-    const lLen = lPct * availableLength;
-    const sDashoffset = - (gap / 2);
-    const lDashoffset = - (sLen + gap + (gap / 2));
-    return {
-      spentPct: sPct,
-      leftPct: lPct,
-      radius: rad,
-      circumference: circ,
-      spentLength: sLen,
-      leftLength: lLen,
-      spentStrokeDashoffset: sDashoffset,
-      leftStrokeDashoffset: lDashoffset
-    };
-  }, [userWallet, monthUserSpent, left]);
-  const usagePct = spentPct;
 
   // Handle Wallet Update
   const [walletOperation, setWalletOperation] = useState<'add' | 'subtract'>('add');
@@ -891,97 +865,15 @@ export default function UserDetailScreen() {
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>Wallet usage</Text>
           <Text style={{ fontSize: 11, color: colors.textSecondary, marginBottom: 8, fontWeight: '500' }}>Tap gauge rows to inspect details</Text>
-          <View style={styles.gaugeContainer}>
-            <View style={styles.gaugeSvg}>
-              <Svg height="100" width="100" viewBox="0 0 100 100">
-                {/* Background base circle (Added - Green) */}
-                <Circle
-                  cx="50"
-                  cy="50"
-                  r={radius}
-                  fill="transparent"
-                  stroke={colors.financial.walletDeposit}
-                  strokeWidth={selectedGaugeSegment === 'added' ? "12" : "8"}
-                  opacity={0.3}
-                  onPress={() => toggleGaugeSegment('added')}
-                />
-                {/* Spent Segment (Red) */}
-                {spentPct > 0 && (
-                  <Circle
-                    cx="50"
-                    cy="50"
-                    r={radius}
-                    fill="transparent"
-                    stroke={colors.financial.spent}
-                    strokeWidth={selectedGaugeSegment === 'spent' ? "12" : "8"}
-                    strokeDasharray={`${spentLength} ${circumference}`}
-                    strokeDashoffset={spentStrokeDashoffset}
-                    strokeLinecap="round"
-                    transform="rotate(-90, 50, 50)"
-                    onPress={() => toggleGaugeSegment('spent')}
-                  />
-                )}
-                {/* Left Segment (Orange) */}
-                {leftPct > 0 && (
-                  <Circle
-                    cx="50"
-                    cy="50"
-                    r={radius}
-                    fill="transparent"
-                    stroke={colors.financial.walletLeft}
-                    strokeWidth={selectedGaugeSegment === 'left' ? "12" : "8"}
-                    strokeDasharray={`${leftLength} ${circumference}`}
-                    strokeDashoffset={leftStrokeDashoffset}
-                    strokeLinecap="round"
-                    transform="rotate(-90, 50, 50)"
-                    onPress={() => toggleGaugeSegment('left')}
-                  />
-                )}
-              </Svg>
-              <View style={styles.gaugeTextOverlay}>
-                <Text style={styles.gaugeText}>{Math.round(usagePct * 100)}%</Text>
-              </View>
-            </View>
-            
-            <View style={styles.gaugeDetails}>
-              <TouchableOpacity style={[styles.gaugeRow, selectedGaugeSegment === 'added' && { backgroundColor: colors.financial.walletDepositLight, borderRadius: 6, paddingHorizontal: 4 }]} onPress={() => toggleGaugeSegment('added')}>
-                <View style={[styles.gaugeDot, { backgroundColor: colors.financial.walletDeposit }]} />
-                <Text style={styles.gaugeLabel}>Added (100%)</Text>
-                <Text style={styles.gaugeValue}>{formatAmount(userWallet)}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[styles.gaugeRow, selectedGaugeSegment === 'spent' && { backgroundColor: colors.financial.spentLight, borderRadius: 6, paddingHorizontal: 4 }]} onPress={() => toggleGaugeSegment('spent')}>
-                <View style={[styles.gaugeDot, { backgroundColor: colors.financial.spent }]} />
-                <Text style={styles.gaugeLabel}>Spent ({Math.round(spentPct * 100)}%)</Text>
-                <Text style={styles.gaugeValue}>{formatAmount(monthUserSpent)}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[styles.gaugeRow, styles.gaugeRowTotal, selectedGaugeSegment === 'left' && { backgroundColor: colors.financial.walletLeftLight, borderRadius: 6, paddingHorizontal: 4 }]} onPress={() => toggleGaugeSegment('left')}>
-                <View style={[styles.gaugeDot, { backgroundColor: left >= 0 ? colors.financial.walletLeft : colors.financial.deficit }]} />
-                <Text style={styles.gaugeLabel}>Left ({Math.round(leftPct * 100)}%)</Text>
-                <Text style={[styles.gaugeValue, { fontWeight: 'bold', color: left >= 0 ? colors.financial.walletLeft : colors.financial.deficit }]}>{formatAmount(left)}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {selectedGaugeSegment === 'added' && (
-            <View style={{ backgroundColor: colors.financial.walletDepositLight, borderRadius: 8, padding: 8, marginTop: 8 }}>
-              <Text style={{ fontSize: 11, fontWeight: 'bold', color: colors.financial.walletDeposit }}>Total Wallet Balance Added</Text>
-              <Text style={{ fontSize: 13, fontWeight: 'bold', color: colors.financial.walletDeposit }}>{formatAmount(userWallet)}</Text>
-            </View>
-          )}
-
-          {selectedGaugeSegment === 'spent' && (
-            <View style={{ backgroundColor: colors.financial.spentLight, borderRadius: 8, padding: 8, marginTop: 8 }}>
-              <Text style={{ fontSize: 11, fontWeight: 'bold', color: colors.financial.spent }}>Total Amount Spent</Text>
-              <Text style={{ fontSize: 13, fontWeight: 'bold', color: colors.financial.spent }}>{formatAmount(monthUserSpent)} ({Math.round(spentPct * 100)}% of total wallet)</Text>
-            </View>
-          )}
-
-          {selectedGaugeSegment === 'left' && (
-            <View style={{ backgroundColor: colors.financial.walletLeftLight, borderRadius: 8, padding: 8, marginTop: 8 }}>
-              <Text style={{ fontSize: 11, fontWeight: 'bold', color: colors.financial.walletLeft }}>Remaining Wallet Balance</Text>
-              <Text style={{ fontSize: 13, fontWeight: 'bold', color: colors.financial.walletLeft }}>{formatAmount(left)} ({Math.round(leftPct * 100)}% available)</Text>
-            </View>
-          )}
+          <AccessibleWalletGauge
+            addedAmount={userWallet}
+            spentAmount={monthUserSpent}
+            leftAmount={left}
+            formatAmount={formatAmount}
+            selectedSegment={selectedGaugeSegment}
+            onSelectSegment={toggleGaugeSegment}
+            colors={colors}
+          />
         </View>
 
         {/* Expense History Section (Switchable User vs Team Expenses) */}

@@ -34,6 +34,8 @@ import { GlobalLoader } from '../../components/GlobalLoader';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
 import AppTutorialModal from '../../components/AppTutorialModal';
 import LoanModal from '../../components/LoanModal';
+import CalendarDayCell from '../../components/CalendarDayCell';
+import StatusBadge from '../../components/StatusBadge';
 import { loanService } from '../../services/loanService';
 import { PersonalLoan, Expense } from '../../models/types';
 import * as Clipboard from 'expo-clipboard';
@@ -1173,21 +1175,22 @@ export default function DashboardTab() {
             const isDisabled = isFuture || isBeforeJoin;
 
             return (
-              <TouchableOpacity 
-                disabled={isDisabled}
-                style={[styles.dayCol, { width: 44, opacity: isDisabled ? 0.35 : 1 }]} 
+              <CalendarDayCell
+                date={item}
+                dayLabel={dayLabel}
+                isToday={isToday}
+                isSelected={isSelected}
+                isDisabled={isDisabled}
+                primaryColor={colors.primary}
+                textPrimaryColor={colors.textPrimary}
+                textTertiaryColor={colors.textTertiary}
                 onPress={() => {
                   if (!isDisabled) {
                     setSelectedDate(item);
                     flatListRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
                   }
                 }}
-              >
-                <Text style={[styles.dayLabel, isToday && styles.todayLabel, isDisabled && { color: colors.textTertiary }]}>{dayLabel}</Text>
-                <View style={[styles.dateCircle, isSelected && styles.dateCircleSelected, isDisabled && { backgroundColor: 'transparent' }]}>
-                  <Text style={[styles.dateText, isSelected && styles.dateTextSelected, isDisabled && { color: colors.textTertiary }]}>{item.getDate()}</Text>
-                </View>
-              </TouchableOpacity>
+              />
             );
           }}
         />
@@ -2174,7 +2177,11 @@ export default function DashboardTab() {
                         </Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                           {notif.isNew && (
-                            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.primary }} />
+                            <StatusBadge
+                              label="Unread"
+                              accentColor={colors.primary}
+                              accessibilityLabel="Unread notification"
+                            />
                           )}
                           <View style={{ backgroundColor: notif.badgeBg, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
                             <Text style={{ fontSize: 10, fontWeight: '800', color: notif.badgeColor }}>
