@@ -12,6 +12,7 @@
     "@react-navigation/stack": "^7.10.11",
     "expo": "~57.0.4",
     "expo-clipboard": "^57.0.1",
+    "expo-crypto": "~57.0.4",
     "expo-file-system": "^57.0.0",
     "expo-image-picker": "^57.0.2",
     "expo-notifications": "~57.0.8",
@@ -29,8 +30,10 @@
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",
+    "@types/node": "^26.6.12",
     "@types/react": "~19.2.2",
     "firebase-tools": "^13.31.1",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -43,9 +46,10 @@
     "test:auth": "rm -rf /tmp/share-expense-test-dist && npx tsc --ignoreConfig --ignoreDeprecations 6.0 --module commonjs --moduleResolution node --target es2022 --esModuleInterop --skipLibCheck --outDir /tmp/share-expense-test-dist src/services/authService.ts && node --test tests/authService.test.cjs && rm -rf /tmp/share-expense-test-dist",
     "test:shares": "node --test src/services/__tests__/expenseService.calculateShares.test.mjs",
     "test:services": "node --test src/services/__tests__/*.test.mjs",
+    "test:invites": "tsx --test src/services/__tests__/*.test.ts",
     "test:android-config": "node --test tests/android-security-config.test.mjs",
     "test:notifications": "node --test tests/notificationScoping.test.mjs",
-    "test": "npm run test:auth && npm run test:services && npm run test:android-config && npm run test:notifications"
+    "test": "npm run test:auth && npm run test:services && npm run test:invites && npm run test:android-config && npm run test:notifications"
   },
   "private": true
 }

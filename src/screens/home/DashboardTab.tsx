@@ -151,7 +151,7 @@ export default function DashboardTab() {
 
     if (currentAppUser.teamId) {
       return {
-        name: `Group (${currentAppUser.teamId})`,
+        name: 'My Group',
         role: currentAppUser.role ? (currentAppUser.role.charAt(0).toUpperCase() + currentAppUser.role.slice(1)) : 'Member'
       };
     }
@@ -881,7 +881,7 @@ export default function DashboardTab() {
         const teams = await authService.getUserTeams(uid);
         setUserTeams(teams);
         
-        const newTeam = teams.find(t => t.teamId === cleanCode);
+        const newTeam = teams.find(t => t.teamId === joinedUser.teamId);
         if (newTeam) {
           const switchedUser = await authService.switchActiveTeam(newTeam.userDocId);
           setCurrentAppUser(switchedUser);
@@ -1738,12 +1738,12 @@ export default function DashboardTab() {
         >
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
             <Text style={styles.modalTitle}>Join a group</Text>
-            <Text style={styles.modalSubtitle}>Enter the invite code (Team ID) provided by the group admin.</Text>
+            <Text style={styles.modalSubtitle}>Enter the invite code provided by the group admin.</Text>
 
             <View style={{ position: 'relative', justifyContent: 'center', marginBottom: 16 }}>
               <TextInput 
                 style={[styles.modalInput, { paddingRight: 80, marginBottom: 0 }, joinError ? { borderColor: colors.error, borderWidth: 1.5 } : null]}
-                placeholder="Invite Code (e.g. A1B2C3D4)"
+                placeholder="Paste invite code"
                 placeholderTextColor={colors.textSecondary}
                 value={inviteCodeInput}
                 onChangeText={(txt) => {
@@ -1908,8 +1908,8 @@ export default function DashboardTab() {
                         ]} numberOfLines={1}>
                           {team.teamName}
                         </Text>
-                        <Text style={styles.dropdownGroupSub}>
-                          Code: {team.teamId}
+                        <Text style={styles.dropdownGroupSub} numberOfLines={1} ellipsizeMode="middle">
+                          {team.inviteToken ? `Invite: ${team.inviteToken}` : 'No active invite'}
                         </Text>
                       </View>
 

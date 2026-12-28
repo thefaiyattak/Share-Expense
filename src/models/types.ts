@@ -25,14 +25,19 @@ export interface AppUser {
 }
 
 export interface TeamInvite {
-  id: string;
-  email: string;
-  name: string;
+  id?: string;
+  token?: string;
+  email?: string;
+  name?: string;
   teamId: string;
-  invitedBy: string;
+  invitedBy?: string;
+  createdBy?: string;
   role?: UserRole;
-  status: 'pending' | 'claimed';
+  status?: 'pending' | 'claimed';
   createdAt: Date;
+  expiresAt?: Date;
+  revoked?: boolean;
+  revokedAt?: Date;
   claimedBy?: string;
   claimedByUid?: string;
   claimedAt?: Date;
@@ -43,6 +48,7 @@ export interface Team {
   name: string;
   adminId: string;
   memberIds: string[];
+  activeInviteToken?: string | null;
   createdAt: Date;
 }
 

@@ -49,13 +49,15 @@ export default function ExpensesScreen() {
   const isKeyboardVisible = useKeyboardVisible();
   const modalBottomPadding = isKeyboardVisible ? 14 : Math.max(insets.bottom + 6, 18);
   const navigation = useNavigation<any>();
-  const { currentAppUser, currency, members, expenses, activeTeamId, darkMode } = useStore(
+  const { currentAppUser, currency, members, expenses, activeTeamId, userTeams, setUserTeams, darkMode } = useStore(
     useShallow((s) => ({
       currentAppUser: s.currentAppUser,
       currency: s.currency,
       members: s.members,
       expenses: s.expenses,
       activeTeamId: s.activeTeamId,
+      userTeams: s.userTeams,
+      setUserTeams: s.setUserTeams,
       darkMode: s.darkMode,
     }))
   );
@@ -188,18 +190,39 @@ export default function ExpensesScreen() {
     });
   }, [members, memberSpentMap, shares, currentMonthKey]);
 
+  const activeTeam = (userTeams || []).find((t: any) => t.teamId === activeTeamId);
+  const activeInviteToken: string | null = activeTeam?.inviteToken || null;
+
   const handleCopyTeamId = async () => {
-    if (activeTeamId) {
-      await Clipboard.setStringAsync(activeTeamId);
-      Alert.alert('Copied', `Invite code ${activeTeamId} copied to clipboard!`);
+    if (!activeInviteToken) {
+      Alert.alert('No Active Invite', 'Tap the rotate button to generate a new invite code.');
+      return;
     }
+    await Clipboard.setStringAsync(activeInviteToken);
+    Alert.alert('Copied', 'Invite code copied to clipboard!');
   };
 
   const handleShareTeamId = () => {
-    if (activeTeamId) {
-      Share.share({
-        message: `Join my team on Share Expense!\n\nInvite Code:\n${activeTeamId}`,
-      });
+    if (!activeInviteToken) {
+      Alert.alert('No Active Invite', 'Tap the rotate button to generate a new invite code.');
+      return;
+    }
+    Share.share({
+      message: `Join my team on Share Expense!\n\nInvite Code:\n${activeInviteToken}`,
+    });
+  };
+
+  const handleRotateInvite = async () => {
+    if (!activeTeamId || !isAdmin) return;
+    try {
+      await authService.rotateTeamInvite(activeTeamId);
+      if (currentAppUser?.email) {
+        const teams = await authService.getUserTeams(currentAppUser.email);
+        setUserTeams(teams);
+      }
+      Alert.alert('Invite Code Updated', 'A new invite code has been generated and the previous code was revoked.');
+    } catch (e: any) {
+      Alert.alert('Error', e.message || 'Failed to rotate invite code');
     }
   };
 
@@ -605,8 +628,17 @@ export default function ExpensesScreen() {
                 onPress={handleCopyTeamId}
                 activeOpacity={0.7}
               >
-                <Text style={styles.teamIdLabel}>Team ID (Tap to Copy)</Text>
-                <Text style={styles.teamIdVal}>{activeTeamId}</Text>
+                <Text style={styles.teamIdLabel}>Invite Code (Tap to Copy)</Text>
+                <Text style={styles.teamIdVal} numberOfLines={1} ellipsizeMode="middle">
+                  {activeInviteToken || 'No active invite'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                onPress={handleRotateInvite} 
+                style={[styles.shareButton, { marginRight: 4 }]}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Ionicons name="refresh-outline" size={18} color="#E65100" />
               </TouchableOpacity>
               <TouchableOpacity 
                 onPress={handleCopyTeamId} 

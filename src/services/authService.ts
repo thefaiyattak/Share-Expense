@@ -44,8 +44,10 @@ import {
   onSnapshot,
   arrayUnion,
   arrayRemove,
-  Timestamp
+  Timestamp,
+  runTransaction
 } from 'firebase/firestore';
+import * as Crypto from 'expo-crypto';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { auth, db, storage } from './firebase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -54,8 +56,106 @@ import { notificationService, NOTIFICATION_TTL_MS } from './notificationService'
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
 
+export const DEFAULT_INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+export const MIN_INVITE_TOKEN_BYTES = 16; // 128 bits of entropy
+const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+const encodeBase32 = (bytes: Uint8Array): string => {
+  let bits = 0;
+  let value = 0;
+  let output = '';
+
+  for (let i = 0; i < bytes.length; i++) {
+    value = (value << 8) | bytes[i];
+    bits += 8;
+    while (bits >= 5) {
+      output += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+
+  if (bits > 0) {
+    output += BASE32_ALPHABET[(value << (5 - bits)) & 31];
+  }
+
+  return output;
+};
+
+export const generateInviteToken = (byteLength: number = MIN_INVITE_TOKEN_BYTES): string => {
+  if (!Number.isInteger(byteLength) || byteLength < MIN_INVITE_TOKEN_BYTES) {
+    throw new Error(`Invite token must have at least ${MIN_INVITE_TOKEN_BYTES} bytes of entropy.`);
+  }
+  const randomBytes = Crypto.getRandomBytes(byteLength);
+  return encodeBase32(randomBytes);
+};
+
+const parseFirestoreDate = (value: any): Date | null => {
+  if (!value) return null;
+  if (value instanceof Date) return isNaN(value.getTime()) ? null : value;
+  if (typeof value?.toDate === 'function') {
+    const d = value.toDate();
+    return d instanceof Date && !isNaN(d.getTime()) ? d : null;
+  }
+  const parsed = new Date(value);
+  return isNaN(parsed.getTime()) ? null : parsed;
+};
+
 const getCanonicalUserDocId = (authUid: string, teamId: string): string => {
   return teamId ? `${authUid}_${teamId}` : authUid;
+};
+
+const createTeamWithInitialInvite = async (params: {
+  teamName: string;
+  adminUid: string;
+  ttlMs?: number;
+}): Promise<{ teamId: string; inviteToken: string; expiresAt: Date }> => {
+  const ttlMs = params.ttlMs ?? DEFAULT_INVITE_TTL_MS;
+  if (ttlMs <= 0) {
+    throw new Error('Invite expiration duration must be positive.');
+  }
+
+  const teamRef = doc(collection(db, 'teams'));
+  const teamId = teamRef.id;
+  const userDocId = getCanonicalUserDocId(params.adminUid, teamId);
+  const inviteToken = generateInviteToken();
+  const inviteRef = doc(db, 'teamInvites', inviteToken);
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + ttlMs);
+
+  const teamData: Team = {
+    id: teamId,
+    name: params.teamName,
+    adminId: params.adminUid,
+    memberIds: [userDocId],
+    activeInviteToken: inviteToken,
+    createdAt: now
+  };
+
+  const inviteData: TeamInvite = {
+    token: inviteToken,
+    teamId,
+    createdBy: params.adminUid,
+    createdAt: now,
+    expiresAt,
+    revoked: false
+  };
+
+  await runTransaction(db, async (transaction) => {
+    const teamSnap = await transaction.get(teamRef);
+    const inviteSnap = await transaction.get(inviteRef);
+
+    if (teamSnap.exists()) {
+      throw new Error('Team ID collision occurred. Please try again.');
+    }
+    if (inviteSnap.exists()) {
+      throw new Error('Invite token collision occurred. Please try again.');
+    }
+
+    transaction.set(teamRef, teamData);
+    transaction.set(inviteRef, inviteData);
+  });
+
+  return { teamId, inviteToken, expiresAt };
 };
 
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
@@ -261,10 +361,28 @@ const resolveTeamsFromSnapshot = async (snap: any, uid: string): Promise<any[]> 
     const u = uDoc.data() as AppUser;
     if (!u.teamId) return null;
     const tSnap = await getDoc(doc(db, 'teams', u.teamId));
+    const tData = tSnap.exists() ? tSnap.data() : null;
+    let inviteToken: string | null = null;
+    let inviteExpiresAt: string | null = null;
+    if (tData?.activeInviteToken && typeof tData.activeInviteToken === 'string') {
+      try {
+        const invSnap = await getDoc(doc(db, 'teamInvites', tData.activeInviteToken));
+        if (invSnap.exists()) {
+          const invData = invSnap.data() as any;
+          const exp = parseFirestoreDate(invData?.expiresAt);
+          if (!invData?.revoked && exp && exp.getTime() > Date.now()) {
+            inviteToken = tData.activeInviteToken;
+            inviteExpiresAt = exp.toISOString();
+          }
+        }
+      } catch (_) { }
+    }
     return {
       teamId: u.teamId,
-      teamName: tSnap.exists() ? (tSnap.data()?.name || 'Unknown') : 'Unknown',
-      groupImageUrl: tSnap.exists() ? (tSnap.data()?.groupImageUrl || '') : '',
+      teamName: tData?.name || 'Unknown',
+      groupImageUrl: tData?.groupImageUrl || '',
+      inviteToken,
+      inviteExpiresAt,
       role: u.role === 'admin' ? 'Admin' : 'Member',
       userDocId: uDoc.id
     };
@@ -340,29 +458,212 @@ export const authService = {
   extractInviteCode: (text: string): string => {
     if (!text) return '';
     const trimmed = text.trim();
-    // 1. If prefixed with a label like "Team ID:" or "Invite Code:"
-    const labeledMatch = trimmed.match(/(?:Team ID|Invite Code|Code)[:\s]+([A-Za-z0-9]{4,16})/i);
+    // 1. If prefixed with a label like "Invite Code:", "Invite Token:", "Team ID:", or "Code:"
+    const labeledMatch = trimmed.match(/(?:Team ID|Invite Code|Invite Token|Token|Code)[:\s]+([A-Za-z0-9_-]{8,64})/i);
     if (labeledMatch && labeledMatch[1]) {
       return labeledMatch[1].toUpperCase();
     }
-    // 2. If the text contains an isolated standard 8-character alphanumeric code among other words
+    // 2. If the text contains an isolated high-entropy invite token (20-64 chars) among other words
     const words = trimmed.split(/[\s\n\r,.:;!?"'()[\]{}]+/).filter(Boolean);
-    const eightCharWord = words.find(w => /^[A-Za-z0-9]{8}$/.test(w));
-    if (eightCharWord) {
-      return eightCharWord.toUpperCase();
+    const tokenWord = words.find(w => /^[A-Za-z0-9_-]{20,64}$/.test(w));
+    if (tokenWord) {
+      return tokenWord.toUpperCase();
     }
-    // 3. Fallback: strip punctuation like trailing periods, quotes, colons, or whitespace
-    return trimmed.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    // 3. Fallback: strip whitespace and non-token punctuation without truncating length
+    return trimmed.replace(/[^A-Za-z0-9_-]/g, '').toUpperCase();
   },
 
-  joinTeam: async (rawTeamId: string): Promise<AppUser> => {
+  validateInviteToken: async (rawToken: string): Promise<{ token: string; teamId: string; invite: TeamInvite }> => {
+    const token = authService.extractInviteCode(rawToken);
+    if (!token) throw new Error('Invalid invite code.');
+
+    const inviteSnap = await getDoc(doc(db, 'teamInvites', token));
+    if (!inviteSnap.exists()) {
+      throw new Error('Invalid or expired invite code.');
+    }
+
+    const inviteData = inviteSnap.data() as any;
+    if (inviteData?.revoked) {
+      throw new Error('This invite code has been revoked.');
+    }
+
+    const expiresAt = parseFirestoreDate(inviteData?.expiresAt);
+    if (!expiresAt || expiresAt.getTime() <= Date.now()) {
+      throw new Error('This invite code has expired.');
+    }
+
+    const teamId = typeof inviteData?.teamId === 'string' ? inviteData.teamId.trim() : '';
+    if (!teamId) {
+      throw new Error('Invalid invite code.');
+    }
+
+    const teamSnap = await getDoc(doc(db, 'teams', teamId));
+    if (!teamSnap.exists()) {
+      throw new Error('Team not found.');
+    }
+
+    const createdAt = parseFirestoreDate(inviteData?.createdAt) || new Date(0);
+    return {
+      token,
+      teamId,
+      invite: {
+        token,
+        teamId,
+        createdBy: inviteData?.createdBy || '',
+        createdAt,
+        expiresAt,
+        revoked: false
+      }
+    };
+  },
+
+  getActiveTeamInvite: async (teamId: string): Promise<TeamInvite | null> => {
+    if (!teamId) return null;
+    const teamSnap = await getDoc(doc(db, 'teams', teamId));
+    if (!teamSnap.exists()) return null;
+
+    const activeToken = teamSnap.data()?.activeInviteToken;
+    if (!activeToken || typeof activeToken !== 'string') return null;
+
+    const inviteSnap = await getDoc(doc(db, 'teamInvites', activeToken));
+    if (!inviteSnap.exists()) return null;
+
+    const data = inviteSnap.data() as any;
+    if (data?.revoked) return null;
+
+    const expiresAt = parseFirestoreDate(data?.expiresAt);
+    if (!expiresAt || expiresAt.getTime() <= Date.now()) return null;
+
+    return {
+      token: activeToken,
+      teamId: data.teamId || teamId,
+      createdBy: data.createdBy || '',
+      createdAt: parseFirestoreDate(data?.createdAt) || new Date(0),
+      expiresAt,
+      revoked: false
+    };
+  },
+
+  rotateTeamInvite: async (teamId: string, ttlMs: number = DEFAULT_INVITE_TTL_MS): Promise<TeamInvite> => {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Not logged in');
+    if (!teamId) throw new Error('Team ID is required.');
+    if (ttlMs <= 0) throw new Error('Invite expiration duration must be positive.');
+
+    const uid = user.uid;
+    const teamRef = doc(db, 'teams', teamId);
+    const memberRef = doc(db, 'users', `${uid}_${teamId}`);
+    const newToken = generateInviteToken();
+    const newInviteRef = doc(db, 'teamInvites', newToken);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + ttlMs);
+
+    const newInvite: TeamInvite = {
+      token: newToken,
+      teamId,
+      createdBy: uid,
+      createdAt: now,
+      expiresAt,
+      revoked: false
+    };
+
+    await runTransaction(db, async (transaction) => {
+      const teamSnap = await transaction.get(teamRef);
+      const memberSnap = await transaction.get(memberRef);
+
+      if (!teamSnap.exists()) {
+        throw new Error('Team not found.');
+      }
+
+      const teamData = teamSnap.data() as any;
+      const isTeamAdmin =
+        teamData?.adminId === uid ||
+        (memberSnap.exists() && memberSnap.data()?.role === 'admin');
+
+      if (!isTeamAdmin) {
+        throw new Error('Only team admins can rotate invite codes.');
+      }
+
+      const previousToken = typeof teamData?.activeInviteToken === 'string' ? teamData.activeInviteToken : null;
+      const previousInviteRef = previousToken ? doc(db, 'teamInvites', previousToken) : null;
+      const previousInviteSnap = previousInviteRef ? await transaction.get(previousInviteRef) : null;
+      const newInviteSnap = await transaction.get(newInviteRef);
+
+      if (newInviteSnap.exists()) {
+        throw new Error('Invite token collision occurred. Please try again.');
+      }
+
+      if (previousInviteRef && previousInviteSnap?.exists()) {
+        transaction.update(previousInviteRef, {
+          revoked: true,
+          revokedAt: now
+        });
+      }
+
+      transaction.set(newInviteRef, newInvite);
+      transaction.update(teamRef, {
+        activeInviteToken: newToken
+      });
+    });
+
+    return newInvite;
+  },
+
+  revokeTeamInvite: async (teamId: string, token?: string): Promise<void> => {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Not logged in');
+    if (!teamId) throw new Error('Team ID is required.');
+
+    const uid = user.uid;
+    const teamRef = doc(db, 'teams', teamId);
+    const memberRef = doc(db, 'users', `${uid}_${teamId}`);
+    const now = new Date();
+
+    await runTransaction(db, async (transaction) => {
+      const teamSnap = await transaction.get(teamRef);
+      const memberSnap = await transaction.get(memberRef);
+
+      if (!teamSnap.exists()) {
+        throw new Error('Team not found.');
+      }
+
+      const teamData = teamSnap.data() as any;
+      const isTeamAdmin =
+        teamData?.adminId === uid ||
+        (memberSnap.exists() && memberSnap.data()?.role === 'admin');
+
+      if (!isTeamAdmin) {
+        throw new Error('Only team admins can revoke invite codes.');
+      }
+
+      const targetToken = token ? authService.extractInviteCode(token) : teamData?.activeInviteToken;
+      if (!targetToken) return;
+
+      const inviteRef = doc(db, 'teamInvites', targetToken);
+      const inviteSnap = await transaction.get(inviteRef);
+
+      if (inviteSnap.exists()) {
+        transaction.update(inviteRef, {
+          revoked: true,
+          revokedAt: now
+        });
+      }
+
+      if (teamData?.activeInviteToken === targetToken) {
+        transaction.update(teamRef, {
+          activeInviteToken: null
+        });
+      }
+    });
+  },
+
+  joinTeam: async (rawInviteToken: string): Promise<AppUser> => {
     const user = auth.currentUser;
     if (!user) throw new Error('Not logged in');
     const uid = user.uid;
     const email = user.email!;
 
-    const teamId = authService.extractInviteCode(rawTeamId);
-    if (!teamId) throw new Error('Invalid invite code');
+    const { teamId } = await authService.validateInviteToken(rawInviteToken);
 
     const userDocId = getCanonicalUserDocId(uid, teamId);
     const userDocSnap = await getDoc(doc(db, 'users', userDocId));
@@ -432,19 +733,11 @@ export const authService = {
       }
     }
     const uid = cred.user.uid;
-    // Generate a random 8 char uppercase teamId
-    const teamId = Math.random().toString(36).substring(2, 10).toUpperCase();
+    const { teamId } = await createTeamWithInitialInvite({
+      teamName: params.teamName,
+      adminUid: uid
+    });
     const userDocId = getCanonicalUserDocId(uid, teamId);
-
-    const teamData: Team = {
-      id: teamId,
-      name: params.teamName,
-      adminId: uid,
-      memberIds: [userDocId],
-      createdAt: new Date()
-    };
-
-    await setDoc(doc(db, 'teams', teamId), teamData);
 
     const q = query(collection(db, 'users'), where('authUid', '==', uid));
     const existingSnap = await getDocs(q);
@@ -478,7 +771,9 @@ export const authService = {
     return user;
   },
 
-  signUpMember: async (params: { name: string; email: string; phone: string; password: string; teamId: string }): Promise<AppUser> => {
+  signUpMember: async (params: { name: string; email: string; phone: string; password: string; inviteToken?: string; teamId?: string }): Promise<AppUser> => {
+    const rawInviteToken = params.inviteToken ?? params.teamId ?? '';
+    const { teamId } = await authService.validateInviteToken(rawInviteToken);
     let cred;
     try {
       cred = await createUserWithEmailAndPassword(auth, params.email, params.password);
@@ -490,7 +785,7 @@ export const authService = {
       }
     }
     const uid = cred.user.uid;
-    const userDocId = getCanonicalUserDocId(uid, params.teamId);
+    const userDocId = getCanonicalUserDocId(uid, teamId);
 
     const q = query(collection(db, 'users'), where('authUid', '==', uid));
     const existingSnap = await getDocs(q);
@@ -507,7 +802,7 @@ export const authService = {
       email: params.email,
       phone: params.phone,
       role: 'user',
-      teamId: params.teamId,
+      teamId,
       walletBalance: 0.0,
       currency: 'PKR',
       hasPasswordSet: true,
@@ -525,7 +820,7 @@ export const authService = {
       }
       throw e;
     }
-    await updateDoc(doc(db, 'teams', params.teamId), {
+    await updateDoc(doc(db, 'teams', teamId), {
       memberIds: arrayUnion(userDocId)
     });
     try {
@@ -533,7 +828,7 @@ export const authService = {
     } catch (_) { }
 
     void notificationService.notify(
-      params.teamId,
+      teamId,
       'New Member Joined',
       `${params.name} joined the group.`
     ).catch(err => console.error('Failed to notify member signup:', err));
@@ -713,16 +1008,11 @@ export const authService = {
     if (!user) throw new Error('Not logged in');
     const uid = user.uid;
     const email = user.email!;
-    const teamId = Math.random().toString(36).substring(2, 10).toUpperCase();
-    const userDocId = getCanonicalUserDocId(uid, teamId);
-
-    await setDoc(doc(db, 'teams', teamId), {
-      id: teamId,
-      name: teamName,
-      adminId: uid,
-      memberIds: [userDocId],
-      createdAt: new Date()
+    const { teamId } = await createTeamWithInitialInvite({
+      teamName,
+      adminUid: uid
     });
+    const userDocId = getCanonicalUserDocId(uid, teamId);
 
     const q = query(collection(db, 'users'), where('authUid', '==', uid));
     const existingSnap = await getDocs(q);
