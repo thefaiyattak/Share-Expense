@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useShallow } from 'zustand/react/shallow';
 import { useStore, ToastType } from '../store/useStore';
 import { getThemeColors } from '../utils/theme';
+import { IconButton } from './ui';
 
 export default function CustomToast() {
   const { toast, darkMode } = useStore(
@@ -122,14 +123,20 @@ export default function CustomToast() {
     >
       <View style={[styles.toastCard, { backgroundColor: config.bg, borderColor: config.border }]}>
         <View style={styles.contentRow}>
-          <Ionicons name={config.icon} size={24} color={config.foreground} style={styles.icon} />
+          <Ionicons name={config.icon} size={24} color={config.foreground} style={styles.icon} accessible={false} importantForAccessibility="no-hide-descendants" />
           <View style={styles.textContainer}>
             <Text style={[styles.title, { color: config.foreground }]}>{titleText}</Text>
             <Text style={[styles.message, { color: colors.textPrimary }]}>{toast.message}</Text>
           </View>
-          <TouchableOpacity onPress={dismissToast} style={styles.closeBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Ionicons name="close" size={18} color={colors.textSecondary} />
-          </TouchableOpacity>
+          <IconButton
+            accessibilityLabel="Dismiss notification"
+            iconName="close"
+            iconSize={18}
+            iconColor={colors.textSecondary}
+            onPress={dismissToast}
+            style={styles.closeBtn}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          />
         </View>
 
         {/* 3 Seconds Progress Bar */}

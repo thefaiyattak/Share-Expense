@@ -9,6 +9,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { getThemeColors, AppColors } from '../utils/theme';
 import AccessibleModal, { AccessibleModalHeading } from './AccessibleModal';
+import { IconButton } from './ui';
 
 interface MonthPickerModalProps {
   visible: boolean;
@@ -92,31 +93,26 @@ export default function MonthPickerModal({
 
           {/* Year Navigation */}
           <View style={styles.yearRow}>
-            <TouchableOpacity
+            <IconButton
+              accessibilityLabel="Previous year"
+              iconName="chevron-back"
+              iconSize={20}
+              iconColor={colors.textPrimary}
               onPress={() => setViewYear(prev => prev - 1)}
               style={styles.yearNavBtn}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              accessibilityRole="button"
-              accessibilityLabel="Previous year"
-            >
-              <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
-            </TouchableOpacity>
+            />
             <Text style={[styles.yearText, { color: colors.textPrimary }]}>{viewYear}</Text>
-            <TouchableOpacity
+            <IconButton
+              accessibilityLabel="Next year"
+              iconName="chevron-forward"
+              iconSize={20}
+              iconColor={maxDate && viewYear >= maxDate.getFullYear() ? colors.textTertiary : colors.textPrimary}
               onPress={() => setViewYear(prev => prev + 1)}
               style={styles.yearNavBtn}
-              disabled={maxDate && viewYear >= maxDate.getFullYear()}
+              disabled={Boolean(maxDate && viewYear >= maxDate.getFullYear())}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              accessibilityRole="button"
-              accessibilityLabel="Next year"
-              accessibilityState={{ disabled: Boolean(maxDate && viewYear >= maxDate.getFullYear()) }}
-            >
-              <Ionicons
-                name="chevron-forward"
-                size={20}
-                color={maxDate && viewYear >= maxDate.getFullYear() ? colors.textTertiary : colors.textPrimary}
-              />
-            </TouchableOpacity>
+            />
           </View>
 
               {/* Months Grid */}
@@ -129,6 +125,10 @@ export default function MonthPickerModal({
                   return (
                     <TouchableOpacity
                       key={name}
+                      accessible={true}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${name} ${viewYear}`}
+                      accessibilityState={{ selected: isSelected, disabled }}
                       style={[
                         styles.monthCell,
                         isSelected && { backgroundColor: AppColors.primaryDark },
@@ -156,7 +156,12 @@ export default function MonthPickerModal({
 
               {/* Footer */}
               <View style={styles.footerRow}>
-                <TouchableOpacity onPress={onClose} style={styles.cancelBtn} accessibilityRole="button">
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel month selection"
+                  onPress={onClose}
+                  style={styles.cancelBtn}
+                >
                   <Text style={[styles.cancelBtnText, { color: AppColors.primaryDark }]}>CANCEL</Text>
                 </TouchableOpacity>
               </View>

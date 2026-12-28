@@ -13,6 +13,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useStore } from '../store/useStore';
 import { createThemedStyles, getThemeColors } from '../utils/theme';
 import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from './AccessibleModal';
+import { IconButton } from './ui';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
 
@@ -188,12 +189,17 @@ export default function AppTutorialModal({
             {/* Header */}
             <View style={styles.modalHeaderRow}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Ionicons name="book-outline" size={22} color={colors.primary} style={{ marginRight: 8 }} />
+                <Ionicons name="book-outline" size={22} color={colors.primary} style={{ marginRight: 8 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <AccessibleModalHeading style={styles.modalTitle}>App Tutorial & Guide</AccessibleModalHeading>
               </View>
-              <AccessibleModalCloseButton onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </AccessibleModalCloseButton>
+              <IconButton
+                accessibilityLabel="Close tutorial"
+                iconName="close"
+                iconSize={24}
+                iconColor={colors.textPrimary}
+                onPress={onClose}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              />
             </View>
 
             {/* Action Bar (Guide Step Count) */}
@@ -220,25 +226,27 @@ export default function AppTutorialModal({
                     {itemImgSrc ? (
                       <View style={{ width: '100%', position: 'relative' }}>
                         <TouchableOpacity
+                          accessibilityRole="button"
+                          accessibilityLabel={`Expand ${currentItem.title} image`}
                           activeOpacity={0.9}
                           onPress={() => setFullScreenImageSource(itemImgSrc)}
                           style={{ width: '100%', height: 380, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.surface, marginBottom: 14 }}
                         >
                           <Image source={itemImgSrc} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
                           <View style={{ position: 'absolute', bottom: 8, right: 8, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, flexDirection: 'row', alignItems: 'center' }}>
-                            <Ionicons name="expand-outline" size={14} color="#FFFFFF" style={{ marginRight: 4 }} />
+                            <Ionicons name="expand-outline" size={14} color="#FFFFFF" style={{ marginRight: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                             <Text style={{ fontSize: 11, color: '#FFFFFF', fontWeight: '600' }}>Tap to expand</Text>
                           </View>
                         </TouchableOpacity>
                         {!currentItem.isDefault && (
-                          <TouchableOpacity
+                          <IconButton
+                            accessibilityLabel={`Delete custom tutorial slide ${currentItem.title}`}
+                            iconName="trash-outline"
+                            iconSize={16}
+                            iconColor="#FFFFFF"
                             style={{ position: 'absolute', top: 8, right: 8, backgroundColor: '#D32F2F', padding: 8, borderRadius: 20 }}
                             onPress={() => handleDeleteCustomTutorial(currentItem.id)}
-                            accessibilityRole="button"
-                            accessibilityLabel="Delete custom tutorial slide"
-                          >
-                            <Ionicons name="trash-outline" size={16} color="#FFFFFF" />
-                          </TouchableOpacity>
+                          />
                         )}
                       </View>
                     ) : (
@@ -260,27 +268,38 @@ export default function AppTutorialModal({
             </ScrollView>
 
             {/* Slide Dots Indicator */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginVertical: 12, gap: 6 }}>
-              {combinedTutorials.map((_, idx) => (
-                <TouchableOpacity
-                  key={idx}
-                  onPress={() => setActiveTutorialIndex(idx)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Step ${idx + 1} of ${combinedTutorials.length}`}
-                  accessibilityState={{ selected: activeTutorialIndex === idx }}
-                  style={{
-                    width: activeTutorialIndex === idx ? 20 : 8,
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: activeTutorialIndex === idx ? colors.primary : colors.textSecondary + '40',
-                  }}
-                />
-              ))}
+            <View
+              accessibilityRole="tablist"
+              accessibilityLabel="Tutorial steps"
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginVertical: 12, gap: 6 }}
+            >
+              {combinedTutorials.map((slide, idx) => {
+                const isSelected = activeTutorialIndex === idx;
+                return (
+                  <TouchableOpacity
+                    key={slide.id || idx}
+                    accessible={true}
+                    accessibilityRole="tab"
+                    accessibilityLabel={`Step ${idx + 1} of ${combinedTutorials.length}: ${slide.title}`}
+                    accessibilityState={{ selected: isSelected }}
+                    onPress={() => setActiveTutorialIndex(idx)}
+                    style={{
+                      width: isSelected ? 20 : 8,
+                      height: 8,
+                      borderRadius: 4,
+                      backgroundColor: isSelected ? colors.primary : colors.textSecondary + '40',
+                    }}
+                  />
+                );
+              })}
             </View>
 
             {/* Navigation Controls */}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: 10 }}>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Previous tutorial step"
+                accessibilityState={{ disabled: activeTutorialIndex === 0 }}
                 disabled={activeTutorialIndex === 0}
                 style={{
                   flex: 1,
@@ -296,11 +315,13 @@ export default function AppTutorialModal({
                 }}
                 onPress={() => setActiveTutorialIndex(prev => Math.max(0, prev - 1))}
               >
-                <Ionicons name="chevron-back" size={16} color={colors.textPrimary} style={{ marginRight: 4 }} />
+                <Ionicons name="chevron-back" size={16} color={colors.textPrimary} style={{ marginRight: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <Text style={{ fontWeight: '700', color: colors.textPrimary }}>Previous</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={activeTutorialIndex < combinedTutorials.length - 1 ? 'Next tutorial step' : 'Finish tutorial'}
                 style={{
                   flex: 1,
                   paddingVertical: 12,
@@ -322,7 +343,7 @@ export default function AppTutorialModal({
                   {activeTutorialIndex < combinedTutorials.length - 1 ? 'Next' : 'Done'}
                 </Text>
                 {activeTutorialIndex < combinedTutorials.length - 1 && (
-                  <Ionicons name="chevron-forward" size={16} color="#FFFFFF" style={{ marginLeft: 4 }} />
+                  <Ionicons name="chevron-forward" size={16} color="#FFFFFF" style={{ marginLeft: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 )}
               </TouchableOpacity>
             </View>
@@ -340,12 +361,14 @@ export default function AppTutorialModal({
       >
         <View style={{ flex: 1, backgroundColor: '#000000', justifyContent: 'center', alignItems: 'center' }}>
           <AccessibleModalHeading visuallyHidden>Full Screen Image Preview</AccessibleModalHeading>
-          <AccessibleModalCloseButton
+          <IconButton
+            accessibilityLabel="Close full screen image"
+            iconName="close"
+            iconSize={26}
+            iconColor="#FFFFFF"
             style={{ position: 'absolute', top: 50, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.3)', padding: 10, borderRadius: 20 }}
             onPress={() => setFullScreenImageSource(null)}
-          >
-            <Ionicons name="close" size={26} color="#FFFFFF" />
-          </AccessibleModalCloseButton>
+          />
           {fullScreenImageSource && (
             <Image source={fullScreenImageSource} style={{ width: '100%', height: '90%' }} resizeMode="contain" />
           )}

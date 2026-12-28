@@ -17,6 +17,7 @@ import { expenseService, DEFAULT_EDIT_HISTORY_PAGE_SIZE } from '../services/expe
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardVisible } from '../utils/useKeyboardVisible';
 import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from './AccessibleModal';
+import { IconButton } from './ui';
 
 interface ChangeHistoryModalProps {
   visible: boolean;
@@ -235,12 +236,17 @@ export default function ChangeHistoryModal({ visible, onClose, entityId, trigger
           {/* Modal Header */}
           <View style={styles.headerRow}>
             <View style={styles.headerTitleGroup}>
-              <Ionicons name="time" size={22} color={colors.primary} />
+              <Ionicons name="time" size={22} color={colors.primary} accessible={false} importantForAccessibility="no-hide-descendants" />
               <AccessibleModalHeading style={styles.modalTitle}>Change Audit History</AccessibleModalHeading>
             </View>
-            <AccessibleModalCloseButton onPress={onClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={22} color={colors.textSecondary} />
-            </AccessibleModalCloseButton>
+            <IconButton
+              accessibilityLabel="Close change audit history"
+              iconName="close"
+              iconSize={22}
+              iconColor={colors.textSecondary}
+              onPress={onClose}
+              style={styles.closeBtn}
+            />
           </View>
 
           {loading ? (
@@ -279,6 +285,8 @@ export default function ChangeHistoryModal({ visible, onClose, entityId, trigger
           )}
 
           <TouchableOpacity 
+            accessibilityRole="button"
+            accessibilityLabel="Done"
             style={{ backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 12, width: '100%' }}
             onPress={onClose}
           >
