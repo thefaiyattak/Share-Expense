@@ -10,9 +10,9 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  Modal,
-  Image
+  Modal
 } from 'react-native';
+import { AccessibleImage } from '../../components/AccessibleImage';
 import { authService } from '../../services/authService';
 import { useStore } from '../../store/useStore';
 import { getThemeColors } from '../../utils/theme';
@@ -225,8 +225,9 @@ export default function LoginScreen() {
       <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
         {/* Header Logo */}
         <View style={styles.header}>
-          <Image
+          <AccessibleImage
             source={require('../../../assets/icon.png')}
+            decorative={true}
             style={{ width: 100, height: 100, marginBottom: 12, borderRadius: 20, backgroundColor: '#FFFFFF' }}
           />
           <Text style={styles.title}>Share Expense</Text>

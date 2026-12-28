@@ -8,8 +8,8 @@ import {
   Alert,
   RefreshControl,
   Platform,
-  Image,
 } from 'react-native';
+import { AccessibleAvatar } from '../../components/AccessibleAvatar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -270,7 +270,7 @@ export default function MoneyCircleScreen() {
                   <View style={styles.memberCardTop}>
                     <View style={styles.memberAvatar}>
                       {member.profileImageUrl ? (
-                        <Image source={{ uri: member.profileImageUrl }} style={styles.memberAvatarImage} />
+                        <AccessibleAvatar source={{ uri: member.profileImageUrl }} imageStyle={styles.memberAvatarImage} />
                       ) : (
                         <Text style={styles.memberAvatarText}>{initials}</Text>
                       )}

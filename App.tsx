@@ -1,6 +1,6 @@
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import React, { useEffect, useState } from 'react';
-import { View, ActivityIndicator, StyleSheet, LogBox, Animated, Image, Text, Alert, Modal, TouchableOpacity } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, LogBox, Animated, Text, Alert, Modal, TouchableOpacity } from 'react-native';
 
 LogBox.ignoreLogs([
   'InteractionManager has been deprecated',
@@ -26,6 +26,7 @@ import { useStore } from './src/store/useStore';
 import { getThemeColors } from './src/utils/theme';
 
 import CustomToast from './src/components/CustomToast';
+import { AccessibleImage } from './src/components/AccessibleImage';
 
 // Import Screens
 import LoginScreen from './src/screens/auth/LoginScreen';
@@ -327,8 +328,9 @@ export default function App() {
             pointerEvents={initializing ? 'auto' : 'none'}
           >
             <View style={{ width: 140, height: 140, backgroundColor: '#FFFFFF', borderRadius: 28, justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 10, elevation: 4 }}>
-              <Image
+              <AccessibleImage
                 source={require('./assets/icon.png')}
+                decorative={true}
                 style={{
                   width: 120,
                   height: 120,

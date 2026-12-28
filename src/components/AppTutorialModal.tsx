@@ -6,9 +6,9 @@ import {
   TouchableOpacity,
   ScrollView,
   Modal,
-  Image,
   Alert,
 } from 'react-native';
+import { AccessibleImage } from './AccessibleImage';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useStore } from '../store/useStore';
@@ -220,7 +220,12 @@ export default function AppTutorialModal({
                           onPress={() => setFullScreenImageSource(itemImgSrc)}
                           style={{ width: '100%', height: 380, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.surface, marginBottom: 14 }}
                         >
-                          <Image source={itemImgSrc} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+                          <AccessibleImage
+                            source={itemImgSrc}
+                            alt={`Tutorial screenshot: ${currentItem.title}`}
+                            style={{ width: '100%', height: '100%' }}
+                            resizeMode="contain"
+                          />
                           <View style={{ position: 'absolute', bottom: 8, right: 8, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, flexDirection: 'row', alignItems: 'center' }}>
                             <Ionicons name="expand-outline" size={14} color="#FFFFFF" style={{ marginRight: 4 }} />
                             <Text style={{ fontSize: 11, color: '#FFFFFF', fontWeight: '600' }}>Tap to expand</Text>
@@ -336,7 +341,16 @@ export default function AppTutorialModal({
             <Ionicons name="close" size={26} color="#FFFFFF" />
           </TouchableOpacity>
           {fullScreenImageSource && (
-            <Image source={fullScreenImageSource} style={{ width: '100%', height: '90%' }} resizeMode="contain" />
+            <AccessibleImage
+              source={fullScreenImageSource}
+              alt={
+                combinedTutorials[activeTutorialIndex]?.title
+                  ? `Full screen tutorial screenshot: ${combinedTutorials[activeTutorialIndex].title}`
+                  : 'Full screen tutorial screenshot'
+              }
+              style={{ width: '100%', height: '90%' }}
+              resizeMode="contain"
+            />
           )}
         </View>
       </Modal>
