@@ -2,92 +2,109 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Platform, Alert } from 'react-native';
-import { AppUser, Expense } from '../models/types';
+import type { AppUser, Expense } from '../models/types';
 
-export const pdfService = {
-  generatePdf: async (params: {
-    users: AppUser[];
-    expenses: Expense[];
-    dateRange: string;
-    teamName: string;
-    currency?: string;
-    targetUserId?: string;
-    skipShare?: boolean;
-    monthKey?: string;
-  }): Promise<string> => {
-    const currency = params.currency || 'PKR';
-    
-    // Filter by targetUserId if provided (for individual member report)
-    const filteredExpenses = params.targetUserId
-      ? params.expenses.filter((e) => e.userId === params.targetUserId)
-      : params.expenses;
-      
-    const filteredUsers = params.targetUserId
-      ? params.users.filter((u) => u.id === params.targetUserId)
-      : params.users;
+const HTML_ESCAPE_MAP: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
 
-    const total = filteredExpenses.reduce((sum, e) => sum + ((Number(e.price) || 0) * (parseFloat(e.quantity) || 1)), 0);
+export function escapeHtml(value: unknown): string {
+  if (value === null || value === undefined) {
+    return '';
+  }
+  return String(value).replace(/[&<>"']/g, (char) => HTML_ESCAPE_MAP[char]);
+}
 
-    const formatter = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
-    const formatAmt = (num: number) => `${currency} ${formatter.format(num)}`;
+export interface PdfStatementParams {
+  users: AppUser[];
+  expenses: Expense[];
+  dateRange: string;
+  teamName: string;
+  currency?: string;
+  targetUserId?: string;
+  skipShare?: boolean;
+  monthKey?: string;
+}
 
-    const currentKey = params.monthKey || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
-    const getUserMonthWallet = (u: AppUser) => {
-      if (u?.monthlyWallets && u.monthlyWallets[currentKey] !== undefined) {
-        return u.monthlyWallets[currentKey];
-      }
-      if (currentKey === '2026-08' && (!u?.monthlyWallets || Object.keys(u.monthlyWallets).length === 0)) {
-        return u.walletBalance || 0;
-      }
-      return 0;
-    };
+export function buildStatementHtml(params: PdfStatementParams): string {
+  const currency = params.currency || 'PKR';
 
-    // Build Members Table HTML
-    let membersRows = '';
-    filteredUsers.forEach((u) => {
-      const spent = filteredExpenses
-        .filter((e) => e.userId === u.id)
-        .reduce((sum, e) => sum + ((Number(e.price) || 0) * (parseFloat(e.quantity) || 1)), 0);
-      const userWallet = getUserMonthWallet(u);
-      const balance = userWallet - spent;
-      membersRows += `
+  // Filter by targetUserId if provided (for individual member report)
+  const filteredExpenses = params.targetUserId
+    ? params.expenses.filter((e) => e.userId === params.targetUserId)
+    : params.expenses;
+
+  const filteredUsers = params.targetUserId
+    ? params.users.filter((u) => u.id === params.targetUserId)
+    : params.users;
+
+  const total = filteredExpenses.reduce((sum, e) => sum + ((Number(e.price) || 0) * (parseFloat(e.quantity) || 1)), 0);
+
+  const formatter = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
+  const formatAmt = (num: number) => `${escapeHtml(currency)} ${formatter.format(num)}`;
+
+  const currentKey = params.monthKey || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+  const getUserMonthWallet = (u: AppUser) => {
+    if (u?.monthlyWallets && u.monthlyWallets[currentKey] !== undefined) {
+      return u.monthlyWallets[currentKey];
+    }
+    if (currentKey === '2026-08' && (!u?.monthlyWallets || Object.keys(u.monthlyWallets).length === 0)) {
+      return u.walletBalance || 0;
+    }
+    return 0;
+  };
+
+  // Build Members Table HTML
+  let membersRows = '';
+  filteredUsers.forEach((u) => {
+    const spent = filteredExpenses
+      .filter((e) => e.userId === u.id)
+      .reduce((sum, e) => sum + ((Number(e.price) || 0) * (parseFloat(e.quantity) || 1)), 0);
+    const userWallet = getUserMonthWallet(u);
+    const balance = userWallet - spent;
+    membersRows += `
         <tr>
-          <td>${u.name}</td>
+          <td>${escapeHtml(u.name)}</td>
           <td>${formatAmt(spent)}</td>
           <td>${formatAmt(userWallet)}</td>
           <td style="color: ${balance < 0 ? '#E53935' : '#2E7D32'}">${formatAmt(balance)}</td>
         </tr>
       `;
-    });
+  });
 
-    // Build Expenses Table HTML
-    let expenseRows = '';
-    filteredExpenses.forEach((e) => {
-      const expDate = new Date(e.date);
-      const datePart = expDate.toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      });
-      const timePart = expDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-      const dateStr = `${datePart} ${timePart}`;
-      expenseRows += `
+  // Build Expenses Table HTML
+  let expenseRows = '';
+  filteredExpenses.forEach((e) => {
+    const expDate = new Date(e.date);
+    const datePart = expDate.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+    const timePart = expDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+    const dateStr = `${datePart} ${timePart}`;
+    const categoryText = e.category === null || e.category === undefined ? '' : String(e.category).toUpperCase();
+    expenseRows += `
         <tr>
-          <td>${dateStr}</td>
-          <td>${e.itemName}</td>
-          <td>${e.quantity}</td>
+          <td>${escapeHtml(dateStr)}</td>
+          <td>${escapeHtml(e.itemName)}</td>
+          <td>${escapeHtml(e.quantity)}</td>
           <td>${formatAmt((Number(e.price) || 0) * (parseFloat(e.quantity) || 1))}</td>
-          <td>${e.category.toUpperCase()}</td>
-          <td>${e.userName}</td>
+          <td>${escapeHtml(categoryText)}</td>
+          <td>${escapeHtml(e.userName)}</td>
         </tr>
       `;
-    });
+  });
 
-    const reportTitle = params.targetUserId && filteredUsers.length > 0
-      ? `${filteredUsers[0].name}'s Statement`
-      : 'Collective Statement';
+  const reportTitle = params.targetUserId && filteredUsers.length > 0
+    ? `${filteredUsers[0].name ?? ''}'s Statement`
+    : 'Collective Statement';
 
-    const htmlContent = `
+  return `
       <!DOCTYPE html>
       <html>
       <head>
@@ -183,10 +200,10 @@ export const pdfService = {
       <body>
         <div class="header">
           <div>
-            <div class="title">${params.teamName}</div>
-            <div class="period">Period: ${params.dateRange} | Run: ${new Date().toLocaleDateString()}</div>
+            <div class="title">${escapeHtml(params.teamName)}</div>
+            <div class="period">Period: ${escapeHtml(params.dateRange)} | Run: ${escapeHtml(new Date().toLocaleDateString())}</div>
           </div>
-          <div class="subtitle">${reportTitle}</div>
+          <div class="subtitle">${escapeHtml(reportTitle)}</div>
         </div>
 
         <div class="stats-container">
@@ -241,7 +258,7 @@ export const pdfService = {
                 const isPos = net >= 0;
                 return `
                   <tr>
-                    <td><strong>${u.name}</strong></td>
+                    <td><strong>${escapeHtml(u.name)}</strong></td>
                     <td>${formatAmt(totalContributed)} (${formatAmt(userWallet)} + ${formatAmt(spent)})</td>
                     <td>${formatAmt(Math.round(total / (filteredUsers.length || 1)))}</td>
                     <td style="color: ${isPos ? '#2E7D32' : '#E53935'}; font-weight: bold;">
@@ -280,6 +297,11 @@ export const pdfService = {
       </body>
       </html>
     `;
+}
+
+export const pdfService = {
+  generatePdf: async (params: PdfStatementParams): Promise<string> => {
+    const htmlContent = buildStatementHtml(params);
 
     const { uri } = await Print.printToFileAsync({ html: htmlContent });
     if (!params.skipShare && (await Sharing.isAvailableAsync())) {
