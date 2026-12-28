@@ -299,15 +299,108 @@ export default function SettingsScreen() {
     );
   };
 
-  const handleCopyTeamId = async (teamId: string) => {
-    await Clipboard.setStringAsync(teamId);
+  const handleCopyTeamId = async (inviteToken?: string | null, isTeamAdmin: boolean = false) => {
+    if (!inviteToken) {
+      Alert.alert(
+        'No Active Invite',
+        isTeamAdmin
+          ? 'No active invite code. Open Manage Group to generate a new invite code.'
+          : 'No active invite code. Ask a group admin to generate one.'
+      );
+      return;
+    }
+    await Clipboard.setStringAsync(inviteToken);
     Alert.alert('Copied', 'Invite code copied to clipboard!');
   };
 
-  const handleShareTeamId = (teamId: string) => {
+  const handleShareTeamId = (inviteToken?: string | null, isTeamAdmin: boolean = false) => {
+    if (!inviteToken) {
+      Alert.alert(
+        'No Active Invite',
+        isTeamAdmin
+          ? 'No active invite code. Open Manage Group to generate a new invite code.'
+          : 'No active invite code. Ask a group admin to generate one.'
+      );
+      return;
+    }
     Share.share({
-      message: `Join my group on Share Expense!\n\nInvite Code:\n${teamId}`,
+      message: `Join my group on Share Expense!\n\nInvite Code:\n${inviteToken}`,
     });
+  };
+
+  const handleRotateInviteCode = async (team: any) => {
+    if (!team || (team.role || '').toLowerCase() !== 'admin') {
+      Alert.alert('Access Denied', 'Only team admins can rotate invite codes.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const newInvite = await authService.rotateTeamInvite(team.teamId);
+      const email = currentAppUser?.email;
+      if (email) {
+        const teams = await authService.getUserTeams(email);
+        setUserTeams(teams);
+        const updatedTeam = teams.find(t => t.teamId === team.teamId);
+        if (updatedTeam && selectedGroup?.teamId === team.teamId) {
+          setSelectedGroup(updatedTeam);
+        }
+      } else if (selectedGroup?.teamId === team.teamId) {
+        setSelectedGroup({
+          ...selectedGroup,
+          inviteToken: newInvite.token,
+          inviteExpiresAt: newInvite.expiresAt.toISOString(),
+        });
+      }
+      Alert.alert('Invite Code Updated', 'A new invite code has been generated and any previous code has been revoked.');
+    } catch (e: any) {
+      Alert.alert('Error', e.message || 'Failed to rotate invite code');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRevokeInviteCode = (team: any) => {
+    if (!team || (team.role || '').toLowerCase() !== 'admin') {
+      Alert.alert('Access Denied', 'Only team admins can revoke invite codes.');
+      return;
+    }
+    Alert.alert(
+      'Revoke Invite Code',
+      'Revoking this invite code will immediately prevent anyone from joining with it until you generate a new one.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Revoke',
+          style: 'destructive',
+          onPress: async () => {
+            setLoading(true);
+            try {
+              await authService.revokeTeamInvite(team.teamId);
+              const email = currentAppUser?.email;
+              if (email) {
+                const teams = await authService.getUserTeams(email);
+                setUserTeams(teams);
+                const updatedTeam = teams.find(t => t.teamId === team.teamId);
+                if (updatedTeam && selectedGroup?.teamId === team.teamId) {
+                  setSelectedGroup(updatedTeam);
+                }
+              } else if (selectedGroup?.teamId === team.teamId) {
+                setSelectedGroup({
+                  ...selectedGroup,
+                  inviteToken: null,
+                  inviteExpiresAt: null,
+                });
+              }
+              Alert.alert('Invite Revoked', 'The active invite code has been revoked.');
+            } catch (e: any) {
+              Alert.alert('Error', e.message || 'Failed to revoke invite code');
+            } finally {
+              setLoading(false);
+            }
+          }
+        }
+      ]
+    );
   };
 
   const selectCurrency = (symbol: string) => {
@@ -378,7 +471,7 @@ export default function SettingsScreen() {
         const teams = await authService.getUserTeams(email);
         setUserTeams(teams);
 
-        const newTeam = teams.find(t => t.teamId === cleanCode);
+        const newTeam = teams.find(t => t.teamId === joinedUser.teamId);
         if (newTeam) {
           const switchedUser = await authService.switchActiveTeam(newTeam.userDocId);
           setCurrentAppUser(switchedUser);
@@ -1310,14 +1403,14 @@ export default function SettingsScreen() {
                                   </Text>
                                 </View>
                               </View>
-                              <Text style={styles.inviteCodeLabel}>Invite Code: <Text style={styles.inviteCodeVal}>{team.teamId}</Text></Text>
+                              <Text style={styles.inviteCodeLabel} numberOfLines={1} ellipsizeMode="middle">Invite Code: <Text style={styles.inviteCodeVal}>{team.inviteToken || 'No active invite'}</Text></Text>
                             </View>
 
                             <View style={styles.groupActionsCol}>
-                              <TouchableOpacity onPress={() => handleCopyTeamId(team.teamId)} style={styles.actionIconBtn}>
+                              <TouchableOpacity onPress={() => handleCopyTeamId(team.inviteToken, isAdmin)} style={styles.actionIconBtn}>
                                 <Ionicons name="copy-outline" size={16} color={colors.textSecondary} />
                               </TouchableOpacity>
-                              <TouchableOpacity onPress={() => handleShareTeamId(team.teamId)} style={styles.actionIconBtn}>
+                              <TouchableOpacity onPress={() => handleShareTeamId(team.inviteToken, isAdmin)} style={styles.actionIconBtn}>
                                 <Ionicons name="share-social-outline" size={16} color={colors.textSecondary} />
                               </TouchableOpacity>
                               <TouchableOpacity
@@ -1367,14 +1460,14 @@ export default function SettingsScreen() {
                                 </Text>
                               </View>
                             </View>
-                            <Text style={styles.inviteCodeLabel}>Invite Code: <Text style={styles.inviteCodeVal}>{team.teamId}</Text></Text>
+                            <Text style={styles.inviteCodeLabel} numberOfLines={1} ellipsizeMode="middle">Invite Code: <Text style={styles.inviteCodeVal}>{team.inviteToken || 'No active invite'}</Text></Text>
                           </View>
 
                           <View style={styles.groupActionsCol}>
-                            <TouchableOpacity onPress={() => handleCopyTeamId(team.teamId)} style={styles.actionIconBtn}>
+                            <TouchableOpacity onPress={() => handleCopyTeamId(team.inviteToken, true)} style={styles.actionIconBtn}>
                               <Ionicons name="copy-outline" size={16} color={colors.textSecondary} />
                             </TouchableOpacity>
-                            <TouchableOpacity onPress={() => handleShareTeamId(team.teamId)} style={styles.actionIconBtn}>
+                            <TouchableOpacity onPress={() => handleShareTeamId(team.inviteToken, true)} style={styles.actionIconBtn}>
                               <Ionicons name="share-social-outline" size={16} color={colors.textSecondary} />
                             </TouchableOpacity>
                             <TouchableOpacity
@@ -1422,14 +1515,14 @@ export default function SettingsScreen() {
                                 </Text>
                               </View>
                             </View>
-                            <Text style={styles.inviteCodeLabel}>Invite Code: <Text style={styles.inviteCodeVal}>{team.teamId}</Text></Text>
+                            <Text style={styles.inviteCodeLabel} numberOfLines={1} ellipsizeMode="middle">Invite Code: <Text style={styles.inviteCodeVal}>{team.inviteToken || 'No active invite'}</Text></Text>
                           </View>
 
                           <View style={styles.groupActionsCol}>
-                            <TouchableOpacity onPress={() => handleCopyTeamId(team.teamId)} style={styles.actionIconBtn}>
+                            <TouchableOpacity onPress={() => handleCopyTeamId(team.inviteToken, false)} style={styles.actionIconBtn}>
                               <Ionicons name="copy-outline" size={16} color={colors.textSecondary} />
                             </TouchableOpacity>
-                            <TouchableOpacity onPress={() => handleShareTeamId(team.teamId)} style={styles.actionIconBtn}>
+                            <TouchableOpacity onPress={() => handleShareTeamId(team.inviteToken, false)} style={styles.actionIconBtn}>
                               <Ionicons name="share-social-outline" size={16} color={colors.textSecondary} />
                             </TouchableOpacity>
                             <TouchableOpacity
@@ -1684,6 +1777,57 @@ export default function SettingsScreen() {
                   </TouchableOpacity>
                 </View>
               </View>
+
+              {/* Admin-only Invite Code Management */}
+              {(selectedGroup?.role || '').toLowerCase() === 'admin' && (
+                <View style={styles.editorSection}>
+                  <Text style={styles.editorSecTitle}>Group Invite Code</Text>
+                  <View style={[styles.modalInput, { marginBottom: 8, paddingVertical: 10 }]}>
+                    <Text style={[styles.inviteCodeVal, { fontSize: 13 }]} selectable>
+                      {selectedGroup?.inviteToken || 'No active invite code'}
+                    </Text>
+                    {selectedGroup?.inviteToken && selectedGroup?.inviteExpiresAt && (
+                      <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: 4 }}>
+                        Expires: {new Date(selectedGroup.inviteExpiresAt).toLocaleDateString()}
+                      </Text>
+                    )}
+                  </View>
+                  <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
+                    {selectedGroup?.inviteToken && (
+                      <>
+                        <TouchableOpacity
+                          style={[styles.renameBtn, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
+                          onPress={() => handleCopyTeamId(selectedGroup.inviteToken, true)}
+                        >
+                          <Text style={[styles.renameBtnText, { color: colors.textPrimary }]}>Copy</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[styles.renameBtn, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
+                          onPress={() => handleShareTeamId(selectedGroup.inviteToken, true)}
+                        >
+                          <Text style={[styles.renameBtnText, { color: colors.textPrimary }]}>Share</Text>
+                        </TouchableOpacity>
+                      </>
+                    )}
+                    <TouchableOpacity
+                      style={styles.renameBtn}
+                      onPress={() => handleRotateInviteCode(selectedGroup)}
+                    >
+                      <Text style={styles.renameBtnText}>
+                        {selectedGroup?.inviteToken ? 'Rotate Code' : 'Generate Code'}
+                      </Text>
+                    </TouchableOpacity>
+                    {selectedGroup?.inviteToken && (
+                      <TouchableOpacity
+                        style={[styles.renameBtn, { backgroundColor: colors.error }]}
+                        onPress={() => handleRevokeInviteCode(selectedGroup)}
+                      >
+                        <Text style={styles.renameBtnText}>Revoke</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
+              )}
 
               {/* Add member to group */}
               <View style={styles.editorSection}>
@@ -2031,12 +2175,12 @@ export default function SettingsScreen() {
         >
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
             <Text style={styles.modalTitle}>Join a group</Text>
-            <Text style={styles.modalSubtitle}>Enter the invite code (Team ID) provided by the group admin.</Text>
+            <Text style={styles.modalSubtitle}>Enter the invite code provided by the group admin.</Text>
 
             <View style={{ position: 'relative', justifyContent: 'center', marginBottom: 16 }}>
               <TextInput
                 style={[styles.modalInput, { paddingRight: 80, marginBottom: 0 }]}
-                placeholder="Invite Code (e.g. A1B2C3D4)"
+                placeholder="Paste invite code"
                 placeholderTextColor={colors.textSecondary}
                 value={inviteCodeInput}
                 onChangeText={(txt) => setInviteCodeInput(authService.extractInviteCode(txt))}

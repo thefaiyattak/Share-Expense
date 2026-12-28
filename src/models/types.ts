@@ -28,7 +28,18 @@ export interface Team {
   name: string;
   adminId: string;
   memberIds: string[];
+  activeInviteToken?: string | null;
   createdAt: Date;
+}
+
+export interface TeamInvite {
+  token: string;
+  teamId: string;
+  createdBy: string;
+  createdAt: Date;
+  expiresAt: Date;
+  revoked: boolean;
+  revokedAt?: Date;
 }
 
 export interface Expense {
