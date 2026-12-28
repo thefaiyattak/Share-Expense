@@ -18,7 +18,7 @@ import {
   QueryDocumentSnapshot,
   DocumentData
 } from 'firebase/firestore';
-import { db } from './firebase';
+import { db, auth } from './firebase';
 import type { Expense, Attendance, EditHistory, MealCategory } from '../models/types';
 import { notificationService, NOTIFICATION_TTL_MS } from './notificationService';
 import { getLiveExpensesWindowStart } from '../utils/expenseRange';
@@ -323,6 +323,7 @@ export const expenseService = {
         desc: `${params.userName} updated ${params.itemName || params.entityType}`,
         notifType,
         isTargeted: false,
+        ...(auth.currentUser?.uid ? { senderUid: auth.currentUser.uid } : {}),
         createdAt: Timestamp.fromMillis(nowMs),
         expiresAt: Timestamp.fromMillis(nowMs + NOTIFICATION_TTL_MS)
       });

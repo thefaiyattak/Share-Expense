@@ -1,0 +1,28 @@
+{
+  "name": "share-expense-functions",
+  "version": "1.0.0",
+  "description": "Firebase Cloud Functions for Share Expense push notifications",
+  "main": "lib/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run test/pushDispatcher.test.ts",
+    "test:rules": "vitest run test/firestore.rules.test.ts",
+    "test:all": "vitest run"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.4.0",
+    "firebase-functions": "^6.3.2"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "@types/node": "^22.15.0",
+    "firebase": "^12.16.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.4"
+  },
+  "private": true
+}

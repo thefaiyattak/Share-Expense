@@ -234,6 +234,7 @@ const resolveAppUserFromSnapshot = async (snap: any, uid: string): Promise<AppUs
         title: 'Account Restored',
         desc: `${data.name || 'A member'} has logged back in and restored their account.`,
         isTargeted: false,
+        ...(auth.currentUser?.uid ? { senderUid: auth.currentUser.uid } : {}),
         createdAt: Timestamp.fromMillis(nowMs),
         expiresAt: Timestamp.fromMillis(nowMs + NOTIFICATION_TTL_MS)
       });
@@ -1192,6 +1193,7 @@ export const authService = {
         title: 'Account Deletion',
         desc: `${userData.name || 'A member'} has scheduled their account for permanent deletion. Their data will remain visible for 30 days.`,
         isTargeted: false,
+        ...(auth.currentUser?.uid ? { senderUid: auth.currentUser.uid } : {}),
         createdAt: Timestamp.fromMillis(nowMs),
         expiresAt: Timestamp.fromMillis(nowMs + NOTIFICATION_TTL_MS)
       });

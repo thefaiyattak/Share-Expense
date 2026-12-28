@@ -2,13 +2,16 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
     // -------------------------------------------------------------------------
     // Helper Functions
     // -------------------------------------------------------------------------
 
     function isSignedIn() {
       return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
     }
 
     function memberDocPath(uid, teamId) {
@@ -155,6 +158,7 @@ service cloud.firestore {
 
       allow create: if isSignedIn()
         && request.resource.data.authUid == request.auth.uid
+        && !('pushToken' in request.resource.data)
         && request.resource.data.walletBalance == 0
         && !('monthlyWallets' in request.resource.data)
         && (
@@ -183,6 +187,8 @@ service cloud.firestore {
 
       allow update: if isSignedIn()
         && request.resource.data.authUid == resource.data.authUid
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['pushToken'])
+            || !('pushToken' in request.resource.data))
         && (
           // Personal workspace doc (no team): owner may update profile and personal wallet
           (
@@ -288,7 +294,10 @@ service cloud.firestore {
           || (request.auth.uid + '_' + resource.data.teamId) in resource.data.targetUserIds
         );
 
-      allow create: if isTeamOrPersonalMember(request.resource.data.teamId);
+      allow create: if isTeamOrPersonalMember(request.resource.data.teamId)
+        && request.resource.data.senderUid == request.auth.uid
+        && request.resource.data.teamId is string
+        && request.resource.data.teamId.size() > 0;
 
       allow update: if false;
 
@@ -390,6 +399,13 @@ service cloud.firestore {
         (request.auth.uid == userId && isTeamOrPersonalMember(request.resource.data.teamId)) ||
         (isTeamMember(request.resource.data.teamId) && isUidTeamMember(userId, request.resource.data.teamId))
       );
+    }
+
+    // -------------------------------------------------------------------------
+    // 6c. Private Per-User Subcollection (Push Tokens & Notification Preferences)
+    // -------------------------------------------------------------------------
+    match /users/{uid}/private/{docId} {
+      allow read, write: if isOwner(uid);
     }
 
     // -------------------------------------------------------------------------

@@ -262,10 +262,7 @@ export default function SettingsScreen() {
     appStorage.setItem('notif_settings', JSON.stringify(updated)).catch(console.error);
     appStorage.setItem('@app_notification_settings', JSON.stringify(updated)).catch(console.error);
 
-    if (currentAppUser?.id) {
-      const userRef = doc(db, 'users', currentAppUser.id);
-      updateDoc(userRef, { notifSettings: updated }).catch(() => {});
-    }
+    notificationService.syncNotificationSettings(updated).catch(() => {});
   };
 
   useEffect(() => {

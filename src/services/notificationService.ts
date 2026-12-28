@@ -1,5 +1,6 @@
-import { collection, setDoc, doc, getDoc, getDocs, query, where, orderBy, limit, updateDoc, writeBatch, Timestamp } from 'firebase/firestore';
-import { db, auth } from './firebase';
+import { collection, setDoc, doc, getDocs, query, where, orderBy, limit, updateDoc, deleteField, writeBatch, Timestamp } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
+import { db, auth, functions } from './firebase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
@@ -17,6 +18,18 @@ const cleanedTeamsInSession = new Set<string>();
 
 export type NotificationType = 'newExpense' | 'editExpense' | 'newMember' | 'walletUpdates' | 'adjustments' | 'transfers' | 'monthlyReports' | 'moneyCircle';
 
+export interface NotificationSettings {
+  masterEnabled: boolean;
+  newExpense: boolean;
+  editExpense: boolean;
+  newMember: boolean;
+  walletUpdates: boolean;
+  adjustments: boolean;
+  transfers: boolean;
+  monthlyReports: boolean;
+  moneyCircle: boolean;
+}
+
 let Notifications: typeof import('expo-notifications') | null = null;
 
 try {
@@ -33,6 +46,20 @@ try {
 } catch (e) {
   console.log('Native push notification module load skipped:', e);
 }
+
+const getPrivatePushConfigRef = (authUid: string) =>
+  doc(db, 'users', authUid, 'private', 'pushConfig');
+
+const scrubLegacyPushToken = async (userDocId: string) => {
+  if (!userDocId) return;
+  try {
+    await updateDoc(doc(db, 'users', userDocId), {
+      pushToken: deleteField(),
+    });
+  } catch {
+    // Document may not exist or legacy field may already be absent
+  }
+};
 
 export const notificationService = {
   initPushNotifications: async () => {
@@ -61,6 +88,12 @@ export const notificationService = {
       return null;
     }
     try {
+      const authUid = auth.currentUser?.uid;
+      if (!authUid) {
+        console.log('Cannot register push notifications without an authenticated user');
+        return null;
+      }
+
       if (Platform.OS === 'android') {
         await Notifications.setNotificationChannelAsync('default', {
           name: 'default',
@@ -90,34 +123,32 @@ export const notificationService = {
 
       if (token) {
         const savedSettingsStr = await appStorage.getItem('notif_settings');
-        let notifSettings = null;
+        let notifSettings: Partial<NotificationSettings> | null = null;
         if (savedSettingsStr) {
           try { notifSettings = JSON.parse(savedSettingsStr); } catch (e) {}
         }
-        
-        const updatePayload: any = { pushToken: token };
+
+        const updatePayload: Record<string, any> = {
+          pushToken: token,
+          updatedAt: Timestamp.now(),
+        };
         if (notifSettings) {
           updatePayload.notifSettings = notifSettings;
         }
 
-        // Save to primary userId doc
+        // Write push token & notification preferences exclusively to user's private subcollection
+        const privateConfigRef = getPrivatePushConfigRef(authUid);
+        await setDoc(privateConfigRef, updatePayload, { merge: true });
+
+        // Migrate/scrub legacy pushToken fields from shared users documents so peers cannot read them
         if (userId) {
-          const userRef = doc(db, 'users', userId);
-          await updateDoc(userRef, updatePayload).catch(async () => {
-            await setDoc(userRef, updatePayload, { merge: true });
-          });
+          await scrubLegacyPushToken(userId);
+        }
+        if (authUid !== userId) {
+          await scrubLegacyPushToken(authUid);
         }
 
-        // Save to Firebase auth.currentUser.uid if distinct
-        const authUid = auth.currentUser?.uid;
-        if (authUid && authUid !== userId) {
-          const authUserRef = doc(db, 'users', authUid);
-          await updateDoc(authUserRef, updatePayload).catch(async () => {
-            await setDoc(authUserRef, updatePayload, { merge: true });
-          });
-        }
-
-        console.log('Expo push token registered successfully:', token);
+        console.log('Expo push token registered securely in private pushConfig');
       }
       return token;
     } catch (e: any) {
@@ -126,18 +157,36 @@ export const notificationService = {
     }
   },
 
+  syncNotificationSettings: async (notifSettings: Partial<NotificationSettings>) => {
+    const authUid = auth.currentUser?.uid;
+    if (!authUid) return;
+
+    const privateConfigRef = getPrivatePushConfigRef(authUid);
+    await setDoc(
+      privateConfigRef,
+      {
+        notifSettings,
+        updatedAt: Timestamp.now(),
+      },
+      { merge: true }
+    );
+  },
+
   notify: async (
-    teamId: string, 
-    title: string, 
-    desc: string, 
-    notifType?: NotificationType, 
+    teamId: string,
+    title: string,
+    desc: string,
+    notifType?: NotificationType,
     targetUserIds?: string[]
   ) => {
     if (!teamId) return;
 
     const typeKey = notifType || 'newExpense';
+    const senderUid = auth.currentUser?.uid;
 
-    // 1. ALWAYS write to Firestore (ensures in-app menu and unread notification count badge work)
+    // Write notification record to Firestore; the backend Cloud Function
+    // (`onNotificationCreated`) validates team membership, checks recipient
+    // preferences in `users/{uid}/private/pushConfig`, and dispatches Expo pushes.
     try {
       const recipientBaseIds = getRecipientBaseUserIds(targetUserIds);
       const nowMs = Date.now();
@@ -155,6 +204,7 @@ export const notificationService = {
               desc,
               notifType: typeKey,
               isTargeted: true,
+              ...(senderUid ? { senderUid } : {}),
               createdAt,
               expiresAt,
             });
@@ -174,184 +224,13 @@ export const notificationService = {
           desc,
           notifType: typeKey,
           isTargeted: false,
+          ...(senderUid ? { senderUid } : {}),
           createdAt,
           expiresAt,
         });
       }
     } catch (e) {
       console.error('Failed to save notification to database:', e);
-    }
-
-    // 2. REMOTE CROSS-DEVICE PUSH NOTIFICATION (Sends to target users or all other team members)
-    try {
-      const currentUserId = auth.currentUser?.uid;
-      const recipientTokensSet = new Set<string>();
-
-      const isSelfUser = (id: string): boolean => {
-        if (!currentUserId || !id) return false;
-        return id === currentUserId || id.startsWith(`${currentUserId}_`);
-      };
-
-      // Helper to check if recipient accepts this notification type
-      const isNotificationAllowedForUser = (uData: any): boolean => {
-        const notifSettings = uData?.notifSettings;
-        if (notifSettings) {
-          if (notifSettings.masterEnabled === false) return false;
-          if (notifSettings[typeKey] === false) return false;
-        }
-        return true;
-      };
-
-      const hasValidPushToken = (uData: any): boolean => {
-        return typeof uData?.pushToken === 'string' && uData.pushToken.trim().length > 0;
-      };
-
-      const fetchUsersByIds = async (
-        ids: string[],
-        usersById: Map<string, any>,
-        errorContext: string
-      ): Promise<void> => {
-        if (ids.length === 0) return;
-        const results = await Promise.allSettled(
-          ids.map(id => getDoc(doc(db, 'users', id)))
-        );
-        results.forEach((result, index) => {
-          const id = ids[index];
-          if (result.status === 'fulfilled') {
-            if (result.value.exists()) {
-              usersById.set(id, result.value.data());
-            }
-          } else {
-            console.error(`Failed to fetch ${errorContext} ${id}:`, result.reason);
-          }
-        });
-      };
-
-      const fetchBaseUidFallbacks = async (
-        recipientIds: string[],
-        usersById: Map<string, any>
-      ): Promise<void> => {
-        const baseUidsToFetch = new Set<string>();
-        recipientIds.forEach(recipientId => {
-          const uData = usersById.get(recipientId);
-          if (!hasValidPushToken(uData) && recipientId.includes('_')) {
-            const baseUid = recipientId.split('_')[0];
-            if (baseUid && !usersById.has(baseUid)) {
-              baseUidsToFetch.add(baseUid);
-            }
-          }
-        });
-        await fetchUsersByIds(Array.from(baseUidsToFetch), usersById, 'base push token for user');
-      };
-
-      const collectRecipientTokens = (
-        recipientIds: string[],
-        usersById: Map<string, any>
-      ): void => {
-        recipientIds.forEach(recipientId => {
-          let uData: any = usersById.get(recipientId) ?? null;
-          if (!hasValidPushToken(uData) && recipientId.includes('_')) {
-            const baseUid = recipientId.split('_')[0];
-            if (baseUid && usersById.has(baseUid)) {
-              uData = usersById.get(baseUid);
-            }
-          }
-          if (uData && isNotificationAllowedForUser(uData) && hasValidPushToken(uData)) {
-            recipientTokensSet.add(uData.pushToken);
-          }
-        });
-      };
-
-      if (targetUserIds && targetUserIds.length > 0) {
-        // Targeted notification (e.g. Money Circle between specific members)
-        const uniqueTargetIds = Array.from(
-          new Set(targetUserIds.filter(id => Boolean(id) && !isSelfUser(id)))
-        );
-        const usersById = new Map<string, any>();
-
-        await fetchUsersByIds(uniqueTargetIds, usersById, 'push token for target user');
-        await fetchBaseUidFallbacks(uniqueTargetIds, usersById);
-        collectRecipientTokens(uniqueTargetIds, usersById);
-      } else {
-        // Team-wide notification (e.g. expenses, team announcements)
-        const usersQuery = query(collection(db, 'users'), where('teamId', '==', teamId));
-        const [teamResult, usersResult] = await Promise.allSettled([
-          getDoc(doc(db, 'teams', teamId)),
-          getDocs(usersQuery),
-        ]);
-
-        let memberIds: string[] = [];
-        if (teamResult.status === 'fulfilled') {
-          if (teamResult.value.exists()) {
-            const rawMemberIds = teamResult.value.data()?.memberIds;
-            if (Array.isArray(rawMemberIds)) {
-              memberIds = rawMemberIds;
-            }
-          }
-        } else {
-          console.error(`Failed to fetch team ${teamId} for notifications:`, teamResult.reason);
-        }
-
-        const usersById = new Map<string, any>();
-        const teamUserIds: string[] = [];
-        if (usersResult.status === 'fulfilled') {
-          const usersSnap = usersResult.value;
-          if (usersSnap && !usersSnap.empty) {
-            usersSnap.docs.forEach(uDoc => {
-              usersById.set(uDoc.id, uDoc.data());
-              teamUserIds.push(uDoc.id);
-            });
-          }
-        } else {
-          console.error(`Failed to fetch users for team ${teamId}:`, usersResult.reason);
-        }
-
-        const uniqueMemberIds = Array.from(
-          new Set(memberIds.filter(id => Boolean(id) && !isSelfUser(id)))
-        );
-        const missingMemberIds = uniqueMemberIds.filter(id => !usersById.has(id));
-
-        await fetchUsersByIds(missingMemberIds, usersById, 'push token for user');
-        await fetchBaseUidFallbacks(uniqueMemberIds, usersById);
-        collectRecipientTokens(uniqueMemberIds, usersById);
-
-        teamUserIds.forEach(userId => {
-          if (!isSelfUser(userId)) {
-            const uData = usersById.get(userId);
-            if (uData && isNotificationAllowedForUser(uData) && hasValidPushToken(uData)) {
-              recipientTokensSet.add(uData.pushToken);
-            }
-          }
-        });
-      }
-
-      const recipientTokens = Array.from(recipientTokensSet);
-
-      // Send to Expo Push Server API
-      if (recipientTokens.length > 0) {
-        const pushPayloads = recipientTokens.map(token => ({
-          to: token,
-          sound: 'default',
-          title,
-          body: desc,
-          data: { teamId, notifType: typeKey },
-          priority: 'high',
-          badge: 1,
-        }));
-
-        await fetch('https://exp.host/--/api/v2/push/send', {
-          method: 'POST',
-          headers: {
-            'Accept': 'application/json',
-            'Accept-encoding': 'gzip, deflate',
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(pushPayloads),
-        });
-        console.log(`Pushed notification to ${recipientTokens.length} recipient tokens`);
-      }
-    } catch (e) {
-      console.error('Failed to send remote push notification:', e);
     }
   },
 
@@ -362,25 +241,22 @@ export const notificationService = {
         return { success: false, message: 'Push notification permission was denied or token generation failed.' };
       }
 
-      const res = await fetch('https://exp.host/--/api/v2/push/send', {
-        method: 'POST',
-        headers: {
-          'Accept': 'application/json',
-          'Accept-encoding': 'gzip, deflate',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify([{
-          to: token,
-          sound: 'default',
-          title: 'Test Notification',
-          body: 'Push notification service is working properly!',
-          data: { test: true },
-          priority: 'high',
-          badge: 1
-        }]),
-      });
+      // Route test push through the authenticated callable Cloud Function,
+      // which targets only request.auth.uid using server-side credentials.
+      const sendTestPushCallable = httpsCallable<Record<string, never>, { success: boolean; ticket?: any; message?: string }>(
+        functions,
+        'sendTestPushNotification'
+      );
+      const response = await sendTestPushCallable({});
+      const resData = response.data;
 
-      const resData = await res.json();
+      if (!resData?.success) {
+        return {
+          success: false,
+          message: resData?.message || 'Failed to send test push notification.',
+        };
+      }
+
       return { success: true, token, resData };
     } catch (err: any) {
       return { success: false, message: err?.message || 'Failed to send test push notification.' };
