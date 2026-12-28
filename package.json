@@ -42,7 +42,8 @@
     "test:rules": "firebase emulators:exec --project demo-share-expense --only firestore,storage \"node --test --test-concurrency=1 tests/rules/*.test.mjs\"",
     "test:auth": "rm -rf /tmp/share-expense-test-dist && npx tsc --ignoreConfig --ignoreDeprecations 6.0 --module commonjs --moduleResolution node --target es2022 --esModuleInterop --skipLibCheck --outDir /tmp/share-expense-test-dist src/services/authService.ts && node --test tests/authService.test.cjs && rm -rf /tmp/share-expense-test-dist",
     "test:shares": "node --test src/services/__tests__/expenseService.calculateShares.test.mjs",
-    "test": "npm run test:auth && npm run test:shares"
+    "test:android-config": "node --test tests/android-security-config.test.mjs",
+    "test": "npm run test:auth && npm run test:shares && npm run test:android-config"
   },
   "private": true
 }
