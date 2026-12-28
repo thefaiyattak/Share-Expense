@@ -8,7 +8,6 @@ import {
   Alert,
   Switch,
   Share,
-  Modal,
   Platform,
   TextInput,
   ActivityIndicator,
@@ -32,6 +31,7 @@ import { AppUser, UserRole } from '../../models/types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
 import { defaultTutorialsList } from '../../components/AppTutorialModal';
+import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from '../../components/AccessibleModal';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
 
@@ -1216,19 +1216,20 @@ export default function SettingsScreen() {
       </ScrollView>
 
       {/* Unified Groups Modal */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={groupsModalVisible}
         onRequestClose={() => setGroupsModalVisible(false)}
+        title="Groups"
       >
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { height: '80%', paddingBottom: modalBottomPadding }]}>
             <View style={styles.modalHeaderRow}>
-              <Text style={styles.modalTitle}>Groups</Text>
-              <TouchableOpacity onPress={() => setGroupsModalVisible(false)}>
+              <AccessibleModalHeading style={styles.modalTitle}>Groups</AccessibleModalHeading>
+              <AccessibleModalCloseButton onPress={() => setGroupsModalVisible(false)}>
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
+              </AccessibleModalCloseButton>
             </View>
 
             <ScrollView style={{ width: '100%' }} contentContainerStyle={{ paddingBottom: 24 }}>
@@ -1448,14 +1449,15 @@ export default function SettingsScreen() {
             </ScrollView>
           </View>
         </View>
-      </Modal>
+      </AccessibleModal>
 
       {/* Profile Edit Modal */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={profileModalVisible}
         onRequestClose={handleCloseProfileModal}
+        title="Profile & Account Settings"
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -1463,10 +1465,10 @@ export default function SettingsScreen() {
         >
           <View style={[styles.modalContent, { maxHeight: '90%', paddingBottom: modalBottomPadding }]}>
             <View style={styles.modalHeaderRow}>
-              <Text style={styles.modalTitle}>Profile & Account Settings</Text>
-              <TouchableOpacity onPress={handleCloseProfileModal}>
+              <AccessibleModalHeading style={styles.modalTitle}>Profile & Account Settings</AccessibleModalHeading>
+              <AccessibleModalCloseButton onPress={handleCloseProfileModal}>
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
+              </AccessibleModalCloseButton>
             </View>
 
             <ScrollView style={{ width: '100%' }} contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
@@ -1565,14 +1567,15 @@ export default function SettingsScreen() {
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+      </AccessibleModal>
 
       {/* Account Security Modal */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={securityModalVisible}
         onRequestClose={() => setSecurityModalVisible(false)}
+        title="Forget / Change Password"
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -1582,11 +1585,11 @@ export default function SettingsScreen() {
             <View style={styles.modalHeaderRow}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Ionicons name="key-outline" size={20} color={colors.primary} style={{ marginRight: 8 }} />
-                <Text style={styles.modalTitle}>Forget / Change Password</Text>
+                <AccessibleModalHeading style={styles.modalTitle}>Forget / Change Password</AccessibleModalHeading>
               </View>
-              <TouchableOpacity onPress={() => setSecurityModalVisible(false)}>
+              <AccessibleModalCloseButton onPress={() => setSecurityModalVisible(false)}>
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
+              </AccessibleModalCloseButton>
             </View>
 
             <ScrollView style={{ width: '100%' }} contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
@@ -1624,14 +1627,15 @@ export default function SettingsScreen() {
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+      </AccessibleModal>
 
       {/* Admin Group Editor Modal */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={groupEditModalVisible}
         onRequestClose={handleCloseGroupEditModal}
+        title="Manage Group"
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -1639,10 +1643,10 @@ export default function SettingsScreen() {
         >
           <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
             <View style={[styles.modalHeaderRow, { marginBottom: 4 }]}>
-              <Text style={styles.modalTitle}>Manage Group</Text>
-              <TouchableOpacity onPress={handleCloseGroupEditModal} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <AccessibleModalHeading style={styles.modalTitle}>Manage Group</AccessibleModalHeading>
+              <AccessibleModalCloseButton onPress={handleCloseGroupEditModal} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
+              </AccessibleModalCloseButton>
             </View>
             <Text style={styles.modalSubtitle}>Configure name, picture, and members.</Text>
 
@@ -1799,10 +1803,10 @@ export default function SettingsScreen() {
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+      </AccessibleModal>
 
       {/* Member Group Viewer Modal */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={groupViewModalVisible}
@@ -1810,10 +1814,11 @@ export default function SettingsScreen() {
           setGroupViewModalVisible(false);
           setSelectedGroup(null);
         }}
+        title={selectedGroup?.teamName || 'Group Members'}
       >
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>{selectedGroup?.teamName}</Text>
+            <AccessibleModalHeading style={styles.modalTitle}>{selectedGroup?.teamName}</AccessibleModalHeading>
             <Text style={styles.modalSubtitle}>View group members</Text>
 
             <ScrollView style={{ width: '100%', marginVertical: 12 }}>
@@ -1852,14 +1857,15 @@ export default function SettingsScreen() {
             </ScrollView>
           </View>
         </View>
-      </Modal>
+      </AccessibleModal>
 
       {/* Custom About App Modal (Modern compact design) */}
-      <Modal
+      <AccessibleModal
         animationType="fade"
         transparent={true}
         visible={aboutModalVisible}
         onRequestClose={() => setAboutModalVisible(false)}
+        title="About Share Expense"
       >
         <View style={styles.modalOverlayCentered}>
           <View style={{
@@ -1894,9 +1900,9 @@ export default function SettingsScreen() {
               />
             </View>
 
-            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary, marginBottom: 4, textAlign: 'center' }}>
+            <AccessibleModalHeading style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary, marginBottom: 4, textAlign: 'center' }}>
               Share Expense
-            </Text>
+            </AccessibleModalHeading>
 
             <View style={{ backgroundColor: colors.primary + '15', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8, marginBottom: 12 }}>
               <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
@@ -1927,22 +1933,23 @@ export default function SettingsScreen() {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </AccessibleModal>
 
       {/* Currency Modal Selector */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={currencyModalVisible}
         onRequestClose={() => setCurrencyModalVisible(false)}
+        title="Select currency"
       >
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
             <View style={[styles.modalHeaderRow, { marginBottom: 12 }]}>
-              <Text style={styles.modalTitle}>Select currency</Text>
-              <TouchableOpacity onPress={() => setCurrencyModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <AccessibleModalHeading style={styles.modalTitle}>Select currency</AccessibleModalHeading>
+              <AccessibleModalCloseButton onPress={() => setCurrencyModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
+              </AccessibleModalCloseButton>
             </View>
 
             {currenciesList.map((c) => {
@@ -1975,21 +1982,22 @@ export default function SettingsScreen() {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </AccessibleModal>
 
       {/* Create Group Modal */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={createModalVisible}
         onRequestClose={handleCloseCreateModal}
+        title="Create a new group"
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Create a new group</Text>
+            <AccessibleModalHeading style={styles.modalTitle}>Create a new group</AccessibleModalHeading>
             <Text style={styles.modalSubtitle}>You will be the administrator of this group.</Text>
 
             <TextInput
@@ -2016,21 +2024,22 @@ export default function SettingsScreen() {
             </View>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+      </AccessibleModal>
 
       {/* Join Group Modal */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={joinModalVisible}
         onRequestClose={handleCloseJoinModal}
+        title="Join a group"
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Join a group</Text>
+            <AccessibleModalHeading style={styles.modalTitle}>Join a group</AccessibleModalHeading>
             <Text style={styles.modalSubtitle}>Enter the invite code (Team ID) provided by the group admin.</Text>
 
             <View style={{ position: 'relative', justifyContent: 'center', marginBottom: 16 }}>
@@ -2091,25 +2100,26 @@ export default function SettingsScreen() {
             </View>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+      </AccessibleModal>
 
       {/* Notification Settings Modal */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={notifModalVisible}
         onRequestClose={() => setNotifModalVisible(false)}
+        title="Notification Settings"
       >
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: 16 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Ionicons name="notifications-outline" size={22} color={colors.primary} />
-                <Text style={[styles.modalTitle, { marginLeft: 8, marginBottom: 0 }]}>Notification Settings</Text>
+                <AccessibleModalHeading style={[styles.modalTitle, { marginLeft: 8, marginBottom: 0 }]}>Notification Settings</AccessibleModalHeading>
               </View>
-              <TouchableOpacity onPress={() => setNotifModalVisible(false)}>
+              <AccessibleModalCloseButton onPress={() => setNotifModalVisible(false)}>
                 <Ionicons name="close" size={22} color={colors.textSecondary} />
-              </TouchableOpacity>
+              </AccessibleModalCloseButton>
             </View>
 
             <ScrollView style={{ maxHeight: 420, width: '100%' }}>
@@ -2274,14 +2284,15 @@ export default function SettingsScreen() {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </AccessibleModal>
 
       {/* App Tutorial Viewer Modal */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={tutorialModalVisible}
         onRequestClose={() => setTutorialModalVisible(false)}
+        title="App Tutorial & Guide"
       >
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { height: '85%', paddingBottom: modalBottomPadding }]}>
@@ -2289,11 +2300,11 @@ export default function SettingsScreen() {
             <View style={styles.modalHeaderRow}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Ionicons name="book-outline" size={22} color={colors.primary} style={{ marginRight: 8 }} />
-                <Text style={styles.modalTitle}>App Tutorial & Guide</Text>
+                <AccessibleModalHeading style={styles.modalTitle}>App Tutorial & Guide</AccessibleModalHeading>
               </View>
-              <TouchableOpacity onPress={() => setTutorialModalVisible(false)}>
+              <AccessibleModalCloseButton onPress={() => setTutorialModalVisible(false)}>
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
+              </AccessibleModalCloseButton>
             </View>
 
             {/* Action Bar (Guide Step Count) */}
@@ -2327,6 +2338,8 @@ export default function SettingsScreen() {
                           <TouchableOpacity
                             style={{ position: 'absolute', top: 8, right: 8, backgroundColor: '#D32F2F', padding: 8, borderRadius: 20 }}
                             onPress={() => handleDeleteCustomTutorial(currentItem.id)}
+                            accessibilityRole="button"
+                            accessibilityLabel="Delete custom tutorial slide"
                           >
                             <Ionicons name="trash-outline" size={16} color="#FFFFFF" />
                           </TouchableOpacity>
@@ -2356,6 +2369,9 @@ export default function SettingsScreen() {
                 <TouchableOpacity
                   key={idx}
                   onPress={() => setActiveTutorialIndex(idx)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Step ${idx + 1} of ${combinedTutorials.length}`}
+                  accessibilityState={{ selected: activeTutorialIndex === idx }}
                   style={{
                     width: activeTutorialIndex === idx ? 20 : 8,
                     height: 8,
@@ -2416,29 +2432,31 @@ export default function SettingsScreen() {
             </View>
           </View>
         </View>
-      </Modal>
+      </AccessibleModal>
 
 
 
       {/* Full Screen Image Viewer Modal */}
-      <Modal
+      <AccessibleModal
         animationType="fade"
         transparent={true}
         visible={Boolean(fullScreenImageSource)}
         onRequestClose={() => setFullScreenImageSource(null)}
+        title="Full Screen Image Preview"
       >
         <View style={{ flex: 1, backgroundColor: '#000000', justifyContent: 'center', alignItems: 'center' }}>
-          <TouchableOpacity
+          <AccessibleModalHeading visuallyHidden>Full Screen Image Preview</AccessibleModalHeading>
+          <AccessibleModalCloseButton
             style={{ position: 'absolute', top: 50, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.3)', padding: 10, borderRadius: 20 }}
             onPress={() => setFullScreenImageSource(null)}
           >
             <Ionicons name="close" size={26} color="#FFFFFF" />
-          </TouchableOpacity>
+          </AccessibleModalCloseButton>
           {fullScreenImageSource && (
             <Image source={fullScreenImageSource} style={{ width: '100%', height: '90%' }} resizeMode="contain" />
           )}
         </View>
-      </Modal>
+      </AccessibleModal>
     </SafeAreaView>
   );
 }

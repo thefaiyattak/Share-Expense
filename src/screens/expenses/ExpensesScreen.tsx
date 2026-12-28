@@ -7,7 +7,6 @@ import {
   TouchableOpacity, 
   Alert, 
   Share, 
-  Modal, 
   TextInput,
   ActivityIndicator,
   RefreshControl,
@@ -28,6 +27,7 @@ import Svg, { G, Circle } from 'react-native-svg';
 import { calculateIntegerPercentages } from '../../utils/math';
 import ChangeHistoryModal from '../../components/ChangeHistoryModal';
 import MonthPickerModal from '../../components/MonthPickerModal';
+import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from '../../components/AccessibleModal';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
 import SettlementModal from '../../components/SettlementModal';
 import { settlementService } from '../../services/settlementService';
@@ -761,11 +761,12 @@ export default function ExpensesScreen() {
         </View>
 
         {/* Add Member Modal */}
-        <Modal
+        <AccessibleModal
           animationType="slide"
           transparent={true}
           visible={modalVisible}
           onRequestClose={() => setModalVisible(false)}
+          title="Add member"
         >
           <KeyboardAvoidingView 
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -773,10 +774,10 @@ export default function ExpensesScreen() {
           >
             <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
               <View style={styles.modalHeaderRow}>
-                <Text style={styles.modalTitle}>Add member</Text>
-                <TouchableOpacity onPress={() => setModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                <AccessibleModalHeading style={styles.modalTitle}>Add member</AccessibleModalHeading>
+                <AccessibleModalCloseButton onPress={() => setModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                   <Ionicons name="close" size={24} color={colors.textPrimary} />
-                </TouchableOpacity>
+                </AccessibleModalCloseButton>
               </View>
 
               <Text style={styles.modalSubHint}>Enter member name and email to add to team.</Text>
@@ -837,7 +838,7 @@ export default function ExpensesScreen() {
               </View>
             </View>
           </KeyboardAvoidingView>
-        </Modal>
+        </AccessibleModal>
 
         {/* Audit History Modal */}
         <ChangeHistoryModal 

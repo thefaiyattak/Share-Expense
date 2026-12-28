@@ -5,7 +5,6 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Modal,
   Image,
   Alert,
 } from 'react-native';
@@ -13,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useStore } from '../store/useStore';
 import { getThemeColors } from '../utils/theme';
+import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from './AccessibleModal';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
 
@@ -114,12 +114,14 @@ interface AppTutorialModalProps {
   visible: boolean;
   onClose: () => void;
   modalBottomPadding?: number;
+  triggerRef?: React.RefObject<any>;
 }
 
 export default function AppTutorialModal({
   visible,
   onClose,
   modalBottomPadding = 20,
+  triggerRef,
 }: AppTutorialModalProps) {
   const { darkMode } = useStore();
   const colors = getThemeColors(darkMode);
@@ -173,11 +175,13 @@ export default function AppTutorialModal({
 
   return (
     <>
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={visible}
         onRequestClose={onClose}
+        title="App Tutorial & Guide"
+        triggerRef={triggerRef}
       >
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { height: '85%', paddingBottom: modalBottomPadding }]}>
@@ -185,11 +189,11 @@ export default function AppTutorialModal({
             <View style={styles.modalHeaderRow}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Ionicons name="book-outline" size={22} color={colors.primary} style={{ marginRight: 8 }} />
-                <Text style={styles.modalTitle}>App Tutorial & Guide</Text>
+                <AccessibleModalHeading style={styles.modalTitle}>App Tutorial & Guide</AccessibleModalHeading>
               </View>
-              <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <AccessibleModalCloseButton onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
+              </AccessibleModalCloseButton>
             </View>
 
             {/* Action Bar (Guide Step Count) */}
@@ -230,6 +234,8 @@ export default function AppTutorialModal({
                           <TouchableOpacity
                             style={{ position: 'absolute', top: 8, right: 8, backgroundColor: '#D32F2F', padding: 8, borderRadius: 20 }}
                             onPress={() => handleDeleteCustomTutorial(currentItem.id)}
+                            accessibilityRole="button"
+                            accessibilityLabel="Delete custom tutorial slide"
                           >
                             <Ionicons name="trash-outline" size={16} color="#FFFFFF" />
                           </TouchableOpacity>
@@ -259,6 +265,9 @@ export default function AppTutorialModal({
                 <TouchableOpacity
                   key={idx}
                   onPress={() => setActiveTutorialIndex(idx)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Step ${idx + 1} of ${combinedTutorials.length}`}
+                  accessibilityState={{ selected: activeTutorialIndex === idx }}
                   style={{
                     width: activeTutorialIndex === idx ? 20 : 8,
                     height: 8,
@@ -319,27 +328,29 @@ export default function AppTutorialModal({
             </View>
           </View>
         </View>
-      </Modal>
+      </AccessibleModal>
 
       {/* Full Screen Image Viewer Modal */}
-      <Modal
+      <AccessibleModal
         animationType="fade"
         transparent={true}
         visible={Boolean(fullScreenImageSource)}
         onRequestClose={() => setFullScreenImageSource(null)}
+        title="Full Screen Image Preview"
       >
         <View style={{ flex: 1, backgroundColor: '#000000', justifyContent: 'center', alignItems: 'center' }}>
-          <TouchableOpacity
+          <AccessibleModalHeading visuallyHidden>Full Screen Image Preview</AccessibleModalHeading>
+          <AccessibleModalCloseButton
             style={{ position: 'absolute', top: 50, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.3)', padding: 10, borderRadius: 20 }}
             onPress={() => setFullScreenImageSource(null)}
           >
             <Ionicons name="close" size={26} color="#FFFFFF" />
-          </TouchableOpacity>
+          </AccessibleModalCloseButton>
           {fullScreenImageSource && (
             <Image source={fullScreenImageSource} style={{ width: '100%', height: '90%' }} resizeMode="contain" />
           )}
         </View>
-      </Modal>
+      </AccessibleModal>
     </>
   );
 }

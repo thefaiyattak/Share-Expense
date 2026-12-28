@@ -10,13 +10,13 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  Modal,
   Image
 } from 'react-native';
 import { authService } from '../../services/authService';
 import { useStore } from '../../store/useStore';
 import { getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
+import AccessibleModal, { AccessibleModalHeading } from '../../components/AccessibleModal';
 let GoogleSignin: any = null;
 let statusCodes: any = { SIGN_IN_CANCELLED: '12501', IN_PROGRESS: '12502', PLAY_SERVICES_NOT_AVAILABLE: '12500' };
 try {
@@ -328,11 +328,12 @@ export default function LoginScreen() {
 
 
         {/* Custom Alert Modal */}
-        <Modal
+        <AccessibleModal
           animationType="fade"
           transparent={true}
           visible={alertVisible}
           onRequestClose={() => setAlertVisible(false)}
+          title={alertTitle || 'Alert'}
         >
           <View style={styles.modalOverlayCentered}>
             <View style={{
@@ -347,7 +348,7 @@ export default function LoginScreen() {
               shadowRadius: 10,
               elevation: 5
             }}>
-              <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#FFFFFF', marginBottom: 12 }}>{alertTitle}</Text>
+              <AccessibleModalHeading style={{ fontSize: 18, fontWeight: 'bold', color: '#FFFFFF', marginBottom: 12 }}>{alertTitle}</AccessibleModalHeading>
               <Text style={{ fontSize: 14, color: 'rgba(255,255,255,0.9)', textAlign: 'center', lineHeight: 20, marginBottom: 20 }}>
                 {alertMessage}
               </Text>
@@ -359,7 +360,7 @@ export default function LoginScreen() {
               </TouchableOpacity>
             </View>
           </View>
-        </Modal>
+        </AccessibleModal>
       </ScrollView>
     </KeyboardAvoidingView>
   );
