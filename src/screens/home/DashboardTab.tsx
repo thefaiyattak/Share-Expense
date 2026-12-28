@@ -8,7 +8,6 @@ import {
   Alert,
   Pressable,
   TextInput,
-  ActivityIndicator,
   FlatList,
   RefreshControl,
   Dimensions,
@@ -39,6 +38,8 @@ import { getMonthBounds } from '../../utils/expenseRange';
 import Svg, { Circle } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GlobalLoader } from '../../components/GlobalLoader';
+import { BusyButton } from '../../components/BusyButton';
+import { StatusRegion } from '../../components/StatusRegion';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
 import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 import AppTutorialModal from '../../components/AppTutorialModal';
@@ -1723,10 +1724,14 @@ export default function DashboardTab() {
                       );
                     })
                   ) : (
-                    <View style={styles.emptyCatContainer}>
+                    <StatusRegion
+                      style={styles.emptyCatContainer}
+                      message={`No items purchased for ${m.name.toLowerCase()} on this date.`}
+                      announceOnMount={true}
+                    >
                       <Ionicons name="information-circle-outline" size={15} color={colors.textTertiary} style={{ marginRight: 6 }} />
                       <Text style={styles.emptyCatText}>No items purchased for {m.name.toLowerCase()} on this date.</Text>
-                    </View>
+                    </StatusRegion>
                   )}
                 </View>
               )}
@@ -2026,9 +2031,13 @@ export default function DashboardTab() {
                   );
                 })
               ) : (
-                <View style={{ paddingVertical: 16, alignItems: 'center' }}>
+                <StatusRegion
+                  style={{ paddingVertical: 16, alignItems: 'center' }}
+                  message="No groups found"
+                  announceOnMount={true}
+                >
                   <Text style={{ fontSize: 13, color: colors.textSecondary }}>No groups found</Text>
-                </View>
+                </StatusRegion>
               )}
             </ScrollView>
 
@@ -2251,7 +2260,11 @@ export default function DashboardTab() {
 
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
             {notifications.length === 0 ? (
-              <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: 100 }}>
+              <StatusRegion
+                style={{ alignItems: 'center', justifyContent: 'center', marginTop: 100 }}
+                message="No notifications yet"
+                announceOnMount={true}
+              >
                 <View style={{ width: 80, height: 80, borderRadius: 40, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
                   <Ionicons name="notifications-off-outline" size={40} color={colors.textTertiary} />
                 </View>
@@ -2261,7 +2274,7 @@ export default function DashboardTab() {
                 <Text style={{ textAlign: 'center', color: colors.textSecondary, marginTop: 6, fontSize: 13, paddingHorizontal: 32 }}>
                   Updates on expenses, wallet changes, and group activity will appear here (auto-cleared after 7 days).
                 </Text>
-              </View>
+              </StatusRegion>
             ) : (
               notifications.map((notif) => {
                 const isSelected = selectedNotifIds.includes(notif.id);
@@ -2511,20 +2524,17 @@ export default function DashboardTab() {
               </View>
             )}
 
-            <TouchableOpacity 
-              accessibilityRole="button"
+            <BusyButton
               accessibilityLabel="Save expense split"
-              accessibilityState={{ disabled: savingSplit }}
               style={styles.modalSubmitBtn}
               onPress={handleSaveExpenseSplit}
-              disabled={savingSplit}
+              loading={savingSplit}
+              loadingLabel="Saving split..."
+              indicatorColor="#FFFFFF"
+              indicatorSize="small"
             >
-              {savingSplit ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
-              ) : (
-                <Text style={styles.modalSubmitBtnText}>Save Split</Text>
-              )}
-            </TouchableOpacity>
+              <Text style={styles.modalSubmitBtnText}>Save Split</Text>
+            </BusyButton>
 
             <TouchableOpacity 
               accessibilityRole="button"

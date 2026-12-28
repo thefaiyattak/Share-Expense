@@ -25,6 +25,7 @@ import HeadingText from './HeadingText';
 import { loanService } from '../services/loanService';
 import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from './AccessibleModal';
 import { IconButton, AccessibleTabBar } from './ui';
+import { StatusRegion } from './StatusRegion';
 
 interface SettlementModalProps {
   visible: boolean;
@@ -600,7 +601,11 @@ export default function SettlementModal({
                 </View>
 
                 {combinedP2PTransactions.length === 0 ? (
-                  <View style={styles.emptySettledState}>
+                  <StatusRegion
+                    style={styles.emptySettledState}
+                    message={`Fully Balanced! Zero peer-to-peer transfers are required for ${periodLabel}. Everyone is settled.`}
+                    announceOnMount={true}
+                  >
                     <View style={styles.emptyIconCircle}>
                       <Ionicons name="checkmark-circle" size={40} color={colors.primary} />
                     </View>
@@ -608,7 +613,7 @@ export default function SettlementModal({
                     <Text style={styles.emptySettledDesc}>
                       Zero peer-to-peer transfers are required for {periodLabel}. Everyone is settled.
                     </Text>
-                  </View>
+                  </StatusRegion>
                 ) : (
                   combinedP2PTransactions.map((tx, idx) => (
                     <View key={idx} style={styles.transferCard}>

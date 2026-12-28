@@ -8,7 +8,6 @@ import {
   Alert, 
   Share, 
   TextInput,
-  ActivityIndicator,
   RefreshControl,
   Image,
   LayoutAnimation,
@@ -36,6 +35,7 @@ import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
 import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 import SettlementModal from '../../components/SettlementModal';
 import HeadingText from '../../components/HeadingText';
+import { BusyButton } from '../../components/BusyButton';
 import { settlementService } from '../../services/settlementService';
 import { IconButton } from '../../components/ui';
 
@@ -953,20 +953,17 @@ export default function ExpensesScreen() {
                   <Text style={[styles.modalSubmitBtnTextSmall, { color: colors.textSecondary }]}>Cancel</Text>
                 </TouchableOpacity>
                 
-                <TouchableOpacity 
-                  accessibilityRole="button"
+                <BusyButton
                   accessibilityLabel="Add member"
-                  accessibilityState={{ disabled: adding }}
                   style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.primary }]} 
                   onPress={handleAddMember}
-                  disabled={adding}
+                  loading={adding}
+                  loadingLabel="Adding member..."
+                  indicatorColor="#FFFFFF"
+                  indicatorSize="small"
                 >
-                  {adding ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
-                  ) : (
-                    <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Add Member</Text>
-                  )}
-                </TouchableOpacity>
+                  <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Add Member</Text>
+                </BusyButton>
               </View>
             </View>
           </KeyboardAvoidingView>

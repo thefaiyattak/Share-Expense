@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -20,6 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import AccessibleModal, { AccessibleModalHeading } from '../../components/AccessibleModal';
 import { IconButton } from '../../components/ui';
 import HeadingText from '../../components/HeadingText';
+import { BusyButton } from '../../components/BusyButton';
 let GoogleSignin: any = null;
 let statusCodes: any = { SIGN_IN_CANCELLED: '12501', IN_PROGRESS: '12502', PLAY_SERVICES_NOT_AVAILABLE: '12500' };
 try {
@@ -233,105 +233,112 @@ export default function LoginScreen() {
             Keep track of shared household bills, utilities, and daily meals with your group members.
           </Text>
 
-          {loading ? (
-            <ActivityIndicator color={colors.primary} size="large" style={{ marginTop: 32 }} />
-          ) : (
-            <>
-              {/* Primary: Google Sign In */}
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="Sign in with Google"
-                style={styles.googleBtn}
-                onPress={handleGoogleSignInNative}
-              >
-                <Ionicons name="logo-google" size={20} color="#FFFFFF" style={{ marginRight: 10 }} accessible={false} importantForAccessibility="no-hide-descendants" />
-                <Text style={styles.googleBtnText}>Sign in with Google</Text>
-              </TouchableOpacity>
+          {/* Primary: Google Sign In */}
+          <BusyButton
+            style={styles.googleBtn}
+            onPress={handleGoogleSignInNative}
+            loading={loading && loginTab !== 'email'}
+            disabled={loading}
+            accessibilityLabel="Sign in with Google"
+            loadingLabel="Signing in with Google..."
+            indicatorColor="#FFFFFF"
+            indicatorSize="small"
+          >
+            <Ionicons name="logo-google" size={20} color="#FFFFFF" style={{ marginRight: 10 }} accessible={false} importantForAccessibility="no-hide-descendants" />
+            <Text style={styles.googleBtnText}>Sign in with Google</Text>
+          </BusyButton>
 
-              {/* Divider */}
-              <View style={styles.dividerRow}>
-                <View style={styles.dividerLine} />
-                <Text style={styles.dividerText}>or</Text>
-                <View style={styles.dividerLine} />
+          {/* Divider */}
+          <View style={styles.dividerRow}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>or</Text>
+            <View style={styles.dividerLine} />
+          </View>
+
+          {/* Secondary: Email + Password (collapsed by default) */}
+          {loginTab !== 'email' ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Sign in with Email and Password"
+              style={styles.emailSignInLink}
+              onPress={() => setLoginTab('email')}
+              disabled={loading}
+            >
+              <Ionicons name="mail-outline" size={15} color={colors.textSecondary} style={{ marginRight: 6 }} accessible={false} importantForAccessibility="no-hide-descendants" />
+              <Text style={styles.emailSignInLinkText}>Sign in with Email & Password</Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={{ width: '100%' }}>
+              <View style={styles.emailPanelHeader}>
+                <HeadingText level={3} style={styles.emailPanelTitle}>Email & Password</HeadingText>
+                <IconButton
+                  accessibilityLabel="Close email sign in"
+                  iconName="close-circle-outline"
+                  iconSize={20}
+                  iconColor={colors.textTertiary}
+                  onPress={() => setLoginTab('google')}
+                  disabled={loading}
+                  style={{ marginRight: -10 }}
+                />
               </View>
 
-              {/* Secondary: Email + Password (collapsed by default) */}
-              {loginTab !== 'email' ? (
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel="Sign in with Email and Password"
-                  style={styles.emailSignInLink}
-                  onPress={() => setLoginTab('email')}
-                >
-                  <Ionicons name="mail-outline" size={15} color={colors.textSecondary} style={{ marginRight: 6 }} accessible={false} importantForAccessibility="no-hide-descendants" />
-                  <Text style={styles.emailSignInLinkText}>Sign in with Email & Password</Text>
-                </TouchableOpacity>
-              ) : (
-                <View style={{ width: '100%' }}>
-                  <View style={styles.emailPanelHeader}>
-                    <HeadingText level={3} style={styles.emailPanelTitle}>Email & Password</HeadingText>
-                    <IconButton
-                      accessibilityLabel="Close email sign in"
-                      iconName="close-circle-outline"
-                      iconSize={20}
-                      iconColor={colors.textTertiary}
-                      onPress={() => setLoginTab('google')}
-                      style={{ marginRight: -10 }}
-                    />
-                  </View>
+              <TextInput
+                style={styles.input}
+                placeholder="Email Address"
+                placeholderTextColor={colors.textSecondary}
+                value={emailInput}
+                onChangeText={setEmailInput}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+                editable={!loading}
+              />
+              <View style={{ position: 'relative', marginBottom: 12 }}>
+                <TextInput
+                  style={[styles.input, { paddingRight: 48, marginBottom: 0 }]}
+                  placeholder="Password"
+                  placeholderTextColor={colors.textSecondary}
+                  value={passwordInput}
+                  onChangeText={setPasswordInput}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                  editable={!loading}
+                />
+                <IconButton
+                  accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                  accessibilityState={{ selected: showPassword }}
+                  iconName={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                  iconSize={20}
+                  iconColor={colors.textSecondary}
+                  onPress={() => setShowPassword(v => !v)}
+                  disabled={loading}
+                  style={{ position: 'absolute', right: 2, top: 0, bottom: 0 }}
+                />
+              </View>
 
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Email Address"
-                    placeholderTextColor={colors.textSecondary}
-                    value={emailInput}
-                    onChangeText={setEmailInput}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    autoComplete="email"
-                  />
-                  <View style={{ position: 'relative', marginBottom: 12 }}>
-                    <TextInput
-                      style={[styles.input, { paddingRight: 48, marginBottom: 0 }]}
-                      placeholder="Password"
-                      placeholderTextColor={colors.textSecondary}
-                      value={passwordInput}
-                      onChangeText={setPasswordInput}
-                      secureTextEntry={!showPassword}
-                      autoCapitalize="none"
-                    />
-                    <IconButton
-                      accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-                      accessibilityState={{ selected: showPassword }}
-                      iconName={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                      iconSize={20}
-                      iconColor={colors.textSecondary}
-                      onPress={() => setShowPassword(v => !v)}
-                      style={{ position: 'absolute', right: 2, top: 0, bottom: 0 }}
-                    />
-                  </View>
+              <BusyButton
+                style={styles.submitBtn}
+                onPress={handleEmailPasswordSignIn}
+                loading={loading}
+                accessibilityLabel="Sign In"
+                loadingLabel="Signing in..."
+                indicatorColor="#FFFFFF"
+                indicatorSize="small"
+              >
+                <Text style={styles.submitBtnText}>Sign In</Text>
+              </BusyButton>
 
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityLabel="Sign In"
-                    style={styles.submitBtn}
-                    onPress={handleEmailPasswordSignIn}
-                  >
-                    <Text style={styles.submitBtnText}>Sign In</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityLabel="Forgot Password? Send Reset Link"
-                    style={styles.forgotPasswordBtn}
-                    onPress={handleForgotPassword}
-                  >
-                    <Ionicons name="key-outline" size={14} color={colors.primary} style={{ marginRight: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
-                    <Text style={styles.forgotPasswordText}>Forgot Password? Send Reset Link</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
-            </>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Forgot Password? Send Reset Link"
+                style={styles.forgotPasswordBtn}
+                onPress={handleForgotPassword}
+                disabled={loading}
+              >
+                <Ionicons name="key-outline" size={14} color={colors.primary} style={{ marginRight: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
+                <Text style={styles.forgotPasswordText}>Forgot Password? Send Reset Link</Text>
+              </TouchableOpacity>
+            </View>
           )}
         </View>
 

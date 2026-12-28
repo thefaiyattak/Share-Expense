@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   StyleSheet,
   View,
@@ -21,6 +21,7 @@ import { PersonalLoan } from '../../models/types';
 import LoanModal from '../../components/LoanModal';
 import { IconButton, AccessibleTabBar } from '../../components/ui';
 import HeadingText from '../../components/HeadingText';
+import { StatusRegion } from '../../components/StatusRegion';
 
 export default function MoneyCircleScreen() {
   const navigation = useNavigation<any>();
@@ -38,6 +39,7 @@ export default function MoneyCircleScreen() {
   const [loans, setLoans] = useState<PersonalLoan[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [filterType, setFilterType] = useState<'all' | 'given' | 'borrowed'>('all');
+  const hasUserFilteredRef = useRef(false);
   const [loanModalVisible, setLoanModalVisible] = useState(false);
   const [loanModalType, setLoanModalType] = useState<'give' | 'borrow'>('give');
   const [selectedMemberForLoan, setSelectedMemberForLoan] = useState<string | undefined>(undefined);
@@ -352,7 +354,10 @@ export default function MoneyCircleScreen() {
           <AccessibleTabBar<'all' | 'given' | 'borrowed'>
             accessibilityLabel="Filter transaction history"
             activeKey={filterType}
-            onSelect={setFilterType}
+            onSelect={(f) => {
+              hasUserFilteredRef.current = true;
+              setFilterType(f);
+            }}
             containerStyle={styles.filterPills}
             tabStyle={styles.filterPill}
             activeTabStyle={styles.filterPillActive}
@@ -368,7 +373,11 @@ export default function MoneyCircleScreen() {
 
         {/* Transactions List */}
         {filteredLoans.length === 0 ? (
-          <View style={styles.emptyCard}>
+          <StatusRegion
+            style={styles.emptyCard}
+            message="No Transactions"
+            announceOnMount={hasUserFilteredRef.current}
+          >
             <View style={styles.emptyIconCircle}>
               <Ionicons name="swap-horizontal" size={32} color={colors.textTertiary} />
             </View>
@@ -376,7 +385,7 @@ export default function MoneyCircleScreen() {
             <Text style={styles.emptyDesc}>
               Tap "Give" or "Borrow" above to record a private transaction in your Money Circle.
             </Text>
-          </View>
+          </StatusRegion>
         ) : (
           filteredLoans.map(loan => {
             const isGiven = loan.lenderId === currentAppUser?.id;
