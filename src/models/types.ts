@@ -4,6 +4,7 @@ export type MealCategory = 'breakfast' | 'lunch' | 'dinner' | 'utility' | 'none'
 
 export interface AppUser {
   id: string;
+  authUid?: string;
   name: string;
   email: string;
   phone: string;
@@ -78,12 +79,25 @@ export interface PersonalLoan {
   id: string;
   teamId: string;
   lenderId: string;         // Member who gave/lent money
+  lenderUid?: string;       // Canonical Firebase Auth UID of lender
   lenderName: string;
   borrowerId: string;       // Member who received/borrowed money
+  borrowerUid?: string;     // Canonical Firebase Auth UID of borrower
   borrowerName: string;
   amount: number;
   date: string;             // ISO date string
   note?: string;
   status: 'PENDING' | 'SETTLED';
   createdAt: string;
+}
+
+export interface TeamInvite {
+  id: string;
+  teamId: string;
+  email: string;
+  name: string;
+  invitedBy: string;
+  status: 'pending' | 'claimed';
+  claimedByUid?: string;
+  createdAt: Date;
 }

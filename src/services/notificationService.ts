@@ -131,14 +131,16 @@ export const notificationService = {
     // 1. ALWAYS write to Firestore (ensures in-app menu and unread notification count badge work)
     try {
       const notifRef = doc(collection(db, 'notifications'));
+      const isTargeted = Boolean(targetUserIds && targetUserIds.length > 0);
       const notifPayload: any = {
         teamId,
         title,
         desc,
         notifType: typeKey,
+        isTargeted,
         createdAt: Timestamp.now()
       };
-      if (targetUserIds && targetUserIds.length > 0) {
+      if (isTargeted) {
         notifPayload.targetUserIds = targetUserIds;
       }
       await setDoc(notifRef, notifPayload);

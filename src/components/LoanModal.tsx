@@ -109,16 +109,22 @@ export default function LoanModal({
     setSaving(true);
     try {
       const isGive = loanType === 'give';
+      const currentUid = currentAppUser.authUid || (currentAppUser.id.includes('_') ? currentAppUser.id.split('_')[0] : currentAppUser.id);
+      const selectedUid = selectedMember.authUid || (selectedMember.id.includes('_') ? selectedMember.id.split('_')[0] : selectedMember.id);
       const lenderId = isGive ? currentAppUser.id : selectedMember.id;
+      const lenderUid = isGive ? currentUid : selectedUid;
       const lenderName = isGive ? currentAppUser.name : selectedMember.name;
       const borrowerId = isGive ? selectedMember.id : currentAppUser.id;
+      const borrowerUid = isGive ? selectedUid : currentUid;
       const borrowerName = isGive ? selectedMember.name : currentAppUser.name;
 
       await onSaveLoan({
         teamId: currentAppUser.teamId,
         lenderId,
+        lenderUid,
         lenderName,
         borrowerId,
+        borrowerUid,
         borrowerName,
         amount: Math.round(numAmount),
         date: date.toISOString(),

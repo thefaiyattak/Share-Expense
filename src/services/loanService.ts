@@ -8,10 +8,15 @@ import {
   query, 
   where 
 } from 'firebase/firestore';
-import { db } from './firebase';
+import { db, auth } from './firebase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PersonalLoan } from '../models/types';
 import { notificationService } from './notificationService';
+
+const extractAuthUid = (memberId: string): string => {
+  if (!memberId) return '';
+  return memberId.includes('_') ? memberId.split('_')[0] : memberId;
+};
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
 const LOCAL_LOANS_KEY = '@personal_loans_cache';
@@ -24,19 +29,20 @@ export const loanService = {
   getLoans: async (teamId: string, currentUserId: string): Promise<PersonalLoan[]> => {
     if (!teamId || !currentUserId) return [];
 
+    const currentAuthUid = auth.currentUser?.uid || extractAuthUid(currentUserId);
     let remoteLoans: PersonalLoan[] = [];
     try {
-      // Query 1: current user is lender
+      // Query 1: current user is lender (canonical authUid matches Firestore rules)
       const lenderQuery = query(
         collection(db, 'personal_loans'),
         where('teamId', '==', teamId),
-        where('lenderId', '==', currentUserId)
+        where('lenderUid', '==', currentAuthUid)
       );
-      // Query 2: current user is borrower
+      // Query 2: current user is borrower (canonical authUid matches Firestore rules)
       const borrowerQuery = query(
         collection(db, 'personal_loans'),
         where('teamId', '==', teamId),
-        where('borrowerId', '==', currentUserId)
+        where('borrowerUid', '==', currentAuthUid)
       );
 
       const [lenderSnap, borrowerSnap] = await Promise.all([
@@ -83,6 +89,8 @@ export const loanService = {
     const loanId = 'loan_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
     const newLoan: PersonalLoan = {
       ...loanData,
+      lenderUid: loanData.lenderUid || extractAuthUid(loanData.lenderId),
+      borrowerUid: loanData.borrowerUid || extractAuthUid(loanData.borrowerId),
       id: loanId,
       createdAt: new Date().toISOString(),
     };

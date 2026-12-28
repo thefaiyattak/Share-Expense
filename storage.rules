@@ -1,0 +1,83 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // -------------------------------------------------------------------------
+    // Helper Functions
+    // -------------------------------------------------------------------------
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType != null
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    function memberDocPath(uid, teamId) {
+      return /databases/(default)/documents/users/$(uid + '_' + teamId);
+    }
+
+    function isTeamMember(teamId) {
+      return isSignedIn()
+        && teamId != ''
+        && firestore.exists(memberDocPath(request.auth.uid, teamId))
+        && firestore.get(memberDocPath(request.auth.uid, teamId)).data.teamId == teamId
+        && firestore.get(memberDocPath(request.auth.uid, teamId)).data.authUid == request.auth.uid;
+    }
+
+    function isTeamAdmin(teamId) {
+      return isTeamMember(teamId)
+        && firestore.get(memberDocPath(request.auth.uid, teamId)).data.role == 'admin';
+    }
+
+    function isTeamOrPersonalMember(teamId) {
+      return isSignedIn()
+        && (teamId == 'personal_' + request.auth.uid || isTeamMember(teamId));
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. User Profile Images: profiles/{uid}/{fileName}
+    // -------------------------------------------------------------------------
+    match /profiles/{uid}/{fileName} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && request.auth.uid == uid
+        && isValidImageUpload();
+      allow delete: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. Group / Team Images: groups/{teamId}/{fileName}
+    // -------------------------------------------------------------------------
+    match /groups/{teamId}/{fileName} {
+      allow read: if isTeamMember(teamId);
+      allow create, update: if isTeamAdmin(teamId) && isValidImageUpload();
+      allow delete: if isTeamAdmin(teamId);
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. Expense Receipt Images: receipts/{teamId}/{uid}/{fileName}
+    // -------------------------------------------------------------------------
+    match /receipts/{teamId}/{uid}/{fileName} {
+      allow read: if isTeamOrPersonalMember(teamId);
+      allow create, update: if isTeamOrPersonalMember(teamId)
+        && request.auth.uid == uid
+        && isValidImageUpload();
+      allow delete: if isTeamOrPersonalMember(teamId)
+        && (request.auth.uid == uid || isTeamAdmin(teamId));
+    }
+
+    // -------------------------------------------------------------------------
+    // Default-Deny Fallback
+    // -------------------------------------------------------------------------
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

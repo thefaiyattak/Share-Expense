@@ -753,8 +753,10 @@ export default function SettingsScreen() {
             setGroupsModalVisible(false);
             setLoading(true);
             try {
-              // 1. Clear teamId references for all members
+              // 1. Clear teamId references for all other members first
+              //    (keep admin's own membership intact until after teams/{teamId} is deleted)
               for (const member of groupMembers) {
+                if (currentAppUser && member.id === currentAppUser.id) continue;
                 await updateDoc(doc(db, 'users', member.id), {
                   teamId: ''
                 });

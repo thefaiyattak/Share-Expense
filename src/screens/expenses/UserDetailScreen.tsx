@@ -248,9 +248,10 @@ export default function UserDetailScreen() {
       setEditHistory([]);
       return;
     }
+    const historyTeamId = selectedExpense.teamId || activeTeamId || currentAppUser?.teamId;
     const unsub = expenseService.getEditHistory(selectedExpense.id, (data) => {
       setEditHistory(data);
-    });
+    }, historyTeamId);
     return unsub;
   }, [selectedExpense]);
 

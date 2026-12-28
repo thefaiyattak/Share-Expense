@@ -202,12 +202,29 @@ export default function DashboardTab() {
 
   useEffect(() => {
     if (!currentAppUser) return;
-    const teamIdToListen = activeTeamIdStore || currentAppUser.teamId || `personal_${currentAppUser.id.split('_')[0]}`;
+    const teamIdToListen = activeTeamIdStore || currentAppUser.teamId || `personal_${currentAppUser.authUid || currentAppUser.id.split('_')[0]}`;
     if (!teamIdToListen) return;
 
-    const q = query(collection(db, 'notifications'), where('teamId', '==', teamIdToListen));
-    
-    return onSnapshot(q, async (snap) => {
+    const broadcastQuery = query(
+      collection(db, 'notifications'),
+      where('teamId', '==', teamIdToListen),
+      where('isTargeted', '==', false)
+    );
+    const targetedQuery = query(
+      collection(db, 'notifications'),
+      where('teamId', '==', teamIdToListen),
+      where('targetUserIds', 'array-contains', currentAppUser.id)
+    );
+
+    let broadcastDocs: any[] = [];
+    let targetedDocs: any[] = [];
+
+    const processDocs = async () => {
+      const mergedMap = new Map<string, any>();
+      broadcastDocs.forEach(d => mergedMap.set(d.id, d));
+      targetedDocs.forEach(d => mergedMap.set(d.id, d));
+      const allDocs = Array.from(mergedMap.values());
+
       let storedTs = lastReadNotifTs;
       if (!storedTs) {
         try {
@@ -220,7 +237,7 @@ export default function DashboardTab() {
       const cutoffTs = Date.now() - SEVEN_DAYS_MS;
 
       let unreadCount = 0;
-      snap.docs.forEach(d => {
+      allDocs.forEach(d => {
         const data = d.data();
         let createdDate = new Date();
         if (data.createdAt) {
@@ -256,7 +273,7 @@ export default function DashboardTab() {
       } catch (e) {}
 
       const notifs: any[] = [];
-      snap.docs.forEach(d => {
+      allDocs.forEach(d => {
         const data = d.data();
         let createdDate = new Date();
         if (data.createdAt) {
@@ -343,7 +360,22 @@ export default function DashboardTab() {
       // Sort newest first by timestampMs
       notifs.sort((a, b) => b.timestampMs - a.timestampMs);
       setNotifications(notifs);
-    });
+    };
+
+    const unsubBroadcast = onSnapshot(broadcastQuery, (snap) => {
+      broadcastDocs = snap.docs;
+      processDocs();
+    }, (err) => console.warn('Broadcast notifications listener error:', err));
+
+    const unsubTargeted = onSnapshot(targetedQuery, (snap) => {
+      targetedDocs = snap.docs;
+      processDocs();
+    }, (err) => console.warn('Targeted notifications listener error:', err));
+
+    return () => {
+      unsubBroadcast();
+      unsubTargeted();
+    };
   }, [currentAppUser, activeTeamIdStore]);
 
   // Sync attendance listener dynamically with the month and year of the selectedDate
