@@ -433,6 +433,7 @@ export const authService = {
             teamId: data.teamId,
             title: 'Account Restored',
             desc: `${data.name || 'A member'} has logged back in and restored their account.`,
+            ...(auth.currentUser?.uid ? { senderUid: auth.currentUser.uid } : {}),
             createdAt: new Date()
           });
         }
@@ -855,6 +856,7 @@ export const authService = {
           teamId: userData.teamId,
           title: 'Account Deletion',
           desc: `${userData.name || 'A member'} has scheduled their account for permanent deletion. Their data will remain visible for 30 days.`,
+          ...(auth.currentUser?.uid ? { senderUid: auth.currentUser.uid } : {}),
           createdAt: new Date()
         });
       }

@@ -44,4 +44,8 @@ bundletool.jar
 
 # firebase key
 firebase-service-account.json
+functions/lib/
+firestore-debug.log
+
+
 

@@ -4,6 +4,7 @@ import { getAuth, initializeAuth } from 'firebase/auth';
 import { getReactNativePersistence } from 'firebase/auth';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
+import { getFunctions } from 'firebase/functions';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const firebaseConfig = {
@@ -36,5 +37,6 @@ const db = initializeFirestore(app, {
 });
 
 const storage = getStorage(app);
+const functions = getFunctions(app);
 
-export { auth, db, storage };
+export { auth, db, storage, functions };

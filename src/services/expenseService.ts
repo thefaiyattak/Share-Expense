@@ -13,7 +13,7 @@ import {
   writeBatch, 
   Timestamp 
 } from 'firebase/firestore';
-import { db } from './firebase';
+import { db, auth } from './firebase';
 import { Expense, Attendance, EditHistory, MealCategory } from '../models/types';
 import { notificationService } from './notificationService';
 
@@ -275,6 +275,7 @@ export const expenseService = {
         title: params.entityType === 'wallet' ? 'Wallet Updated' : 'Item Updated',
         desc: `${params.userName} updated ${params.itemName || params.entityType}`,
         notifType,
+        ...(auth.currentUser?.uid ? { senderUid: auth.currentUser.uid } : {}),
         createdAt: Timestamp.now()
       });
     }

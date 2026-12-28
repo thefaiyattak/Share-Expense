@@ -1,0 +1,63 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Private per-user subcollection (push tokens & notification preferences).
+    // Strictly isolated so peer clients can never read or write another user's private docs.
+    match /users/{uid}/private/{docId} {
+      allow read, write: if isOwner(uid);
+    }
+
+    // Shared user profiles: disallow creating or modifying `pushToken`,
+    // while allowing removal of legacy `pushToken` fields during migration.
+    match /users/{userDocId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && !('pushToken' in request.resource.data);
+      allow update: if isSignedIn()
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['pushToken'])
+            || !('pushToken' in request.resource.data));
+      allow delete: if isSignedIn();
+    }
+
+    // Notification records: enforce authentic senderUid on creation so clients
+    // cannot spoof another user when triggering backend push dispatch.
+    match /notifications/{notifId} {
+      allow read, delete: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.senderUid == request.auth.uid
+        && request.resource.data.teamId is string
+        && request.resource.data.teamId.size() > 0;
+      allow update: if isSignedIn();
+    }
+
+    // Existing app collections
+    match /teams/{teamId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /expenses/{expenseId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /attendance/{attendanceId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /editHistory/{historyId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /personal_loans/{loanId} {
+      allow read, write: if isSignedIn();
+    }
+  }
+}
