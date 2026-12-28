@@ -119,6 +119,19 @@ const mockFirestore = {
   deleteDoc: async (docRef) => {
     getCollectionMap(docRef.col).delete(docRef.id);
   },
+  runTransaction: async (_db, updateFn) => {
+    const tx = {
+      get: (docRef) => mockFirestore.getDoc(docRef),
+      set: (docRef, data) => { mockFirestore.setDoc(docRef, data); },
+      update: (docRef, data) => { mockFirestore.updateDoc(docRef, data); },
+      delete: (docRef) => { mockFirestore.deleteDoc(docRef); },
+    };
+    return await updateFn(tx);
+  },
+  Timestamp: {
+    fromDate: (d) => ({ toDate: () => d, toMillis: () => d.getTime() }),
+    now: () => { const d = new Date(); return { toDate: () => d, toMillis: () => d.getTime() }; },
+  },
   arrayUnion: (...items) => ({ __type: 'arrayUnion', items }),
   arrayRemove: (...items) => ({ __type: 'arrayRemove', items }),
   onSnapshot: () => () => {},
@@ -162,6 +175,7 @@ const mockAsyncStorage = {
   },
 };
 
+const nodeCrypto = require('crypto');
 const originalLoad = Module._load;
 Module._load = function (request, parent, isMain) {
   if (request === 'firebase/firestore') return mockFirestore;
@@ -170,6 +184,12 @@ Module._load = function (request, parent, isMain) {
   if (request === './firebase') return { auth: mockAuth, db: {}, storage: {} };
   if (request === '@react-native-async-storage/async-storage') return mockAsyncStorage;
   if (request === './notificationService') return { notificationService: { notify: async () => {} } };
+  if (request === 'expo-crypto') {
+    return {
+      getRandomBytes: (byteCount) => new Uint8Array(nodeCrypto.randomBytes(byteCount)),
+      getRandomValues: (arr) => nodeCrypto.webcrypto.getRandomValues(arr),
+    };
+  }
   return originalLoad.call(this, request, parent, isMain);
 };
 
@@ -379,7 +399,8 @@ test('createTeam, joinTeam, signInWithGoogle, signUpAdmin, and signUpMember bind
   assert.equal(firestoreData.users.get(`creator-uid_${teamId}`).authUid, 'creator-uid');
 
   mockAuth.currentUser = { uid: 'joiner-uid', email: 'joiner@example.com', emailVerified: true };
-  const joined = await authService.joinTeam(teamId);
+  const myTeamInvite = firestoreData.teams.get(teamId).activeInviteToken;
+  const joined = await authService.joinTeam(myTeamInvite);
   assert.equal(joined.authUid, 'joiner-uid');
   assert.equal(firestoreData.users.get(`joiner-uid_${teamId}`).authUid, 'joiner-uid');
 
@@ -398,12 +419,13 @@ test('createTeam, joinTeam, signInWithGoogle, signUpAdmin, and signUpMember bind
   assert.equal(adminUser.authUid, 'admin-signup-uid');
 
   nextAuthCred = { user: { uid: 'member-signup-uid', email: 'newmem@example.com', emailVerified: false } };
+  const adminTeamInvite = firestoreData.teams.get(adminUser.teamId).activeInviteToken;
   const memberUser = await authService.signUpMember({
     name: 'New Member',
     email: 'newmem@example.com',
     phone: '',
     password: 'password123',
-    teamId: adminUser.teamId,
+    teamId: adminTeamInvite,
   });
   assert.equal(memberUser.authUid, 'member-signup-uid');
 

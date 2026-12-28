@@ -421,13 +421,13 @@ test('getUserTeams exposes active inviteToken and hides revoked/missing invites'
   const teamId = await authService.createTeam('Dinner Club');
   const activeToken = store.get(`teams/${teamId}`)!.activeInviteToken as string;
 
-  const teamsBefore = await authService.getUserTeams('admin@example.com');
+  const teamsBefore = await authService.getUserTeams('admin_1');
   assert.equal(teamsBefore.length, 1);
   assert.equal(teamsBefore[0].teamId, teamId);
   assert.equal(teamsBefore[0].inviteToken, activeToken);
 
   await authService.revokeTeamInvite(teamId);
-  const teamsAfter = await authService.getUserTeams('admin@example.com');
+  const teamsAfter = await authService.getUserTeams('admin_1');
   assert.equal(teamsAfter.length, 1);
   assert.equal(teamsAfter[0].inviteToken, null);
 });

@@ -5,6 +5,7 @@ import {
   Text, 
   ScrollView, 
   TouchableOpacity, 
+  ActivityIndicator,
   Share, 
   RefreshControl,
   LayoutAnimation,
@@ -210,7 +211,7 @@ export default function ExpensesScreen() {
 
   const handleShareTeamId = () => {
     if (!activeInviteToken) {
-      Alert.alert('No Active Invite', 'Tap the rotate button to generate a new invite code.');
+      feedbackService.showError('No Active Invite', 'Tap the rotate button to generate a new invite code.');
       return;
     }
     Share.share({
@@ -222,13 +223,14 @@ export default function ExpensesScreen() {
     if (!activeTeamId || !isAdmin) return;
     try {
       await authService.rotateTeamInvite(activeTeamId);
-      if (currentAppUser?.email) {
-        const teams = await authService.getUserTeams(currentAppUser.email);
+      const uid = currentAppUser?.authUid || authService.getCurrentUser()?.uid;
+      if (uid) {
+        const teams = await authService.getUserTeams(uid);
         setUserTeams(teams);
       }
-      Alert.alert('Invite Code Updated', 'A new invite code has been generated and the previous code was revoked.');
+      feedbackService.showStatus('Invite Code Updated', 'A new invite code has been generated and the previous code was revoked.', { type: 'success' });
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to rotate invite code');
+      feedbackService.showError('Error', e.message || 'Failed to rotate invite code');
     }
   };
 

@@ -47,7 +47,7 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 }
 
 export default function StatisticsScreen() {
-  const { fontScale, isLargeText } = useResponsiveLayout();
+  const { width, fontScale, isLargeText } = useResponsiveLayout();
   const { currentAppUser, activeTeamId, currency, liveExpenses, members, categoryColors, darkMode } = useStore(
     useShallow((s) => ({
       currentAppUser: s.currentAppUser,
@@ -215,7 +215,7 @@ export default function StatisticsScreen() {
   const minColWidth = Math.round(
     (daysData.length <= 7 ? 46 : daysData.length <= 15 ? 44 : 34) * clampedFontScale
   );
-  const availableChartWidth = Math.max(chartWidth, 280);
+  const availableChartWidth = Math.max(width - 64, 280);
   const responsiveSvgWidth = Math.max(availableChartWidth, daysData.length * minColWidth);
   const isChartScrollable = responsiveSvgWidth > availableChartWidth;
 

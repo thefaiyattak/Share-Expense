@@ -12,13 +12,27 @@ module.registerHooks({
       specifier === 'expo-print' ||
       specifier === 'expo-sharing' ||
       specifier === 'expo-file-system/legacy' ||
-      specifier === 'react-native'
+      specifier === 'react-native' ||
+      specifier === './feedbackService'
     ) {
       return { url: `mock:${specifier}`, shortCircuit: true };
     }
     return nextResolve(specifier, context);
   },
   load(url, context, nextLoad) {
+    if (url === 'mock:./feedbackService') {
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: `
+          export const feedbackService = {
+            showError() {},
+            showStatus() {},
+            showDialog() {},
+          };
+        `,
+      };
+    }
     if (url === 'mock:expo-print') {
       return {
         format: 'module',

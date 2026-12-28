@@ -34,6 +34,13 @@ const MOCK_MODULES = {
     export const Platform = { OS: 'ios' };
     export const Alert = { alert: () => {} };
   `,
+  './feedbackService': `
+    export const feedbackService = {
+      showError() {},
+      showStatus() {},
+      showDialog() {},
+    };
+  `,
 };
 
 registerHooks({

@@ -1070,6 +1070,21 @@ export const authService = {
       throw new Error('A member with this email already exists in this team.');
     }
 
+    const pendingInvitesQuery = query(
+      collection(db, 'teamInvites'),
+      where('teamId', '==', params.teamId),
+      where('status', '==', 'pending')
+    );
+    const pendingInvitesSnap = await getDocs(pendingInvitesQuery);
+    const duplicateInvite = pendingInvitesSnap.docs.find((inviteDoc) => {
+      const existingEmail = inviteDoc.data()?.email;
+      return typeof existingEmail === 'string' && existingEmail.trim().toLowerCase() === normalizedEmail;
+    });
+
+    if (duplicateInvite) {
+      throw new Error('An invitation for this email already exists in this team.');
+    }
+
     const inviteRef = doc(collection(db, 'teamInvites'));
     const inviteId = inviteRef.id;
     const invite: TeamInvite = {

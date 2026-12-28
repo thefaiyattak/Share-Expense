@@ -13,6 +13,8 @@ const STUB_SOURCES = {
     export const query = () => ({});
     export const where = () => ({});
     export const orderBy = () => ({});
+    export const limit = () => ({});
+    export const startAfter = () => ({});
     export const onSnapshot = () => () => {};
     export const getDocs = async () => ({ docs: [] });
     export const writeBatch = () => ({ set: () => {}, update: () => {}, delete: () => {}, commit: async () => {} });
@@ -25,6 +27,7 @@ const STUB_SOURCES = {
   `,
   'stub:notificationService': `
     export const notificationService = {};
+    export const NOTIFICATION_TTL_MS = 86400000;
   `,
 };
 
@@ -38,6 +41,9 @@ registerHooks({
     }
     if (specifier === './notificationService') {
       return { url: 'stub:notificationService', shortCircuit: true };
+    }
+    if (specifier.startsWith('.') && !/\.[a-z]+$/i.test(specifier)) {
+      return nextResolve(`${specifier}.ts`, context);
     }
     return nextResolve(specifier, context);
   },

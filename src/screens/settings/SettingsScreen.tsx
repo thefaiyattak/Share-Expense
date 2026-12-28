@@ -337,7 +337,7 @@ export default function SettingsScreen() {
 
   const handleShareTeamId = (inviteToken?: string | null, isTeamAdmin: boolean = false) => {
     if (!inviteToken) {
-      Alert.alert(
+      feedbackService.showError(
         'No Active Invite',
         isTeamAdmin
           ? 'No active invite code. Open Manage Group to generate a new invite code.'
@@ -352,15 +352,15 @@ export default function SettingsScreen() {
 
   const handleRotateInviteCode = async (team: any) => {
     if (!team || (team.role || '').toLowerCase() !== 'admin') {
-      Alert.alert('Access Denied', 'Only team admins can rotate invite codes.');
+      feedbackService.showError('Access Denied', 'Only team admins can rotate invite codes.');
       return;
     }
     setLoading(true);
     try {
       const newInvite = await authService.rotateTeamInvite(team.teamId);
-      const email = currentAppUser?.email;
-      if (email) {
-        const teams = await authService.getUserTeams(email);
+      const uid = currentAppUser?.authUid || authService.getCurrentUser()?.uid;
+      if (uid) {
+        const teams = await authService.getUserTeams(uid);
         setUserTeams(teams);
         const updatedTeam = teams.find(t => t.teamId === team.teamId);
         if (updatedTeam && selectedGroup?.teamId === team.teamId) {
@@ -373,9 +373,9 @@ export default function SettingsScreen() {
           inviteExpiresAt: newInvite.expiresAt.toISOString(),
         });
       }
-      Alert.alert('Invite Code Updated', 'A new invite code has been generated and any previous code has been revoked.');
+      feedbackService.showStatus('Invite Code Updated', 'A new invite code has been generated and any previous code has been revoked.', { type: 'success' });
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to rotate invite code');
+      feedbackService.showError('Error', e.message || 'Failed to rotate invite code');
     } finally {
       setLoading(false);
     }
@@ -383,10 +383,10 @@ export default function SettingsScreen() {
 
   const handleRevokeInviteCode = (team: any) => {
     if (!team || (team.role || '').toLowerCase() !== 'admin') {
-      Alert.alert('Access Denied', 'Only team admins can revoke invite codes.');
+      feedbackService.showError('Access Denied', 'Only team admins can revoke invite codes.');
       return;
     }
-    Alert.alert(
+    feedbackService.showDialog(
       'Revoke Invite Code',
       'Revoking this invite code will immediately prevent anyone from joining with it until you generate a new one.',
       [
@@ -398,9 +398,9 @@ export default function SettingsScreen() {
             setLoading(true);
             try {
               await authService.revokeTeamInvite(team.teamId);
-              const email = currentAppUser?.email;
-              if (email) {
-                const teams = await authService.getUserTeams(email);
+              const uid = currentAppUser?.authUid || authService.getCurrentUser()?.uid;
+              if (uid) {
+                const teams = await authService.getUserTeams(uid);
                 setUserTeams(teams);
                 const updatedTeam = teams.find(t => t.teamId === team.teamId);
                 if (updatedTeam && selectedGroup?.teamId === team.teamId) {
@@ -413,9 +413,9 @@ export default function SettingsScreen() {
                   inviteExpiresAt: null,
                 });
               }
-              Alert.alert('Invite Revoked', 'The active invite code has been revoked.');
+              feedbackService.showStatus('Invite Revoked', 'The active invite code has been revoked.', { type: 'success' });
             } catch (e: any) {
-              Alert.alert('Error', e.message || 'Failed to revoke invite code');
+              feedbackService.showError('Error', e.message || 'Failed to revoke invite code');
             } finally {
               setLoading(false);
             }
@@ -652,7 +652,7 @@ export default function SettingsScreen() {
     let reauthOptions: ReauthOptions;
     if (hasPasswordSet) {
       if (!reauthPasswordInput.trim()) {
-        Alert.alert('Re-authentication Required', 'Please enter your current password to continue.');
+        feedbackService.showError('Re-authentication Required', 'Please enter your current password to continue.');
         return;
       }
       reauthOptions = { currentPassword: reauthPasswordInput };
@@ -663,7 +663,7 @@ export default function SettingsScreen() {
         reauthOptions = { googleIdToken };
       } catch (e: any) {
         setLoading(false);
-        Alert.alert('Re-authentication Failed', e.message || 'Please re-authenticate and try again.');
+        feedbackService.showError('Re-authentication Failed', e.message || 'Please re-authenticate and try again.');
         return;
       }
     }
@@ -682,7 +682,7 @@ export default function SettingsScreen() {
       setCurrentAppUser(null);
       setUserTeams([]);
     } catch (e: any) {
-      Alert.alert(
+      feedbackService.showError(
         'Error',
         e.message || (action === 'deactivate' ? 'Failed to deactivate account' : 'Failed to delete account')
       );
@@ -1953,7 +1953,7 @@ export default function SettingsScreen() {
       </AccessibleModal>
 
       {/* Re-authentication Modal for Sensitive Account Actions */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={reauthModalVisible}
@@ -1962,6 +1962,7 @@ export default function SettingsScreen() {
           setReauthPasswordInput('');
           setPendingSensitiveAction(null);
         }}
+        title={pendingSensitiveAction === 'delete' ? 'Confirm Account Deletion' : 'Confirm Deactivation'}
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -1970,20 +1971,18 @@ export default function SettingsScreen() {
           <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
             <View style={styles.modalHeaderRow}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Ionicons name="shield-checkmark-outline" size={20} color={colors.error} style={{ marginRight: 8 }} />
-                <Text style={styles.modalTitle}>
+                <Ionicons name="shield-checkmark-outline" size={20} color={colors.error} style={{ marginRight: 8 }} accessible={false} importantForAccessibility="no-hide-descendants" />
+                <AccessibleModalHeading style={styles.modalTitle}>
                   {pendingSensitiveAction === 'delete' ? 'Confirm Account Deletion' : 'Confirm Deactivation'}
-                </Text>
+                </AccessibleModalHeading>
               </View>
-              <TouchableOpacity
+              <AccessibleModalCloseButton
                 onPress={() => {
                   setReauthModalVisible(false);
                   setReauthPasswordInput('');
                   setPendingSensitiveAction(null);
                 }}
-              >
-                <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
+              />
             </View>
 
             <Text style={{ fontSize: 13, color: colors.textSecondary, marginBottom: 16, lineHeight: 18 }}>
@@ -1993,10 +1992,11 @@ export default function SettingsScreen() {
             </Text>
 
             {hasPasswordSet && (
-              <TextInput
-                style={styles.modalInput}
+              <AccessibleFormField
+                label="Current Password"
+                autofill="password"
+                required
                 placeholder="Enter current password"
-                placeholderTextColor={colors.textSecondary}
                 secureTextEntry
                 value={reauthPasswordInput}
                 onChangeText={setReauthPasswordInput}
@@ -2005,6 +2005,7 @@ export default function SettingsScreen() {
             )}
 
             <TouchableOpacity
+              accessibilityRole="button"
               style={[styles.modalSubmitBtn, { backgroundColor: colors.error, width: '100%' }]}
               onPress={handleConfirmReauthAction}
             >
@@ -2016,6 +2017,8 @@ export default function SettingsScreen() {
             </TouchableOpacity>
 
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Cancel"
               style={[styles.modalCancelBtn, { marginTop: 12 }]}
               onPress={() => {
                 setReauthModalVisible(false);
@@ -2027,7 +2030,7 @@ export default function SettingsScreen() {
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+      </AccessibleModal>
 
       {/* Admin Group Editor Modal */}
       <AccessibleModal

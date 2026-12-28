@@ -1,4 +1,4 @@
-import { Expense } from '../models/types';
+import type { Expense } from '../models/types';
 
 export interface HistoricalExpenseRangeEntry {
   rangeKey: string;

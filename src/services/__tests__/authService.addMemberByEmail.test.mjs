@@ -16,6 +16,7 @@ const authServicePath = path.resolve(__dirname, '../authService.ts');
 function createHarness() {
   const store = {
     users: {},
+    teamInvites: {},
     teams: {
       TEAM1234: { id: 'TEAM1234', name: 'Test Team', memberIds: [] },
       TEAM9999: { id: 'TEAM9999', name: 'Other Team', memberIds: [] },
@@ -114,7 +115,7 @@ function createHarness() {
     'firebase/auth': {},
     'firebase/firestore': firestoreMock,
     'firebase/storage': {},
-    './firebase': { auth: { currentUser: null }, db: {}, storage: {} },
+    './firebase': { auth: { currentUser: { uid: 'admin_uid', email: 'admin@example.com' } }, db: {}, storage: {} },
     '@react-native-async-storage/async-storage': {
       getItem: async () => null,
       setItem: async () => {},
@@ -123,6 +124,10 @@ function createHarness() {
     '../models/types': {},
     './notificationService': {
       notificationService: { notify: async () => {} },
+    },
+    'expo-crypto': {
+      getRandomBytes: (n) => new Uint8Array(n),
+      getRandomValues: (arr) => arr,
     },
   };
 
@@ -155,7 +160,7 @@ function createHarness() {
   };
 }
 
-test('colliding anagram emails create distinct member docs without overwriting existing member data', async () => {
+test('colliding anagram emails create distinct invite docs without overwriting existing invite data', async () => {
   const { authService, store } = createHarness();
 
   await authService.addMemberByEmail({
@@ -164,13 +169,9 @@ test('colliding anagram emails create distinct member docs without overwriting e
     teamId: 'TEAM1234',
   });
 
-  const firstUserIds = Object.keys(store.users);
-  assert.equal(firstUserIds.length, 1);
-  const memberOneId = firstUserIds[0];
-
-  // Simulate existing balance and admin role on Member One
-  store.users[memberOneId].walletBalance = 500;
-  store.users[memberOneId].role = 'admin';
+  const firstInviteIds = Object.keys(store.teamInvites);
+  assert.equal(firstInviteIds.length, 1);
+  const inviteOneId = firstInviteIds[0];
 
   await authService.addMemberByEmail({
     email: 'ba@example.com',
@@ -178,19 +179,18 @@ test('colliding anagram emails create distinct member docs without overwriting e
     teamId: 'TEAM1234',
   });
 
-  const allUserIds = Object.keys(store.users);
-  assert.equal(allUserIds.length, 2, 'Expected two distinct user documents');
-  assert.equal(store.users[memberOneId].walletBalance, 500);
-  assert.equal(store.users[memberOneId].role, 'admin');
-  assert.equal(store.users[memberOneId].email, 'ab@example.com');
+  const allInviteIds = Object.keys(store.teamInvites);
+  assert.equal(allInviteIds.length, 2, 'Expected two distinct invite documents');
+  assert.equal(store.teamInvites[inviteOneId].email, 'ab@example.com');
+  assert.equal(store.teamInvites[inviteOneId].name, 'Member One');
 
-  const memberTwoId = allUserIds.find((id) => id !== memberOneId);
-  assert.ok(memberTwoId);
-  assert.equal(store.users[memberTwoId].email, 'ba@example.com');
-  assert.equal(store.users[memberTwoId].name, 'Member Two');
-  assert.equal(store.users[memberTwoId].walletBalance, 0);
-  assert.equal(store.users[memberTwoId].role, 'user');
-  assert.deepEqual(store.teams.TEAM1234.memberIds, [memberOneId, memberTwoId]);
+  const inviteTwoId = allInviteIds.find((id) => id !== inviteOneId);
+  assert.ok(inviteTwoId);
+  assert.equal(store.teamInvites[inviteTwoId].email, 'ba@example.com');
+  assert.equal(store.teamInvites[inviteTwoId].name, 'Member Two');
+  assert.equal(store.teamInvites[inviteTwoId].status, 'pending');
+  assert.equal(store.teamInvites[inviteTwoId].role, 'user');
+  assert.equal(Object.keys(store.users).length, 0);
 });
 
 test('rejects exact and mixed-case duplicate emails in the same team', async () => {
@@ -201,10 +201,6 @@ test('rejects exact and mixed-case duplicate emails in the same team', async () 
     name: 'Member One',
     teamId: 'TEAM1234',
   });
-
-  const [memberOneId] = Object.keys(store.users);
-  store.users[memberOneId].walletBalance = 500;
-  store.users[memberOneId].role = 'admin';
 
   await assert.rejects(
     () =>
@@ -226,9 +222,7 @@ test('rejects exact and mixed-case duplicate emails in the same team', async () 
     /already exists/i
   );
 
-  assert.equal(Object.keys(store.users).length, 1);
-  assert.equal(store.users[memberOneId].walletBalance, 500);
-  assert.equal(store.users[memberOneId].role, 'admin');
+  assert.equal(Object.keys(store.teamInvites).length, 1);
 });
 
 test('rejects duplicates against legacy team member docs with mixed-case emails', async () => {
@@ -275,14 +269,14 @@ test('allows adding the same email to a different team and normalizes persisted 
     teamId: 'TEAM9999',
   });
 
-  const userDocs = Object.values(store.users);
-  assert.equal(userDocs.length, 2);
-  assert.equal(userDocs[0].email, 'new.user@example.com');
-  assert.equal(userDocs[0].name, 'New User');
-  assert.equal(userDocs[1].email, 'new.user@example.com');
-  assert.notEqual(userDocs[0].id, userDocs[1].id);
-  assert.deepEqual(store.teams.TEAM1234.memberIds, [userDocs[0].id]);
-  assert.deepEqual(store.teams.TEAM9999.memberIds, [userDocs[1].id]);
+  const inviteDocs = Object.values(store.teamInvites);
+  assert.equal(inviteDocs.length, 2);
+  assert.equal(inviteDocs[0].email, 'new.user@example.com');
+  assert.equal(inviteDocs[0].name, 'New User');
+  assert.equal(inviteDocs[0].teamId, 'TEAM1234');
+  assert.equal(inviteDocs[1].email, 'new.user@example.com');
+  assert.equal(inviteDocs[1].teamId, 'TEAM9999');
+  assert.notEqual(inviteDocs[0].id, inviteDocs[1].id);
 });
 
 test('rejects blank email addresses', async () => {

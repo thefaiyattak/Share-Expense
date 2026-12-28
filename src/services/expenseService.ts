@@ -13,7 +13,9 @@ import {
   onSnapshot, 
   getDocs, 
   writeBatch, 
-  Timestamp,
+  Timestamp
+} from 'firebase/firestore';
+import type {
   QueryConstraint,
   QueryDocumentSnapshot,
   DocumentData
