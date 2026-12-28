@@ -22,6 +22,7 @@ try {
 import { authService } from './src/services/authService';
 import { expenseService } from './src/services/expenseService';
 import { notificationService } from './src/services/notificationService';
+import { AppUser } from './src/models/types';
 import { useStore } from './src/store/useStore';
 import { getThemeColors } from './src/utils/theme';
 
@@ -138,83 +139,98 @@ export default function App() {
     },
   };
 
-  // Auth State Listener: waits for SDK initial session resolution and persistent user state
+  // Auth State Listener: cache-first startup with background coalesced Firestore refresh
   useEffect(() => {
     let isMounted = true;
+    let activeSessionToken = 0;
+
+    const buildFallbackUser = (user: any): AppUser => ({
+      id: user.uid,
+      name: user.displayName || user.email?.split('@')[0] || 'User',
+      email: user.email || '',
+      phone: user.phoneNumber || '',
+      role: 'user',
+      teamId: '',
+      walletBalance: 0.0,
+      currency: 'PKR',
+      createdAt: new Date(),
+    });
 
     const unsub = authService.onAuthStateChanged(async (user) => {
-      try {
-        if (user) {
-          // 1. Immediately restore cached user profile if present
-          const cachedUser = await authService.getCachedAppUser(user.email || '');
-          if (cachedUser && isMounted) {
-            setCurrentAppUser(cachedUser);
-          }
+      const sessionToken = ++activeSessionToken;
+      const isStale = () => !isMounted || sessionToken !== activeSessionToken;
 
-          // 2. Fetch fresh profile from server/cache
-          const appUser = await authService.getAppUser(user.uid, user.email || undefined);
-          if (isMounted) {
-            if (appUser) {
-              setCurrentAppUser(appUser);
-            } else if (!cachedUser) {
-              const fallback: AppUser = {
-                id: user.uid,
-                name: user.displayName || user.email?.split('@')[0] || 'User',
-                email: user.email || '',
-                phone: user.phoneNumber || '',
-                role: 'user',
-                teamId: '',
-                walletBalance: 0.0,
-                currency: 'PKR',
-                createdAt: new Date(),
-              };
-              setCurrentAppUser(fallback);
-            }
-
-            if (appUser?.id || cachedUser?.id) {
-              notificationService.registerForPushNotificationsAsync(appUser?.id || cachedUser!.id).catch(() => {});
-            }
-
-            if (user.email) {
-              const teams = await authService.getUserTeams(user.email);
-              if (isMounted && teams) {
-                setUserTeams(teams);
-              }
-            }
-          }
-        } else {
-          if (isMounted) {
-            setCurrentAppUser(null);
-            setUserTeams([]);
-            setExpenses([]);
-            setMembers([]);
-          }
-        }
-      } catch (e) {
-        // Network or temporary failure: preserve session for authenticated user
-        if (user && isMounted) {
-          const cachedUser = await authService.getCachedAppUser(user.email || '');
-          if (cachedUser) {
-            setCurrentAppUser(cachedUser);
-          } else {
-            setCurrentAppUser({
-              id: user.uid,
-              name: user.displayName || user.email?.split('@')[0] || 'User',
-              email: user.email || '',
-              phone: user.phoneNumber || '',
-              role: 'user',
-              teamId: '',
-              walletBalance: 0.0,
-              currency: 'PKR',
-              createdAt: new Date(),
-            });
-          }
-        } else if (isMounted) {
+      if (!user) {
+        if (!isStale()) {
           setCurrentAppUser(null);
           setUserTeams([]);
+          setExpenses([]);
+          setMembers([]);
+          setInitializing(false);
+        }
+        return;
+      }
+
+      const email = user.email || '';
+
+      const runRemoteBootstrap = async (cachedUser: AppUser | null) => {
+        try {
+          const { appUser, teams } = await authService.bootstrapUserSession(
+            user.uid,
+            user.email || undefined
+          );
+          if (isStale()) return;
+
+          if (appUser) {
+            setCurrentAppUser(appUser);
+          } else if (!cachedUser) {
+            setCurrentAppUser(buildFallbackUser(user));
+          }
+
+          if (teams !== null) {
+            setUserTeams(teams);
+          }
+
+          const resolvedUserId = appUser?.id || cachedUser?.id;
+          if (resolvedUserId) {
+            notificationService.registerForPushNotificationsAsync(resolvedUserId).catch(() => {});
+          }
+        } catch (e) {
+          if (isStale()) return;
+          // Preserve cached user state on offline/network failures; only set fallback when uncached
+          if (!cachedUser) {
+            setCurrentAppUser(buildFallbackUser(user));
+          }
+        }
+      };
+
+      try {
+        // 1. Read cached profile and cached team list in parallel
+        const [cachedUser, cachedTeams] = await Promise.all([
+          authService.getCachedAppUser(email),
+          email ? authService.getCachedUserTeams(email) : Promise.resolve(null),
+        ]);
+        if (isStale()) return;
+
+        if (cachedUser) {
+          // 2a. Cache hit: hydrate state and unblock splash screen immediately, then refresh in background
+          setCurrentAppUser(cachedUser);
+          if (cachedTeams) {
+            setUserTeams(cachedTeams);
+          }
+          setInitializing(false);
+          void runRemoteBootstrap(cachedUser);
+          return;
+        }
+
+        // 2b. Cache miss: wait for the single coalesced remote bootstrap before dismissing splash
+        await runRemoteBootstrap(null);
+      } catch (e) {
+        if (!isStale()) {
+          setCurrentAppUser(buildFallbackUser(user));
         }
       } finally {
-        if (isMounted) {
+        if (!isStale()) {
           setInitializing(false);
         }
       }
@@ -222,6 +238,7 @@ export default function App() {
 
     return () => {
       isMounted = false;
+      activeSessionToken++;
       unsub();
     };
   }, []);
@@ -242,11 +259,14 @@ export default function App() {
     }
   }, [initializing]);
 
-  // Real-time Database Listeners when logged in
-  useEffect(() => {
-    if (!currentAppUser) return;
+  const currentUserId = currentAppUser?.id;
+  const currentTeamId = currentAppUser?.teamId;
 
-    const teamIdToListen = currentAppUser.teamId || `personal_${currentAppUser.id.split('_')[0]}`;
+  // Real-time Database Listeners when logged in (keyed by id and teamId to prevent restarts on profile/wallet edits)
+  useEffect(() => {
+    if (!currentUserId) return;
+
+    const teamIdToListen = currentTeamId || `personal_${currentUserId.split('_')[0]}`;
 
     // 1. Listen for Team Expenses
     const unsubExpenses = expenseService.getTeamExpenses(teamIdToListen, (data) => {
@@ -255,18 +275,23 @@ export default function App() {
 
     // 2. Listen for Team Members
     let unsubMembers = () => {};
-    if (currentAppUser.teamId) {
-      unsubMembers = authService.getTeamMembers(currentAppUser.teamId, (data) => {
+    if (currentTeamId) {
+      unsubMembers = authService.getTeamMembers(currentTeamId, (data) => {
         setMembers(data);
       });
-    } else {
-      setMembers([currentAppUser]);
     }
 
     return () => {
       unsubExpenses();
       unsubMembers();
     };
+  }, [currentUserId, currentTeamId]);
+
+  // Keep personal-mode single-member list updated without re-subscribing getTeamExpenses
+  useEffect(() => {
+    if (currentAppUser && !currentAppUser.teamId) {
+      setMembers([currentAppUser]);
+    }
   }, [currentAppUser]);
 
   return (
