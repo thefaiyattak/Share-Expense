@@ -159,6 +159,120 @@ const reauthenticateCurrentUser = async (options?: ReauthOptions): Promise<void>
   throw new Error('For security, please re-authenticate before performing this action.');
 };
 
+const resolveAppUserFromSnapshot = async (snap: any, uid: string): Promise<AppUser | null> => {
+  if (!snap || snap.empty) {
+    return await authService.getCachedAppUser(uid);
+  }
+
+  let savedDocId: string | null = null;
+  try {
+    savedDocId = await appStorage.getItem(`@last_active_user_doc_id_${uid}`);
+  } catch (_) { }
+
+  let d = snap.docs[0];
+  if (savedDocId) {
+    const match = snap.docs.find((docItem: any) => docItem.id === savedDocId);
+    if (match) {
+      d = match;
+    } else {
+      const withTeam = snap.docs.find((docItem: any) => {
+        const data = docItem.data();
+        return data && data.teamId;
+      });
+      d = withTeam || snap.docs[0];
+    }
+  } else {
+    const withTeam = snap.docs.find((docItem: any) => {
+      const data = docItem.data();
+      return data && data.teamId;
+    });
+    d = withTeam || snap.docs[0];
+  }
+
+  const userDocRef = doc(db, 'users', d.id);
+  const data = { ...d.data() };
+
+  // Ensure profileImageUrl is shared across all groups the user is in
+  if (!data.profileImageUrl) {
+    const docWithImage = snap.docs.find((docItem: any) => docItem.data()?.authUid === uid && docItem.data()?.profileImageUrl);
+    if (docWithImage) {
+      data.profileImageUrl = docWithImage.data().profileImageUrl;
+      updateDoc(userDocRef, { profileImageUrl: data.profileImageUrl }).catch(() => { });
+    } else {
+      const cached = await authService.getCachedAppUser(uid);
+      if (cached?.profileImageUrl) {
+        data.profileImageUrl = cached.profileImageUrl;
+        updateDoc(userDocRef, { profileImageUrl: cached.profileImageUrl }).catch(() => { });
+      }
+    }
+  } else {
+    // Backfill any group docs for this user that are missing profileImageUrl
+    snap.docs.forEach((docItem: any) => {
+      if (docItem.id !== d.id && docItem.data()?.authUid === uid && !docItem.data()?.profileImageUrl) {
+        updateDoc(doc(db, 'users', docItem.id), { profileImageUrl: data.profileImageUrl }).catch(() => { });
+      }
+    });
+  }
+
+  // Auto-reactivate user if deactivated or pending deletion
+  if (data.deactivated || data.deleted) {
+    const wasDeleted = data.deleted;
+    const updatedFields: any = {
+      deactivated: false,
+      deleted: false,
+      deleteAt: null
+    };
+    await updateDoc(userDocRef, updatedFields);
+
+    // If they were pending deletion, notify the group that they have returned/restored their account
+    if (wasDeleted && data.teamId) {
+      const notifRef = doc(collection(db, 'notifications'));
+      await setDoc(notifRef, {
+        teamId: data.teamId,
+        title: 'Account Restored',
+        desc: `${data.name || 'A member'} has logged back in and restored their account.`,
+        isTargeted: false,
+        createdAt: new Date()
+      });
+    }
+
+    const restoredUser = { id: d.id, ...data, ...updatedFields } as unknown as AppUser;
+    try {
+      await appStorage.setItem(`@cached_app_user_${uid}`, JSON.stringify(restoredUser));
+      await appStorage.setItem('@last_active_user_cache', JSON.stringify(restoredUser));
+    } catch (_) { }
+    return restoredUser;
+  }
+
+  const appUser = { id: d.id, ...data } as unknown as AppUser;
+  try {
+    await appStorage.setItem(`@cached_app_user_${uid}`, JSON.stringify(appUser));
+    await appStorage.setItem('@last_active_user_cache', JSON.stringify(appUser));
+  } catch (_) { }
+  return appUser;
+};
+
+const resolveTeamsFromSnapshot = async (snap: any, uid: string): Promise<any[]> => {
+  const teamPromises = snap.docs.map(async (uDoc: any) => {
+    const u = uDoc.data() as AppUser;
+    if (!u.teamId) return null;
+    const tSnap = await getDoc(doc(db, 'teams', u.teamId));
+    return {
+      teamId: u.teamId,
+      teamName: tSnap.exists() ? (tSnap.data()?.name || 'Unknown') : 'Unknown',
+      groupImageUrl: tSnap.exists() ? (tSnap.data()?.groupImageUrl || '') : '',
+      role: u.role === 'admin' ? 'Admin' : 'Member',
+      userDocId: uDoc.id
+    };
+  });
+  const results = await Promise.all(teamPromises);
+  const teams = results.filter(Boolean) as any[];
+  try {
+    await appStorage.setItem(`@cached_user_teams_${uid}`, JSON.stringify(teams));
+  } catch (_) { }
+  return teams;
+};
+
 export const authService = {
   // Get Auth State Changes Callback
   onAuthStateChanged: (callback: (user: any) => void) => {
@@ -483,6 +597,58 @@ export const authService = {
     return null;
   },
 
+  getCachedUserTeams: async (uid?: string): Promise<any[] | null> => {
+    try {
+      const activeUid = uid || auth.currentUser?.uid;
+      if (activeUid) {
+        const cached = await appStorage.getItem(`@cached_user_teams_${activeUid}`);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      }
+    } catch (_) { }
+    return null;
+  },
+
+  bootstrapUserSession: async (
+    uid: string,
+    fallbackEmail?: string
+  ): Promise<{ appUser: AppUser | null; teams: any[] | null }> => {
+    const activeUid = auth.currentUser?.uid;
+    if (!uid || (activeUid && activeUid !== uid)) return { appUser: null, teams: null };
+    try {
+      const email = fallbackEmail || auth.currentUser?.email || undefined;
+      if (email) {
+        await authService.migrateLegacyUserDocuments(uid, email);
+      }
+      if (auth.currentUser?.emailVerified === true) {
+        await authService.claimPendingInvites().catch(() => []);
+      }
+
+      const q = query(collection(db, 'users'), where('authUid', '==', uid));
+      const snap = await getDocs(q);
+      if (snap.empty) {
+        const [cachedUser, cachedTeams] = await Promise.all([
+          authService.getCachedAppUser(uid),
+          authService.getCachedUserTeams(uid),
+        ]);
+        return { appUser: cachedUser, teams: cachedTeams ?? [] };
+      }
+
+      const [appUser, teams] = await Promise.all([
+        resolveAppUserFromSnapshot(snap, uid),
+        resolveTeamsFromSnapshot(snap, uid).catch(async () => {
+          return await authService.getCachedUserTeams(uid);
+        }),
+      ]);
+
+      return { appUser, teams };
+    } catch (err) {
+      return { appUser: null, teams: null };
+    }
+  },
+
   /**
    * Backward-compatible migration helper for legacy `users` docs keyed by `uid`
    * (without `authUid`) or legacy `${charSum}_${teamId}` docs before strict rules cutover.
@@ -519,92 +685,7 @@ export const authService = {
       if (snap.empty) {
         return await authService.getCachedAppUser(uid);
       }
-
-      let savedDocId: string | null = null;
-      try {
-        savedDocId = await appStorage.getItem(`@last_active_user_doc_id_${uid}`);
-      } catch (_) { }
-
-      let d = snap.docs[0];
-      if (savedDocId) {
-        const match = snap.docs.find(docItem => docItem.id === savedDocId);
-        if (match) {
-          d = match;
-        } else {
-          const withTeam = snap.docs.find(docItem => {
-            const data = docItem.data();
-            return data && data.teamId;
-          });
-          d = withTeam || snap.docs[0];
-        }
-      } else {
-        const withTeam = snap.docs.find(docItem => {
-          const data = docItem.data();
-          return data && data.teamId;
-        });
-        d = withTeam || snap.docs[0];
-      }
-      const userDocRef = doc(db, 'users', d.id);
-      const data = d.data();
-
-      // Ensure profileImageUrl is shared across all groups the user is in
-      if (!data.profileImageUrl) {
-        const docWithImage = snap.docs.find(docItem => docItem.data()?.authUid === uid && docItem.data()?.profileImageUrl);
-        if (docWithImage) {
-          data.profileImageUrl = docWithImage.data().profileImageUrl;
-          updateDoc(userDocRef, { profileImageUrl: data.profileImageUrl }).catch(() => { });
-        } else {
-          const cached = await authService.getCachedAppUser(uid);
-          if (cached?.profileImageUrl) {
-            data.profileImageUrl = cached.profileImageUrl;
-            updateDoc(userDocRef, { profileImageUrl: cached.profileImageUrl }).catch(() => { });
-          }
-        }
-      } else {
-        // Backfill any group docs for this user that are missing profileImageUrl
-        snap.docs.forEach(docItem => {
-          if (docItem.id !== d.id && docItem.data()?.authUid === uid && !docItem.data()?.profileImageUrl) {
-            updateDoc(doc(db, 'users', docItem.id), { profileImageUrl: data.profileImageUrl }).catch(() => { });
-          }
-        });
-      }
-
-      // Auto-reactivate user if deactivated or pending deletion
-      if (data.deactivated || data.deleted) {
-        const wasDeleted = data.deleted;
-        const updatedFields: any = {
-          deactivated: false,
-          deleted: false,
-          deleteAt: null
-        };
-        await updateDoc(userDocRef, updatedFields);
-
-        // If they were pending deletion, notify the group that they have returned/restored their account
-        if (wasDeleted && data.teamId) {
-          const notifRef = doc(collection(db, 'notifications'));
-          await setDoc(notifRef, {
-            teamId: data.teamId,
-            title: 'Account Restored',
-            desc: `${data.name || 'A member'} has logged back in and restored their account.`,
-            isTargeted: false,
-            createdAt: new Date()
-          });
-        }
-
-        const restoredUser = { id: d.id, ...data, ...updatedFields } as unknown as AppUser;
-        try {
-          await appStorage.setItem(`@cached_app_user_${uid}`, JSON.stringify(restoredUser));
-          await appStorage.setItem('@last_active_user_cache', JSON.stringify(restoredUser));
-        } catch (_) { }
-        return restoredUser;
-      }
-
-      const appUser = { id: d.id, ...data } as unknown as AppUser;
-      try {
-        await appStorage.setItem(`@cached_app_user_${uid}`, JSON.stringify(appUser));
-        await appStorage.setItem('@last_active_user_cache', JSON.stringify(appUser));
-      } catch (_) { }
-      return appUser;
+      return await resolveAppUserFromSnapshot(snap, uid);
     } catch (err) {
       // Offline fallback: load from persistent local cache
       return await authService.getCachedAppUser(uid);
@@ -617,30 +698,9 @@ export const authService = {
     try {
       const q = query(collection(db, 'users'), where('authUid', '==', uid));
       const snap = await getDocs(q);
-      const teamPromises = snap.docs.map(async (uDoc) => {
-        const u = uDoc.data() as AppUser;
-        if (!u.teamId) return null;
-        const tSnap = await getDoc(doc(db, 'teams', u.teamId));
-        return {
-          teamId: u.teamId,
-          teamName: tSnap.exists() ? (tSnap.data()?.name || 'Unknown') : 'Unknown',
-          groupImageUrl: tSnap.exists() ? (tSnap.data()?.groupImageUrl || '') : '',
-          role: u.role === 'admin' ? 'Admin' : 'Member',
-          userDocId: uDoc.id
-        };
-      });
-      const results = await Promise.all(teamPromises);
-      const teams = results.filter(Boolean) as any[];
-      try {
-        await appStorage.setItem(`@cached_user_teams_${uid}`, JSON.stringify(teams));
-      } catch (_) { }
-      return teams;
+      return await resolveTeamsFromSnapshot(snap, uid);
     } catch (err) {
-      try {
-        const cached = await appStorage.getItem(`@cached_user_teams_${uid}`);
-        if (cached) return JSON.parse(cached);
-      } catch (_) { }
-      return [];
+      return (await authService.getCachedUserTeams(uid)) ?? [];
     }
   },
 
