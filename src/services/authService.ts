@@ -61,43 +61,29 @@ export const authService = {
 
   getCurrentUser: () => auth.currentUser,
 
-  signInWithGoogle: async (email: string, displayName: string, idToken?: string): Promise<{ user: AppUser | null; isNew: boolean }> => {
-    let cred;
-    let isNew = false;
-
-    if (idToken) {
-      const credential = GoogleAuthProvider.credential(idToken);
-      cred = await signInWithCredential(auth, credential);
-    } else {
-      const mockPassword = `GoogleAuthStub_${email.split('@')[0]}_SuperSecretPass!`;
-      try {
-        cred = await signInWithEmailAndPassword(auth, email, mockPassword);
-      } catch (e: any) {
-        if (e.code === 'auth/user-not-found' || e.code === 'auth/invalid-credential' || e.code === 'auth/invalid-email') {
-          try {
-            cred = await createUserWithEmailAndPassword(auth, email, mockPassword);
-            isNew = true;
-          } catch (createErr: any) {
-            if (createErr.code === 'auth/email-already-in-use') {
-              throw new Error('This Gmail is already registered in Firebase with a different password. Please delete the user from Firebase Auth Console to register it via Gmail login.');
-            }
-            throw createErr;
-          }
-        } else {
-          throw e;
-        }
-      }
+  signInWithGoogle: async (email: string, displayName: string, idToken: string): Promise<{ user: AppUser | null; isNew: boolean }> => {
+    if (!idToken || !idToken.trim()) {
+      throw new Error('Google Sign-In requires a valid Google ID token.');
     }
 
+    const credential = GoogleAuthProvider.credential(idToken);
+    const cred = await signInWithCredential(auth, credential);
+
     const uid = cred.user.uid;
-    const q = query(collection(db, 'users'), where('email', '==', email), limit(1));
+    const verifiedEmail = cred.user.email;
+    if (!verifiedEmail) {
+      throw new Error('Google account did not provide a verified email address.');
+    }
+
+    const resolvedName = cred.user.displayName || displayName || verifiedEmail.split('@')[0];
+    const q = query(collection(db, 'users'), where('email', '==', verifiedEmail), limit(1));
     const snap = await getDocs(q);
 
     if (snap.empty) {
       const newUser: AppUser = {
         id: uid,
-        name: displayName || email.split('@')[0],
-        email: email,
+        name: resolvedName,
+        email: verifiedEmail,
         phone: '',
         role: 'user',
         teamId: '',
@@ -107,11 +93,11 @@ export const authService = {
       };
       await setDoc(doc(db, 'users', uid), newUser);
       try {
-        await appStorage.setItem(`@last_active_user_doc_id_${email}`, uid);
+        await appStorage.setItem(`@last_active_user_doc_id_${verifiedEmail}`, uid);
       } catch (_) { }
       return { user: newUser, isNew: true };
     } else {
-      const appUser = await authService.getAppUser(uid);
+      const appUser = await authService.getAppUser(uid, verifiedEmail);
       return { user: appUser, isNew: false };
     }
   },

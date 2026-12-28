@@ -75,27 +75,6 @@ export default function LoginScreen() {
     setAlertVisible(true);
   };
 
-  const handleGoogleSignIn = async (email: string, name: string) => {
-    setGoogleModalVisible(false);
-    setLoading(true);
-    try {
-      const result = await authService.signInWithGoogle(email, name);
-      const userToSet = result.user;
-      if (userToSet) {
-        const teams = await authService.getUserTeams(email);
-        setUserTeams(teams);
-        setCurrentAppUser(userToSet);
-        showMsg(result.isNew ? 'Signed up successfully with Google!' : 'Signed in successfully!');
-      } else {
-        showMsg('Unable to retrieve user profile.', true);
-      }
-    } catch (e: any) {
-      showMsg(e.message || 'Google sign in failed', true);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleEmailPasswordSignIn = async () => {
     const email = emailInput.trim();
     const password = passwordInput;
@@ -183,20 +162,24 @@ export default function LoginScreen() {
           await GoogleSignin.signOut();
         } catch (_) { }
         const userInfo = await GoogleSignin.signIn();
-        const email = userInfo.data?.user.email;
-        const name = userInfo.data?.user.name || email?.split('@')[0] || 'User';
+        const idToken = userInfo.data?.idToken;
+        const email = userInfo.data?.user?.email || '';
+        const name = userInfo.data?.user?.name || email.split('@')[0] || 'User';
 
-        if (email) {
-          const result = await authService.signInWithGoogle(email, name);
-          const userToSet = result.user;
-          if (userToSet) {
-            const teams = await authService.getUserTeams(email);
-            setUserTeams(teams);
-            setCurrentAppUser(userToSet);
-            showMsg('Signed in successfully with Google!');
-          } else {
-            showMsg('Unable to login with Google.', true);
-          }
+        if (!idToken) {
+          showMsg('Google Sign-In failed: missing authentication token. Please try again.', true);
+          return;
+        }
+
+        const result = await authService.signInWithGoogle(email, name, idToken);
+        const userToSet = result.user;
+        if (userToSet) {
+          const teams = await authService.getUserTeams(userToSet.email || email);
+          setUserTeams(teams);
+          setCurrentAppUser(userToSet);
+          showMsg('Signed in successfully with Google!');
+        } else {
+          showMsg('Unable to login with Google.', true);
         }
       } else {
         Alert.alert('Google Sign-In', 'Google Sign-In native module is not available in Expo Go. Please build a native APK/AAB or use Email & Password sign-in.');
