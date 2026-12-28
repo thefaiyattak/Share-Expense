@@ -343,9 +343,9 @@ export default function SettingsScreen() {
     setLoading(true);
     try {
       const teamId = await authService.createTeam(newGroupName.trim());
-      const email = currentAppUser?.email;
-      if (email) {
-        const teams = await authService.getUserTeams(email);
+      const uid = currentAppUser?.authUid || authService.getCurrentUser()?.uid;
+      if (uid) {
+        const teams = await authService.getUserTeams(uid);
         setUserTeams(teams);
 
         const newTeam = teams.find(t => t.teamId === teamId);
@@ -373,9 +373,9 @@ export default function SettingsScreen() {
     setLoading(true);
     try {
       const joinedUser = await authService.joinTeam(cleanCode);
-      const email = currentAppUser?.email;
-      if (email) {
-        const teams = await authService.getUserTeams(email);
+      const uid = currentAppUser?.authUid || authService.getCurrentUser()?.uid;
+      if (uid) {
+        const teams = await authService.getUserTeams(uid);
         setUserTeams(teams);
 
         const newTeam = teams.find(t => t.teamId === cleanCode);
@@ -570,9 +570,9 @@ export default function SettingsScreen() {
         });
 
         // Reload user teams list
-        const email = currentAppUser?.email;
-        if (email) {
-          const teams = await authService.getUserTeams(email);
+        const uid = currentAppUser?.authUid || authService.getCurrentUser()?.uid;
+        if (uid) {
+          const teams = await authService.getUserTeams(uid);
           setUserTeams(teams);
         }
         Alert.alert('Success', 'Group image updated successfully!');
@@ -595,9 +595,9 @@ export default function SettingsScreen() {
         ...selectedGroup,
         groupImageUrl: ''
       });
-      const email = currentAppUser?.email;
-      if (email) {
-        const teams = await authService.getUserTeams(email);
+      const uid = currentAppUser?.authUid || authService.getCurrentUser()?.uid;
+      if (uid) {
+        const teams = await authService.getUserTeams(uid);
         setUserTeams(teams);
       }
       Alert.alert('Success', 'Group image removed.');
@@ -639,9 +639,9 @@ export default function SettingsScreen() {
       await updateDoc(doc(db, 'teams', selectedGroup.teamId), {
         name: editGroupName.trim()
       });
-      const email = currentAppUser?.email;
-      if (email) {
-        const teams = await authService.getUserTeams(email);
+      const uid = currentAppUser?.authUid || authService.getCurrentUser()?.uid;
+      if (uid) {
+        const teams = await authService.getUserTeams(uid);
         setUserTeams(teams);
       }
       setSelectedGroup({
@@ -775,9 +775,9 @@ export default function SettingsScreen() {
               }
 
               // 4. Reload user teams
-              const email = currentAppUser?.email;
-              if (email) {
-                const teams = await authService.getUserTeams(email);
+              const uid = currentAppUser?.authUid || authService.getCurrentUser()?.uid;
+              if (uid) {
+                const teams = await authService.getUserTeams(uid);
                 setUserTeams(teams);
               }
 

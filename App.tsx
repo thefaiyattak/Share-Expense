@@ -20,6 +20,7 @@ try {
 } catch (e) {}
 
 import { authService } from './src/services/authService';
+import { AppUser } from './src/models/types';
 import { expenseService } from './src/services/expenseService';
 import { notificationService } from './src/services/notificationService';
 import { AppUser } from './src/models/types';
@@ -147,13 +148,18 @@ export default function App() {
       try {
         if (user) {
           // 1. Immediately restore cached user profile if present
-          const cachedUser = await authService.getCachedAppUser(user.email || '');
+          const cachedUser = await authService.getCachedAppUser(user.uid);
           if (cachedUser && isMounted) {
             setCurrentAppUser(cachedUser);
           }
 
-          // 2. Fetch fresh profile from server/cache
-          const appUser = await authService.getAppUser(user.uid, user.email || undefined);
+          // 2. Claim pending team invites only for verified email accounts
+          if (user.emailVerified === true) {
+            await authService.claimPendingInvites().catch(() => []);
+          }
+
+          // 3. Fetch fresh profile from server/cache bound strictly to auth uid
+          const appUser = await authService.getAppUser(user.uid);
           if (isMounted) {
             if (appUser) {
               setCurrentAppUser(appUser);
@@ -177,8 +183,8 @@ export default function App() {
               notificationService.registerForPushNotificationsAsync(appUser?.id || cachedUser!.id).catch(() => {});
             }
 
-            if (user.email) {
-              const teams = await authService.getUserTeams(user.email);
+            if (user.uid) {
+              const teams = await authService.getUserTeams(user.uid);
               if (isMounted && teams) {
                 setUserTeams(teams);
               }
@@ -195,7 +201,7 @@ export default function App() {
       } catch (e) {
         // Network or temporary failure: preserve session for authenticated user
         if (user && isMounted) {
-          const cachedUser = await authService.getCachedAppUser(user.email || '');
+          const cachedUser = await authService.getCachedAppUser(user.uid);
           if (cachedUser) {
             setCurrentAppUser(cachedUser);
           } else {

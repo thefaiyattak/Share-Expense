@@ -354,6 +354,33 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isTeamAdmin(resource.data.teamId);
     }
 
+    match /teamInvites/{inviteId} {
+      // Verified invitee can read their own pending invites; team admins can read invites for their team
+      allow read: if isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == resource.data.email)
+        || isTeamAdmin(resource.data.teamId)
+      );
+
+      // Only team admins can create pending invites for their team
+      allow create: if isSignedIn()
+        && isTeamAdmin(request.resource.data.teamId)
+        && request.resource.data.invitedBy == request.auth.uid
+        && request.resource.data.status == 'pending';
+
+      // Only the verified invitee can claim their own invite
+      allow update: if isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == resource.data.email
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'claimed'
+        && request.resource.data.claimedBy == request.auth.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.teamId == resource.data.teamId;
+
+      // Team admins can revoke/delete invites for their team
+      allow delete: if isSignedIn() && isTeamAdmin(resource.data.teamId);
+    }
+
     // -------------------------------------------------------------------------
     // Default-Deny Fallback
     // -------------------------------------------------------------------------

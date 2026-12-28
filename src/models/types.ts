@@ -24,6 +24,20 @@ export interface AppUser {
   deleteAt?: any;
 }
 
+export interface TeamInvite {
+  id: string;
+  email: string;
+  name: string;
+  teamId: string;
+  invitedBy: string;
+  role?: UserRole;
+  status: 'pending' | 'claimed';
+  createdAt: Date;
+  claimedBy?: string;
+  claimedByUid?: string;
+  claimedAt?: Date;
+}
+
 export interface Team {
   id: string;
   name: string;
@@ -89,15 +103,4 @@ export interface PersonalLoan {
   note?: string;
   status: 'PENDING' | 'SETTLED';
   createdAt: string;
-}
-
-export interface TeamInvite {
-  id: string;
-  teamId: string;
-  email: string;
-  name: string;
-  invitedBy: string;
-  status: 'pending' | 'claimed';
-  claimedByUid?: string;
-  createdAt: Date;
 }
