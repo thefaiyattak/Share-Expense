@@ -5,9 +5,11 @@ import {
   AccessibilityRole,
   AccessibilityState,
   StyleProp,
+  StyleSheet,
   TextStyle,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { MIN_TOUCH_TARGET } from '../../utils/theme';
 
 export type IoniconName = keyof typeof Ionicons.glyphMap;
 
@@ -33,17 +35,16 @@ export function IconButton({
   iconSize = 20,
   iconColor,
   iconStyle,
-  disabled,
+  disabled = false,
+  activeOpacity = 0.7,
+  style,
   children,
   ...rest
 }: IconButtonProps) {
-  const mergedState: AccessibilityState | undefined =
-    disabled !== undefined || accessibilityState
-      ? {
-          ...(disabled !== undefined ? { disabled: Boolean(disabled) } : {}),
-          ...accessibilityState,
-        }
-      : undefined;
+  const mergedState: AccessibilityState = {
+    disabled: Boolean(disabled),
+    ...accessibilityState,
+  };
 
   return (
     <TouchableOpacity
@@ -53,6 +54,13 @@ export function IconButton({
       accessibilityHint={accessibilityHint}
       accessibilityState={mergedState}
       disabled={disabled}
+      activeOpacity={activeOpacity}
+      style={[
+        styles.base,
+        style,
+        styles.minTarget,
+        disabled && styles.disabled,
+      ]}
       {...rest}
     >
       {iconName ? (
@@ -69,5 +77,19 @@ export function IconButton({
     </TouchableOpacity>
   );
 }
+
+const styles = StyleSheet.create({
+  base: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  minTarget: {
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+  },
+  disabled: {
+    opacity: 0.4,
+  },
+});
 
 export default IconButton;

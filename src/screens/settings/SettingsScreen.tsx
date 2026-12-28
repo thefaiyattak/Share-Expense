@@ -25,8 +25,9 @@ import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
 import { authService, ReauthOptions } from '../../services/authService';
 import { notificationService } from '../../services/notificationService';
-import { createThemedStyles, getThemeColors } from '../../utils/theme';
+import { createThemedStyles, getThemeColors, MIN_TOUCH_TARGET, MIN_TARGET_GAP } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
+import PaginationDots from '../../components/ui/PaginationDots';
 import { AppUser, UserRole } from '../../models/types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
@@ -1457,7 +1458,7 @@ export default function SettingsScreen() {
                             <TouchableOpacity
                               accessibilityRole="button"
                               accessibilityLabel={`${team.teamName}, ${isAdmin ? 'Admin' : 'Member'}, currently active group. Tap to ${isAdmin ? 'manage' : 'view'} group`}
-                              style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}
+                              style={styles.groupRowMain}
                               onPress={() => {
                                 setGroupsModalVisible(false);
                                 setSelectedGroup(team);
@@ -1543,7 +1544,7 @@ export default function SettingsScreen() {
                           <TouchableOpacity
                             accessibilityRole="button"
                             accessibilityLabel={`${team.teamName}, Admin. Tap to manage group`}
-                            style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}
+                            style={styles.groupRowMain}
                             onPress={() => {
                               setGroupsModalVisible(false);
                               setSelectedGroup(team);
@@ -1617,7 +1618,7 @@ export default function SettingsScreen() {
                           <TouchableOpacity
                             accessibilityRole="button"
                             accessibilityLabel={`${team.teamName}, Member. Tap to view group`}
-                            style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}
+                            style={styles.groupRowMain}
                             onPress={() => {
                               setGroupsModalVisible(false);
                               setSelectedGroup(team);
@@ -1732,7 +1733,7 @@ export default function SettingsScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Remove profile picture"
                     onPress={handleRemoveProfileImage}
-                    style={{ marginTop: 4, paddingVertical: 2 }}
+                    style={styles.removePictureBtn}
                   >
                     <Text style={{ fontSize: 12, color: colors.error, fontWeight: '600' }}>Remove picture</Text>
                   </TouchableOpacity>
@@ -1986,7 +1987,6 @@ export default function SettingsScreen() {
                 iconColor={colors.textPrimary}
                 accessibilityLabel="Close manage group dialog"
                 onPress={handleCloseGroupEditModal}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               />
             </View>
             <Text style={styles.modalSubtitle}>Configure name, picture, and members.</Text>
@@ -2372,7 +2372,6 @@ export default function SettingsScreen() {
                 iconColor={colors.textPrimary}
                 accessibilityLabel="Close currency selector"
                 onPress={() => setCurrencyModalVisible(false)}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               />
             </View>
 
@@ -2802,7 +2801,7 @@ export default function SettingsScreen() {
                             iconSize={16}
                             iconColor="#FFFFFF"
                             accessibilityLabel={`Delete custom tutorial ${currentItem.title}`}
-                            style={{ position: 'absolute', top: 8, right: 8, backgroundColor: '#D32F2F', padding: 8, borderRadius: 20 }}
+                            style={{ position: 'absolute', top: 8, right: 8, backgroundColor: '#D32F2F', borderRadius: 22 }}
                             onPress={() => handleDeleteCustomTutorial(currentItem.id)}
                           />
                         )}
@@ -2826,30 +2825,13 @@ export default function SettingsScreen() {
             </ScrollView>
 
             {/* Slide Dots Indicator */}
-            <View
-              accessibilityRole="tablist"
-              accessibilityLabel="Tutorial steps"
-              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginVertical: 12, gap: 6 }}
-            >
-              {combinedTutorials.map((item, idx) => (
-                <TouchableOpacity
-                  key={idx}
-                  accessibilityRole="tab"
-                  accessibilityLabel={`Step ${idx + 1} of ${combinedTutorials.length}: ${item.title}`}
-                  accessibilityState={{ selected: activeTutorialIndex === idx }}
-                  onPress={() => setActiveTutorialIndex(idx)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Step ${idx + 1} of ${combinedTutorials.length}`}
-                  accessibilityState={{ selected: activeTutorialIndex === idx }}
-                  style={{
-                    width: activeTutorialIndex === idx ? 20 : 8,
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: activeTutorialIndex === idx ? colors.primary : colors.textSecondary + '40',
-                  }}
-                />
-              ))}
-            </View>
+            <PaginationDots
+              count={combinedTutorials.length}
+              activeIndex={activeTutorialIndex}
+              activeColor={colors.primary}
+              inactiveColor={colors.textSecondary + '40'}
+              onSelect={setActiveTutorialIndex}
+            />
 
             {/* Navigation Controls */}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: 10 }}>
@@ -2860,6 +2842,7 @@ export default function SettingsScreen() {
                 accessibilityState={{ disabled: activeTutorialIndex === 0 }}
                 style={{
                   flex: 1,
+                  minHeight: MIN_TOUCH_TARGET,
                   paddingVertical: 12,
                   borderRadius: 12,
                   backgroundColor: activeTutorialIndex === 0 ? colors.inputBg : colors.surface,
@@ -2881,6 +2864,7 @@ export default function SettingsScreen() {
                 accessibilityLabel={activeTutorialIndex < combinedTutorials.length - 1 ? 'Next step' : 'Done'}
                 style={{
                   flex: 1,
+                  minHeight: MIN_TOUCH_TARGET,
                   paddingVertical: 12,
                   borderRadius: 12,
                   backgroundColor: colors.primary,
@@ -2925,7 +2909,7 @@ export default function SettingsScreen() {
             iconSize={26}
             iconColor="#FFFFFF"
             accessibilityLabel="Close fullscreen image"
-            style={{ position: 'absolute', top: 50, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.3)', padding: 10, borderRadius: 20 }}
+            style={{ position: 'absolute', top: 50, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.3)', borderRadius: 22 }}
             onPress={() => setFullScreenImageSource(null)}
           />
           {fullScreenImageSource && (
@@ -3279,7 +3263,8 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     marginBottom: 8,
     elevation: 1,
     shadowColor: '#000',
@@ -3287,6 +3272,13 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
     shadowRadius: 3,
     shadowOffset: { width: 0, height: 1 },
     width: '100%',
+  },
+  groupRowMain: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: MIN_TOUCH_TARGET,
+    paddingRight: MIN_TARGET_GAP,
   },
   groupRowImg: {
     width: 38,
@@ -3328,18 +3320,17 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
   groupActionsCol: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: MIN_TARGET_GAP,
   },
   actionIconBtn: {
-    padding: 6,
-    marginLeft: 4,
+    borderRadius: 10,
   },
   switchActBtn: {
-    padding: 6,
-    marginLeft: 4,
+    borderRadius: 10,
   },
   switchActBtnActive: {
     backgroundColor: colors.primaryLight,
-    borderRadius: 8,
+    borderRadius: 10,
   },
   itemRow: {
     flexDirection: 'row',
@@ -3554,6 +3545,13 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
     fontSize: 12,
     color: colors.textSecondary,
     marginTop: 8,
+  },
+  removePictureBtn: {
+    marginTop: 4,
+    minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   groupImagePickerWrapper: {
     alignItems: 'center',

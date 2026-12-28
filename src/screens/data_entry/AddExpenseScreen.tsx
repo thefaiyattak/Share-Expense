@@ -20,7 +20,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
 import { expenseService } from '../../services/expenseService';
 import { authService } from '../../services/authService';
-import { createThemedStyles, getThemeColors } from '../../utils/theme';
+import { createThemedStyles, getThemeColors, MIN_TOUCH_TARGET } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { MealCategory } from '../../models/types';
@@ -243,7 +243,7 @@ export default function AddExpenseScreen() {
           <HeadingText level={1} style={styles.appBarTitle}>
             Add {category.charAt(0).toUpperCase() + category.slice(1)} Expense
           </HeadingText>
-          <View style={{ width: 24 }} />
+          <View style={{ width: MIN_TOUCH_TARGET }} />
         </View>
 
         <ScrollView 
@@ -272,6 +272,7 @@ export default function AddExpenseScreen() {
                   iconSize={20}
                   iconColor={colors.error}
                   onPress={() => removeItemRow(i)}
+                  style={{ marginRight: -10 }}
                 />
               )}
             </View>
@@ -437,10 +438,10 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
     backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderColor: colors.divider,
-    paddingHorizontal: 16,
+    paddingHorizontal: 8,
   },
   backBtn: {
-    padding: 4,
+    borderRadius: 22,
   },
   appBarTitle: {
     fontSize: 18,
@@ -580,8 +581,10 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
     color: colors.textPrimary,
   },
   selectAllBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   selectAllText: {
     fontSize: 12,

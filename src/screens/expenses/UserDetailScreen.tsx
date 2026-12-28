@@ -29,7 +29,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
 import { useExpenseRange } from '../../hooks/useExpenseRange';
 import { getMonthBounds } from '../../utils/expenseRange';
-import { createThemedStyles, getThemeColors } from '../../utils/theme';
+import { createThemedStyles, getThemeColors, MIN_TOUCH_TARGET, MIN_TARGET_GAP } from '../../utils/theme';
 import { formatCurrencyAmount } from '../../utils/formatters';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -746,7 +746,7 @@ export default function UserDetailScreen() {
             iconColor="#FFFFFF"
             accessibilityLabel="View change history"
             onPress={() => setHistoryModalVisible(true)}
-            style={{ marginLeft: 8, padding: 4 }}
+            style={{ marginLeft: 4 }}
           />
         </View>
       </View>
@@ -800,11 +800,11 @@ export default function UserDetailScreen() {
                 {currentAppUser?.role === 'admin' && (
                   <IconButton
                     iconName="options-outline"
-                    iconSize={14}
+                    iconSize={16}
                     iconColor={isMonthPositive ? colors.financial.walletDeposit : colors.financial.deficit}
                     accessibilityLabel="Adjust pending balance"
                     onPress={() => setAdjustModalVisible(true)}
-                    style={{ marginLeft: 'auto' }}
+                    style={styles.adminAdjustIconBtn}
                   />
                 )}
               </View>
@@ -1110,70 +1110,69 @@ export default function UserDetailScreen() {
             }
 
             return listToRender.map((exp) => (
-              <TouchableOpacity
-                key={exp.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${exp.itemName}, ${formatAmount((Number(exp.price) || 0) * (parseFloat(exp.quantity) || 1))}, paid by ${exp.userName}`}
-                accessibilityState={{ disabled: !isAuthorized }}
-                style={styles.expenseRow}
-                disabled={!isAuthorized}
-                onPress={() => {
-                  setSelectedExpense(exp);
-                  setEditItemName(exp.itemName);
-                  setEditQty(exp.quantity.toString());
-                  setEditPrice(exp.price.toString());
-                  const initialSplit = (exp.splitUserIds && exp.splitUserIds.length > 0) ? exp.splitUserIds : members.map(m => m.id);
-                  setEditSplitUserIds(initialSplit);
-                  setExpenseModalVisible(true);
-                }}
-              >
-                <View style={styles.expenseMainCol}>
-                  <Text style={styles.expenseName}>{exp.itemName}</Text>
-                  <Text style={styles.expenseDate}>
-                    {formatExactDateTime(exp.date)} · Qty: {exp.quantity} · Paid by <Text style={{ fontWeight: 'bold', color: colors.textPrimary }}>{exp.userName}</Text>
-                  </Text>
-                  {exp.isEdited && (
-                    <Text style={styles.editedLabel}>
-                      Edited by {exp.lastEditedBy}{exp.lastEditedAt ? ` at ${formatExactDateTime(exp.lastEditedAt)}` : ''}
+              <View key={exp.id} style={styles.expenseRow}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={`${exp.itemName}, ${formatAmount((Number(exp.price) || 0) * (parseFloat(exp.quantity) || 1))}, paid by ${exp.userName}`}
+                  accessibilityState={{ disabled: !isAuthorized }}
+                  style={styles.expenseRowMainPressable}
+                  disabled={!isAuthorized}
+                  onPress={() => {
+                    setSelectedExpense(exp);
+                    setEditItemName(exp.itemName);
+                    setEditQty(exp.quantity.toString());
+                    setEditPrice(exp.price.toString());
+                    const initialSplit = (exp.splitUserIds && exp.splitUserIds.length > 0) ? exp.splitUserIds : members.map(m => m.id);
+                    setEditSplitUserIds(initialSplit);
+                    setExpenseModalVisible(true);
+                  }}
+                >
+                  <View style={styles.expenseMainCol}>
+                    <Text style={styles.expenseName}>{exp.itemName}</Text>
+                    <Text style={styles.expenseDate}>
+                      {formatExactDateTime(exp.date)} · Qty: {exp.quantity} · Paid by <Text style={{ fontWeight: 'bold', color: colors.textPrimary }}>{exp.userName}</Text>
                     </Text>
-                  )}
-                  {exp.receiptImageUrl ? (
-                    <TouchableOpacity
-                      accessibilityRole="button"
-                      accessibilityLabel={`View receipt for ${exp.itemName}`}
-                      onPress={(e) => {
-                        e.stopPropagation();
-                        Alert.alert(
-                          'Receipt',
-                          'View attached receipt?',
-                          [
-                            { text: 'Cancel', style: 'cancel' },
-                            {
-                              text: 'View',
-                              onPress: () => {
-                                setReceiptPreviewUri(exp.receiptImageUrl!);
-                                setReceiptPreviewVisible(true);
-                              }
+                    {exp.isEdited && (
+                      <Text style={styles.editedLabel}>
+                        Edited by {exp.lastEditedBy}{exp.lastEditedAt ? ` at ${formatExactDateTime(exp.lastEditedAt)}` : ''}
+                      </Text>
+                    )}
+                  </View>
+                  <View style={styles.expenseRightCol}>
+                    <Text style={styles.expenseAmount}>
+                      {formatAmount((Number(exp.price) || 0) * (parseFloat(exp.quantity) || 1))}
+                    </Text>
+                    {isAuthorized && (
+                      <Ionicons name="chevron-forward" size={14} color={colors.textTertiary} style={{ marginLeft: 8 }} accessible={false} importantForAccessibility="no-hide-descendants" />
+                    )}
+                  </View>
+                </TouchableOpacity>
+                {exp.receiptImageUrl ? (
+                  <IconButton
+                    iconName="receipt-outline"
+                    iconSize={18}
+                    iconColor={colors.primary}
+                    onPress={() => {
+                      Alert.alert(
+                        'Receipt',
+                        'View attached receipt?',
+                        [
+                          { text: 'Cancel', style: 'cancel' },
+                          {
+                            text: 'View',
+                            onPress: () => {
+                              setReceiptPreviewUri(exp.receiptImageUrl!);
+                              setReceiptPreviewVisible(true);
                             }
-                          ]
-                        );
-                      }}
-                      style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}
-                    >
-                      <Ionicons name="camera" size={11} color={colors.primary} accessible={false} importantForAccessibility="no-hide-descendants" />
-                      <Text style={{ fontSize: 10, color: colors.primary, marginLeft: 3, fontWeight: '600' }}>Receipt attached</Text>
-                    </TouchableOpacity>
-                  ) : null}
-                </View>
-                <View style={styles.expenseRightCol}>
-                  <Text style={styles.expenseAmount}>
-                    {formatAmount((Number(exp.price) || 0) * (parseFloat(exp.quantity) || 1))}
-                  </Text>
-                  {isAuthorized && (
-                    <Ionicons name="chevron-forward" size={14} color={colors.textTertiary} style={{ marginLeft: 8 }} accessible={false} importantForAccessibility="no-hide-descendants" />
-                  )}
-                </View>
-              </TouchableOpacity>
+                          }
+                        ]
+                      );
+                    }}
+                    accessibilityLabel={`View receipt for ${exp.itemName}`}
+                    style={styles.expenseReceiptBtn}
+                  />
+                ) : null}
+              </View>
             ));
           })()}
         </View>
@@ -1297,7 +1296,7 @@ export default function UserDetailScreen() {
             iconColor="#FFFFFF"
             accessibilityLabel="Close receipt preview"
             onPress={() => setReceiptPreviewVisible(false)}
-            style={{ position: 'absolute', top: 48, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 20, padding: 8 }}
+            style={{ position: 'absolute', top: 48, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 22 }}
           />
           <AccessibleModalHeading style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600', position: 'absolute', top: 54, left: 0, right: 0, textAlign: 'center' }}>Receipt</AccessibleModalHeading>
           {receiptPreviewUri ? (
@@ -1726,14 +1725,14 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 10,
     borderBottomLeftRadius: 20,
     borderBottomRightRadius: 20,
   },
   backBtn: {
-    padding: 6,
-    marginRight: 10,
+    marginRight: 4,
+    borderRadius: 22,
   },
   headerContentHorizontal: {
     flex: 1,
@@ -1741,19 +1740,19 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
     alignItems: 'center',
   },
   avatarCompact: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: 'rgba(255, 255, 255, 0.25)',
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
-    marginRight: 12,
+    marginRight: 8,
   },
   avatarCompactImg: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
   },
   avatarCompactText: {
     color: '#FFFFFF',
@@ -1779,19 +1778,16 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.22)',
-    borderRadius: 16,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    marginLeft: 8,
+    borderRadius: 22,
+    marginLeft: 6,
   },
   monthPillBtn: {
-    padding: 3,
+    borderRadius: 22,
   },
   monthPillText: {
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: 'bold',
-    marginHorizontal: 4,
   },
   historySegmentContainer: {
     flexDirection: 'row',
@@ -1845,6 +1841,13 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
   cardHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 24,
+  },
+  adminAdjustIconBtn: {
+    marginLeft: 'auto',
+    marginTop: -6,
+    marginRight: -6,
+    borderRadius: 22,
   },
   fValue: {
     fontSize: 14,
@@ -1948,10 +1951,21 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
   expenseRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,
+  },
+  expenseRowMainPressable: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    minHeight: MIN_TOUCH_TARGET,
+  },
+  expenseReceiptBtn: {
+    marginLeft: MIN_TARGET_GAP,
+    borderRadius: 10,
+    backgroundColor: colors.primaryLight,
   },
   expenseMainCol: {
     flex: 1,

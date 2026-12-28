@@ -331,7 +331,7 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
     marginLeft: 8,
   },
   closeBtn: {
-    padding: 4,
+    marginRight: -8,
   },
   loaderCenter: {
     padding: 40,

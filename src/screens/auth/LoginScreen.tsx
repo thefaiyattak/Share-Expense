@@ -274,6 +274,7 @@ export default function LoginScreen() {
                       iconSize={20}
                       iconColor={colors.textTertiary}
                       onPress={() => setLoginTab('google')}
+                      style={{ marginRight: -10 }}
                     />
                   </View>
 
@@ -287,9 +288,9 @@ export default function LoginScreen() {
                     autoCapitalize="none"
                     autoComplete="email"
                   />
-                  <View style={{ position: 'relative' }}>
+                  <View style={{ position: 'relative', marginBottom: 12 }}>
                     <TextInput
-                      style={[styles.input, { paddingRight: 48 }]}
+                      style={[styles.input, { paddingRight: 48, marginBottom: 0 }]}
                       placeholder="Password"
                       placeholderTextColor={colors.textSecondary}
                       value={passwordInput}
@@ -304,7 +305,7 @@ export default function LoginScreen() {
                       iconSize={20}
                       iconColor={colors.textSecondary}
                       onPress={() => setShowPassword(v => !v)}
-                      style={{ position: 'absolute', right: 14, top: 14 }}
+                      style={{ position: 'absolute', right: 2, top: 0, bottom: 0 }}
                     />
                   </View>
 

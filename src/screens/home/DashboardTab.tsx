@@ -22,7 +22,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
-import { createThemedStyles, getThemeColors } from '../../utils/theme';
+import { createThemedStyles, getThemeColors, MIN_TOUCH_TARGET, MIN_TARGET_GAP } from '../../utils/theme';
 import { formatCurrencyAmount } from '../../utils/formatters';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -1356,7 +1356,7 @@ export default function DashboardTab() {
               iconSize={20}
               iconColor={colors.textPrimary}
               accessibilityLabel="Open app tutorial"
-              style={[styles.iconBtn, { marginRight: 8 }]}
+              style={[styles.iconBtn, { marginRight: MIN_TARGET_GAP }]}
               onPress={() => setTutorialModalVisible(true)}
               activeOpacity={0.75}
             />
@@ -1605,20 +1605,20 @@ export default function DashboardTab() {
                 </TouchableOpacity>
 
                 {/* Actions: Add Expense (+) & Dropdown Button */}
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: MIN_TARGET_GAP }}>
                   <IconButton
                     iconName="add"
                     iconSize={18}
                     iconColor="#FFFFFF"
-                    accessibilityLabel={`Add ${m.name} expense`}
                     style={styles.addBtn}
-                    onPress={() => {
+                    onPress={(e) => {
+                      e.stopPropagation();
                       navigation.navigate('AddExpense', {
                         defaultCategory: m.key,
                         selectedDate: selectedDate.toISOString(),
                       });
                     }}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    accessibilityLabel={`Add ${m.name} expense`}
                     activeOpacity={0.7}
                   />
 
@@ -1626,14 +1626,13 @@ export default function DashboardTab() {
                     iconName={isExpanded ? 'chevron-up' : 'chevron-down'}
                     iconSize={16}
                     iconColor={isExpanded ? colors.primaryDark : colors.textSecondary}
-                    accessibilityLabel={`${isExpanded ? 'Collapse' : 'Expand'} ${m.name} expenses`}
                     accessibilityState={{ expanded: isExpanded }}
                     style={[
                       styles.dropdownBtn,
                       isExpanded && styles.dropdownBtnActive,
                     ]}
                     onPress={() => toggleCategory(m.key)}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    accessibilityLabel={isExpanded ? `Collapse ${m.name} items` : `Expand ${m.name} items`}
                     activeOpacity={0.7}
                   />
                 </View>
@@ -1646,62 +1645,63 @@ export default function DashboardTab() {
                     catExpenses.map((exp, idx) => {
                       const itemTotal = (Number(exp.price) || 0) * (parseFloat(exp.quantity) || 1);
                       return (
-                        <TouchableOpacity
+                        <View
                           key={exp.id || `exp-${idx}`}
                           accessibilityRole="button"
                           accessibilityLabel={`${exp.itemName}, ${formatAmount(itemTotal)}, paid by ${exp.userName || 'Member'}`}
                           accessibilityHint="Double tap to manage expense split"
                           style={[styles.dailyBreakdownItemRow, idx > 0 && styles.dailyBreakdownItemRowBorder]}
-                          activeOpacity={0.7}
-                          onPress={() => openEditSplitModal(exp)}
                         >
-                          <View style={styles.dailyItemMainCol}>
-                            <View style={styles.dailyItemTitleRow}>
-                              <Text style={styles.dailyItemName} numberOfLines={1}>
-                                {exp.itemName}
-                              </Text>
-                              {exp.quantity && exp.quantity !== '1' && (
-                                <View style={styles.dailyItemQtyBadge}>
-                                  <Text style={styles.dailyItemQtyText}>x{exp.quantity}</Text>
-                                </View>
-                              )}
+                          <TouchableOpacity
+                            style={styles.dailyBreakdownItemMainPressable}
+                            activeOpacity={0.7}
+                            onPress={() => openEditSplitModal(exp)}
+                          >
+                            <View style={styles.dailyItemMainCol}>
+                              <View style={styles.dailyItemTitleRow}>
+                                <Text style={styles.dailyItemName} numberOfLines={1}>
+                                  {exp.itemName}
+                                </Text>
+                                {exp.quantity && exp.quantity !== '1' && (
+                                  <View style={styles.dailyItemQtyBadge}>
+                                    <Text style={styles.dailyItemQtyText}>x{exp.quantity}</Text>
+                                  </View>
+                                )}
+                              </View>
+
+                              <View style={styles.dailyItemMetaRow}>
+                                <Ionicons name="person-circle-outline" size={13} color={colors.primary} style={{ marginRight: 4 }} />
+                                <Text style={styles.dailyItemBuyer} numberOfLines={1}>
+                                  {exp.userName || 'Member'}
+                                </Text>
+                                {exp.isEdited && (
+                                  <Text style={styles.dailyItemEditedText}>· Edited</Text>
+                                )}
+                              </View>
                             </View>
 
-                            <View style={styles.dailyItemMetaRow}>
-                              <Ionicons name="person-circle-outline" size={13} color={colors.primary} style={{ marginRight: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
-                              <Text style={styles.dailyItemBuyer} numberOfLines={1}>
-                                {exp.userName || 'Member'}
-                              </Text>
-                              {exp.receiptImageUrl && (
-                                <TouchableOpacity
-                                  accessibilityRole="button"
-                                  accessibilityLabel={`View receipt for ${exp.itemName}`}
-                                  onPress={(e) => {
-                                    e.stopPropagation();
-                                    setReceiptPreviewUri(exp.receiptImageUrl!);
-                                  }}
-                                  style={styles.dailyItemReceiptTag}
-                                >
-                                  <Ionicons name="receipt-outline" size={10} color={colors.primary} style={{ marginRight: 2 }} accessible={false} importantForAccessibility="no-hide-descendants" />
-                                  <Text style={styles.dailyItemReceiptText}>Receipt</Text>
-                                </TouchableOpacity>
-                              )}
-                              {exp.isEdited && (
-                                <Text style={styles.dailyItemEditedText}>· Edited</Text>
-                              )}
+                            <View style={styles.dailyItemRightCol}>
+                              <Text style={styles.dailyItemPrice}>{formatAmount(itemTotal)}</Text>
+                              <View style={styles.dailyItemSplitInfo}>
+                                <Ionicons name="people-outline" size={11} color={colors.textTertiary} style={{ marginRight: 3 }} accessible={false} importantForAccessibility="no-hide-descendants" />
+                                <Text style={styles.dailyItemSplitText}>
+                                  {exp.splitUserIds && exp.splitUserIds.length > 0 ? `${exp.splitUserIds.length} split` : 'All'}
+                                </Text>
+                              </View>
                             </View>
-                          </View>
+                          </TouchableOpacity>
 
-                          <View style={styles.dailyItemRightCol}>
-                            <Text style={styles.dailyItemPrice}>{formatAmount(itemTotal)}</Text>
-                            <View style={styles.dailyItemSplitInfo}>
-                              <Ionicons name="people-outline" size={11} color={colors.textTertiary} style={{ marginRight: 3 }} accessible={false} importantForAccessibility="no-hide-descendants" />
-                              <Text style={styles.dailyItemSplitText}>
-                                {exp.splitUserIds && exp.splitUserIds.length > 0 ? `${exp.splitUserIds.length} split` : 'All'}
-                              </Text>
-                            </View>
-                          </View>
-                        </TouchableOpacity>
+                          {exp.receiptImageUrl && (
+                            <IconButton
+                              iconName="receipt-outline"
+                              iconSize={18}
+                              iconColor={colors.primary}
+                              onPress={() => setReceiptPreviewUri(exp.receiptImageUrl!)}
+                              accessibilityLabel={`View receipt for ${exp.itemName}`}
+                              style={styles.dailyItemReceiptBtn}
+                            />
+                          )}
+                        </View>
                       );
                     })
                   ) : (
@@ -1895,7 +1895,7 @@ export default function DashboardTab() {
                 iconColor={colors.textSecondary}
                 accessibilityLabel="Close switch group menu"
                 onPress={() => setGroupDropdownVisible(false)}
-                style={{ padding: 4 }}
+                style={{ marginRight: -10 }}
               />
             </View>
 
@@ -2535,7 +2535,7 @@ export default function DashboardTab() {
             iconColor="#FFFFFF"
             accessibilityLabel="Close receipt preview"
             onPress={() => setReceiptPreviewUri(null)}
-            style={{ position: 'absolute', top: 48, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 20, padding: 8 }}
+            style={{ position: 'absolute', top: 48, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 22 }}
           />
           <AccessibleModalHeading style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600', position: 'absolute', top: 54, left: 0, right: 0, textAlign: 'center' }}>Receipt Preview</AccessibleModalHeading>
           {receiptPreviewUri ? (
@@ -2865,8 +2865,8 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     flexDirection: 'row',
   },
   iconBtn: {
-    width: 40,
-    height: 40,
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
     backgroundColor: colors.cardBg,
     borderRadius: 12,
     borderWidth: 1,
@@ -3145,8 +3145,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
-    paddingHorizontal: 4,
+    marginBottom: 6,
   },
   calendarTitle: {
     fontSize: 14,
@@ -3154,7 +3153,7 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
     color: colors.textPrimary,
   },
   monthNavBtn: {
-    padding: 4,
+    borderRadius: 22,
   },
   calendarDaysRow: {
     flexDirection: 'row',
@@ -3262,18 +3261,13 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
   },
   addBtn: {
     backgroundColor: colors.primary,
-    padding: 6,
-    borderRadius: 8,
+    borderRadius: 10,
   },
   dropdownBtn: {
-    width: 30,
-    height: 30,
     backgroundColor: colors.inputBg,
-    borderRadius: 8,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   dropdownBtnActive: {
     backgroundColor: colors.primaryLight,
@@ -3300,8 +3294,19 @@ const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create(
   dailyBreakdownItemRow: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  dailyBreakdownItemMainPressable: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 10,
+    minHeight: MIN_TOUCH_TARGET,
+  },
+  dailyItemReceiptBtn: {
+    marginLeft: MIN_TARGET_GAP,
+    borderRadius: 10,
+    backgroundColor: colors.primaryLight,
   },
   dailyBreakdownItemRowBorder: {
     borderTopWidth: StyleSheet.hairlineWidth,

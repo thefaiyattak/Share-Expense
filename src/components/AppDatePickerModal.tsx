@@ -7,7 +7,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { getThemeColors, AppColors } from '../utils/theme';
+import { getThemeColors, AppColors, MIN_TOUCH_TARGET } from '../utils/theme';
 import {
   calendarDayFormatter as dayFormatter,
   calendarMonthYearFormatter as monthNameFormatter,
@@ -269,15 +269,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
   },
   monthTitle: {
     fontSize: 15,
     fontWeight: 'bold',
   },
   navBtn: {
-    padding: 6,
+    borderRadius: 22,
   },
   weekRow: {
     flexDirection: 'row',
@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
   },
   daySlot: {
     width: '14.2%',
-    height: 40,
+    height: MIN_TOUCH_TARGET,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -321,8 +321,11 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   actionBtn: {
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   actionBtnText: {
     fontSize: 14,

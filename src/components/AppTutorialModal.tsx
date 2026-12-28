@@ -11,9 +11,10 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useStore } from '../store/useStore';
-import { createThemedStyles, getThemeColors } from '../utils/theme';
+import { createThemedStyles, getThemeColors, MIN_TOUCH_TARGET } from '../utils/theme';
 import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from './AccessibleModal';
 import { IconButton } from './ui';
+import PaginationDots from './ui/PaginationDots';
 import HeadingText from './HeadingText';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
@@ -199,7 +200,6 @@ export default function AppTutorialModal({
                 iconSize={24}
                 iconColor={colors.textPrimary}
                 onPress={onClose}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               />
             </View>
 
@@ -245,7 +245,7 @@ export default function AppTutorialModal({
                             iconName="trash-outline"
                             iconSize={16}
                             iconColor="#FFFFFF"
-                            style={{ position: 'absolute', top: 8, right: 8, backgroundColor: '#D32F2F', padding: 8, borderRadius: 20 }}
+                            style={{ position: 'absolute', top: 8, right: 8, backgroundColor: '#D32F2F', borderRadius: 22 }}
                             onPress={() => handleDeleteCustomTutorial(currentItem.id)}
                           />
                         )}
@@ -269,31 +269,13 @@ export default function AppTutorialModal({
             </ScrollView>
 
             {/* Slide Dots Indicator */}
-            <View
-              accessibilityRole="tablist"
-              accessibilityLabel="Tutorial steps"
-              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginVertical: 12, gap: 6 }}
-            >
-              {combinedTutorials.map((slide, idx) => {
-                const isSelected = activeTutorialIndex === idx;
-                return (
-                  <TouchableOpacity
-                    key={slide.id || idx}
-                    accessible={true}
-                    accessibilityRole="tab"
-                    accessibilityLabel={`Step ${idx + 1} of ${combinedTutorials.length}: ${slide.title}`}
-                    accessibilityState={{ selected: isSelected }}
-                    onPress={() => setActiveTutorialIndex(idx)}
-                    style={{
-                      width: isSelected ? 20 : 8,
-                      height: 8,
-                      borderRadius: 4,
-                      backgroundColor: isSelected ? colors.primary : colors.textSecondary + '40',
-                    }}
-                  />
-                );
-              })}
-            </View>
+            <PaginationDots
+              count={combinedTutorials.length}
+              activeIndex={activeTutorialIndex}
+              activeColor={colors.primary}
+              inactiveColor={colors.textSecondary + '40'}
+              onSelect={setActiveTutorialIndex}
+            />
 
             {/* Navigation Controls */}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: 10 }}>
@@ -304,6 +286,7 @@ export default function AppTutorialModal({
                 disabled={activeTutorialIndex === 0}
                 style={{
                   flex: 1,
+                  minHeight: MIN_TOUCH_TARGET,
                   paddingVertical: 12,
                   borderRadius: 12,
                   backgroundColor: activeTutorialIndex === 0 ? colors.inputBg : colors.surface,
@@ -325,6 +308,7 @@ export default function AppTutorialModal({
                 accessibilityLabel={activeTutorialIndex < combinedTutorials.length - 1 ? 'Next tutorial step' : 'Finish tutorial'}
                 style={{
                   flex: 1,
+                  minHeight: MIN_TOUCH_TARGET,
                   paddingVertical: 12,
                   borderRadius: 12,
                   backgroundColor: colors.primary,
@@ -367,7 +351,7 @@ export default function AppTutorialModal({
             iconName="close"
             iconSize={26}
             iconColor="#FFFFFF"
-            style={{ position: 'absolute', top: 50, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.3)', padding: 10, borderRadius: 20 }}
+            style={{ position: 'absolute', top: 50, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.3)', borderRadius: 22 }}
             onPress={() => setFullScreenImageSource(null)}
           />
           {fullScreenImageSource && (
