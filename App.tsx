@@ -22,6 +22,7 @@ try {
 import { authService } from './src/services/authService';
 import { expenseService } from './src/services/expenseService';
 import { notificationService } from './src/services/notificationService';
+import { AppUser } from './src/models/types';
 import { useStore } from './src/store/useStore';
 import { getThemeColors } from './src/utils/theme';
 
@@ -159,6 +160,7 @@ export default function App() {
             } else if (!cachedUser) {
               const fallback: AppUser = {
                 id: user.uid,
+                authUid: user.uid,
                 name: user.displayName || user.email?.split('@')[0] || 'User',
                 email: user.email || '',
                 phone: user.phoneNumber || '',
@@ -199,6 +201,7 @@ export default function App() {
           } else {
             setCurrentAppUser({
               id: user.uid,
+              authUid: user.uid,
               name: user.displayName || user.email?.split('@')[0] || 'User',
               email: user.email || '',
               phone: user.phoneNumber || '',

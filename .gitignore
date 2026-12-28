@@ -45,3 +45,9 @@ bundletool.jar
 # firebase key
 firebase-service-account.json
 
+# firebase emulator logs
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+
+

@@ -42,7 +42,7 @@ export default function ChangeHistoryModal({ visible, onClose, entityId }: Chang
       unsub = expenseService.getEditHistory(entityId, (data) => {
         setHistoryList(data);
         setLoading(false);
-      });
+      }, activeTeamId || undefined);
     } else if (activeTeamId) {
       unsub = expenseService.getTeamEditHistory(activeTeamId, (data) => {
         setHistoryList(data);

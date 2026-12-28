@@ -275,6 +275,7 @@ export const expenseService = {
         title: params.entityType === 'wallet' ? 'Wallet Updated' : 'Item Updated',
         desc: `${params.userName} updated ${params.itemName || params.entityType}`,
         notifType,
+        isTargeted: false,
         createdAt: Timestamp.now()
       });
     }
@@ -337,11 +338,17 @@ export const expenseService = {
     });
   },
 
-  getEditHistory: (entityId: string, callback: (history: EditHistory[]) => void) => {
-    const q = query(
-      collection(db, 'editHistory'), 
-      where('entityId', '==', entityId)
-    );
+  getEditHistory: (entityId: string, callback: (history: EditHistory[]) => void, teamId?: string) => {
+    const q = teamId
+      ? query(
+          collection(db, 'editHistory'),
+          where('teamId', '==', teamId),
+          where('entityId', '==', entityId)
+        )
+      : query(
+          collection(db, 'editHistory'),
+          where('entityId', '==', entityId)
+        );
     return onSnapshot(q, (snap) => {
       const history = snap.docs.map(d => {
         const data = d.data();
@@ -409,6 +416,7 @@ export const expenseService = {
     if (params.userName) {
       const historyRef = doc(collection(db, 'editHistory'));
       batch.set(historyRef, {
+        teamId: params.teamId,
         entityId: docId,
         entityType: 'attendance',
         userId: params.userId,

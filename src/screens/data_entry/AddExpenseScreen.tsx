@@ -170,11 +170,12 @@ export default function AddExpenseScreen() {
 
     setSaving(true);
     try {
+      const resolvedTeamId = currentAppUser.teamId || `personal_${currentAppUser.authUid || currentAppUser.id.split('_')[0]}`;
       const expensesList = await Promise.all(items.map(async (item) => {
         let receiptUrl = item.receiptUri || null;
         if (item.receiptUri && (item.receiptUri.startsWith('file://') || item.receiptUri.startsWith('content://'))) {
           try {
-            receiptUrl = await authService.uploadReceiptImage(item.receiptUri);
+            receiptUrl = await authService.uploadReceiptImage(item.receiptUri, resolvedTeamId);
           } catch (e) {
             console.log('Receipt upload fallback to local URI:', e);
           }
@@ -188,7 +189,7 @@ export default function AddExpenseScreen() {
           price: parseFloat(item.price) || 0,
           category,
           date: expenseDate,
-          teamId: currentAppUser.teamId || `personal_${currentAppUser.id.split('_')[0]}`,
+          teamId: resolvedTeamId,
           receiptImageUrl: receiptUrl,
           splitUserIds: selectedSplitUserIds,
           isEdited: false,
