@@ -9,7 +9,6 @@ import {
   Share, 
   Modal, 
   TextInput,
-  ActivityIndicator,
   RefreshControl,
   Image,
   LayoutAnimation,
@@ -30,6 +29,7 @@ import ChangeHistoryModal from '../../components/ChangeHistoryModal';
 import MonthPickerModal from '../../components/MonthPickerModal';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
 import SettlementModal from '../../components/SettlementModal';
+import { BusyButton } from '../../components/BusyButton';
 import { settlementService } from '../../services/settlementService';
 
 import * as Clipboard from 'expo-clipboard';
@@ -823,17 +823,16 @@ export default function ExpensesScreen() {
                   <Text style={[styles.modalSubmitBtnTextSmall, { color: colors.textSecondary }]}>Cancel</Text>
                 </TouchableOpacity>
                 
-                <TouchableOpacity 
+                <BusyButton 
                   style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.primary }]} 
                   onPress={handleAddMember}
-                  disabled={adding}
+                  loading={adding}
+                  loadingLabel="Adding member..."
+                  indicatorColor="#FFFFFF"
+                  indicatorSize="small"
                 >
-                  {adding ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
-                  ) : (
-                    <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Add Member</Text>
-                  )}
-                </TouchableOpacity>
+                  <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Add Member</Text>
+                </BusyButton>
               </View>
             </View>
           </KeyboardAvoidingView>

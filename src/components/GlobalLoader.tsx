@@ -1,5 +1,14 @@
 import React, { useEffect, useRef } from 'react';
-import { StyleSheet, View, Animated, Easing, Modal } from 'react-native';
+import {
+  StyleSheet,
+  View,
+  Text,
+  Animated,
+  Easing,
+  Modal,
+  Platform,
+  AccessibilityInfo,
+} from 'react-native';
 import { useStore } from '../store/useStore';
 import { getThemeColors } from '../utils/theme';
 
@@ -15,10 +24,31 @@ interface GlobalLoaderProps {
 
 const BAR_COUNT = 5;
 
-export const GlobalLoader: React.FC<GlobalLoaderProps> = ({ visible = true }) => {
+export const GlobalLoader: React.FC<GlobalLoaderProps> = ({
+  message = 'Loading...',
+  visible = true,
+}) => {
   const { darkMode } = useStore();
   const colors = getThemeColors(darkMode);
   const animValues = useRef(Array.from({ length: BAR_COUNT }, () => new Animated.Value(0.3))).current;
+  const wasVisibleRef = useRef(false);
+  const prevMessageRef = useRef<string | null>(null);
+
+  const statusMessage = message.trim() || 'Loading...';
+
+  useEffect(() => {
+    if (visible) {
+      const becameVisible = !wasVisibleRef.current;
+      const messageChanged = prevMessageRef.current !== statusMessage;
+      if (Platform.OS === 'ios' && (becameVisible || messageChanged)) {
+        AccessibilityInfo.announceForAccessibility(statusMessage);
+      }
+      prevMessageRef.current = statusMessage;
+    } else {
+      prevMessageRef.current = null;
+    }
+    wasVisibleRef.current = visible;
+  }, [visible, statusMessage]);
 
   useEffect(() => {
     const animations = animValues.map((anim, index) => {
@@ -65,7 +95,14 @@ export const GlobalLoader: React.FC<GlobalLoaderProps> = ({ visible = true }) =>
       statusBarTranslucent={true}
       hardwareAccelerated={true}
     >
-      <View style={styles.overlay}>
+      <View
+        style={styles.overlay}
+        accessible={true}
+        accessibilityViewIsModal={true}
+        accessibilityRole="progressbar"
+        accessibilityLabel={statusMessage}
+        accessibilityLiveRegion="polite"
+      >
         {BlurView ? (
           <BlurView
             intensity={80}
@@ -78,7 +115,11 @@ export const GlobalLoader: React.FC<GlobalLoaderProps> = ({ visible = true }) =>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: overlayBg }]} />
 
         {/* Center Wave Spectrum */}
-        <View style={styles.waveContainer}>
+        <View
+          style={styles.waveContainer}
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden={true}
+        >
           {animValues.map((anim, i) => (
             <Animated.View
               key={i}
@@ -100,6 +141,14 @@ export const GlobalLoader: React.FC<GlobalLoaderProps> = ({ visible = true }) =>
             />
           ))}
         </View>
+
+        <Text
+          style={[styles.message, { color: colors.textPrimary }]}
+          importantForAccessibility="no"
+          accessibilityElementsHidden={true}
+        >
+          {statusMessage}
+        </Text>
       </View>
     </Modal>
   );
@@ -124,5 +173,12 @@ const styles = StyleSheet.create({
     width: 6,
     height: 42,
     borderRadius: 3,
+  },
+  message: {
+    marginTop: 16,
+    paddingHorizontal: 24,
+    fontSize: 15,
+    fontWeight: '600',
+    textAlign: 'center',
   },
 });

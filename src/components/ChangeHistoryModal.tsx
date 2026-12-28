@@ -15,6 +15,7 @@ import { EditHistory } from '../models/types';
 import { expenseService } from '../services/expenseService';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardVisible } from '../utils/useKeyboardVisible';
+import { StatusRegion } from './StatusRegion';
 
 interface ChangeHistoryModalProps {
   visible: boolean;
@@ -161,16 +162,29 @@ export default function ChangeHistoryModal({ visible, onClose, entityId }: Chang
             </TouchableOpacity>
           </View>
 
-          {loading ? (
-            <View style={styles.loaderCenter}>
-              <ActivityIndicator size="large" color={colors.primary} />
-              <Text style={styles.loadingText}>Loading history log...</Text>
-            </View>
-          ) : historyList.length === 0 ? (
-            <View style={styles.emptyCenter}>
-              <Ionicons name="document-text-outline" size={48} color={colors.textTertiary} />
-              <Text style={styles.emptyText}>No modification history recorded yet.</Text>
-            </View>
+          {loading || historyList.length === 0 ? (
+            <StatusRegion
+              style={loading ? styles.loaderCenter : styles.emptyCenter}
+              message={loading ? 'Loading history log...' : 'No modification history recorded yet.'}
+              announceOnMount={true}
+            >
+              {loading ? (
+                <>
+                  <ActivityIndicator
+                    size="large"
+                    color={colors.primary}
+                    accessibilityRole="progressbar"
+                    accessibilityLabel="Loading history log..."
+                  />
+                  <Text style={styles.loadingText}>Loading history log...</Text>
+                </>
+              ) : (
+                <>
+                  <Ionicons name="document-text-outline" size={48} color={colors.textTertiary} />
+                  <Text style={styles.emptyText}>No modification history recorded yet.</Text>
+                </>
+              )}
+            </StatusRegion>
           ) : (
             <FlatList
               data={historyList}

@@ -6,7 +6,6 @@ import {
   TextInput, 
   TouchableOpacity, 
   ScrollView, 
-  ActivityIndicator, 
   Alert,
   Image,
   KeyboardAvoidingView,
@@ -14,6 +13,7 @@ import {
   Keyboard
 } from 'react-native';
 import { GlobalLoader } from '../../components/GlobalLoader';
+import { BusyButton } from '../../components/BusyButton';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useStore } from '../../store/useStore';
@@ -370,17 +370,16 @@ export default function AddExpenseScreen() {
         )}
 
         {/* Save Button */}
-        <TouchableOpacity 
+        <BusyButton 
           style={styles.saveBtn} 
           onPress={handleSave}
-          disabled={saving}
+          loading={saving}
+          loadingLabel="Saving expenses..."
+          indicatorColor="#FFFFFF"
+          indicatorSize="small"
         >
-          {saving ? (
-            <ActivityIndicator color="#FFFFFF" size="small" />
-          ) : (
-            <Text style={styles.saveBtnText}>Save expenses</Text>
-          )}
-        </TouchableOpacity>
+          <Text style={styles.saveBtnText}>Save expenses</Text>
+        </BusyButton>
       </ScrollView>
     </KeyboardAvoidingView>
   </SafeAreaView>

@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -17,6 +16,7 @@ import { authService } from '../../services/authService';
 import { useStore } from '../../store/useStore';
 import { getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
+import { BusyButton } from '../../components/BusyButton';
 let GoogleSignin: any = null;
 let statusCodes: any = { SIGN_IN_CANCELLED: '12501', IN_PROGRESS: '12502', PLAY_SERVICES_NOT_AVAILABLE: '12500' };
 try {
@@ -239,89 +239,97 @@ export default function LoginScreen() {
             Keep track of shared household bills, utilities, and daily meals with your group members.
           </Text>
 
-          {loading ? (
-            <ActivityIndicator color={colors.primary} size="large" style={{ marginTop: 32 }} />
-          ) : (
-            <>
-              {/* Primary: Google Sign In */}
-              <TouchableOpacity
-                style={styles.googleBtn}
-                onPress={handleGoogleSignInNative}
-              >
-                <Ionicons name="logo-google" size={20} color="#FFFFFF" style={{ marginRight: 10 }} />
-                <Text style={styles.googleBtnText}>Sign in with Google</Text>
-              </TouchableOpacity>
+          {/* Primary: Google Sign In */}
+          <BusyButton
+            style={styles.googleBtn}
+            onPress={handleGoogleSignInNative}
+            loading={loading && loginTab !== 'email'}
+            disabled={loading}
+            loadingLabel="Signing in with Google..."
+            indicatorColor="#FFFFFF"
+            indicatorSize="small"
+          >
+            <Ionicons name="logo-google" size={20} color="#FFFFFF" style={{ marginRight: 10 }} />
+            <Text style={styles.googleBtnText}>Sign in with Google</Text>
+          </BusyButton>
 
-              {/* Divider */}
-              <View style={styles.dividerRow}>
-                <View style={styles.dividerLine} />
-                <Text style={styles.dividerText}>or</Text>
-                <View style={styles.dividerLine} />
+          {/* Divider */}
+          <View style={styles.dividerRow}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>or</Text>
+            <View style={styles.dividerLine} />
+          </View>
+
+          {/* Secondary: Email + Password (collapsed by default) */}
+          {loginTab !== 'email' ? (
+            <TouchableOpacity
+              style={styles.emailSignInLink}
+              onPress={() => setLoginTab('email')}
+              disabled={loading}
+            >
+              <Ionicons name="mail-outline" size={15} color={colors.textSecondary} style={{ marginRight: 6 }} />
+              <Text style={styles.emailSignInLinkText}>Sign in with Email & Password</Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={{ width: '100%' }}>
+              <View style={styles.emailPanelHeader}>
+                <Text style={styles.emailPanelTitle}>Email & Password</Text>
+                <TouchableOpacity onPress={() => setLoginTab('google')} disabled={loading}>
+                  <Ionicons name="close-circle-outline" size={20} color={colors.textTertiary} />
+                </TouchableOpacity>
               </View>
 
-              {/* Secondary: Email + Password (collapsed by default) */}
-              {loginTab !== 'email' ? (
+              <TextInput
+                style={styles.input}
+                placeholder="Email Address"
+                placeholderTextColor={colors.textSecondary}
+                value={emailInput}
+                onChangeText={setEmailInput}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+                editable={!loading}
+              />
+              <View style={{ position: 'relative' }}>
+                <TextInput
+                  style={[styles.input, { paddingRight: 48 }]}
+                  placeholder="Password"
+                  placeholderTextColor={colors.textSecondary}
+                  value={passwordInput}
+                  onChangeText={setPasswordInput}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                  editable={!loading}
+                />
                 <TouchableOpacity
-                  style={styles.emailSignInLink}
-                  onPress={() => setLoginTab('email')}
+                  onPress={() => setShowPassword(v => !v)}
+                  style={{ position: 'absolute', right: 14, top: 14 }}
+                  disabled={loading}
                 >
-                  <Ionicons name="mail-outline" size={15} color={colors.textSecondary} style={{ marginRight: 6 }} />
-                  <Text style={styles.emailSignInLinkText}>Sign in with Email & Password</Text>
+                  <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textSecondary} />
                 </TouchableOpacity>
-              ) : (
-                <View style={{ width: '100%' }}>
-                  <View style={styles.emailPanelHeader}>
-                    <Text style={styles.emailPanelTitle}>Email & Password</Text>
-                    <TouchableOpacity onPress={() => setLoginTab('google')}>
-                      <Ionicons name="close-circle-outline" size={20} color={colors.textTertiary} />
-                    </TouchableOpacity>
-                  </View>
+              </View>
 
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Email Address"
-                    placeholderTextColor={colors.textSecondary}
-                    value={emailInput}
-                    onChangeText={setEmailInput}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    autoComplete="email"
-                  />
-                  <View style={{ position: 'relative' }}>
-                    <TextInput
-                      style={[styles.input, { paddingRight: 48 }]}
-                      placeholder="Password"
-                      placeholderTextColor={colors.textSecondary}
-                      value={passwordInput}
-                      onChangeText={setPasswordInput}
-                      secureTextEntry={!showPassword}
-                      autoCapitalize="none"
-                    />
-                    <TouchableOpacity
-                      onPress={() => setShowPassword(v => !v)}
-                      style={{ position: 'absolute', right: 14, top: 14 }}
-                    >
-                      <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textSecondary} />
-                    </TouchableOpacity>
-                  </View>
+              <BusyButton
+                style={styles.submitBtn}
+                onPress={handleEmailPasswordSignIn}
+                loading={loading}
+                loadingLabel="Signing in..."
+                indicatorColor="#FFFFFF"
+                indicatorSize="small"
+              >
+                <Text style={styles.submitBtnText}>Sign In</Text>
+              </BusyButton>
 
-                  <TouchableOpacity
-                    style={styles.submitBtn}
-                    onPress={handleEmailPasswordSignIn}
-                  >
-                    <Text style={styles.submitBtnText}>Sign In</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.forgotPasswordBtn}
-                    onPress={handleForgotPassword}
-                  >
-                    <Ionicons name="key-outline" size={14} color={colors.primary} style={{ marginRight: 4 }} />
-                    <Text style={styles.forgotPasswordText}>Forgot Password? Send Reset Link</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
-            </>
+              <TouchableOpacity
+                style={styles.forgotPasswordBtn}
+                onPress={handleForgotPassword}
+                disabled={loading}
+              >
+                <Ionicons name="key-outline" size={14} color={colors.primary} style={{ marginRight: 4 }} />
+                <Text style={styles.forgotPasswordText}>Forgot Password? Send Reset Link</Text>
+              </TouchableOpacity>
+            </View>
           )}
         </View>
 
