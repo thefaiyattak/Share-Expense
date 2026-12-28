@@ -544,7 +544,7 @@ export const authService = {
     };
   },
 
-  rotateTeamInvite: async (teamId: string, ttlMs: number = DEFAULT_INVITE_TTL_MS): Promise<TeamInvite> => {
+  rotateTeamInvite: async (teamId: string, ttlMs: number = DEFAULT_INVITE_TTL_MS): Promise<TeamInvite & { token: string; expiresAt: Date; revoked: boolean }> => {
     const user = auth.currentUser;
     if (!user) throw new Error('Not logged in');
     if (!teamId) throw new Error('Team ID is required.');
@@ -558,7 +558,7 @@ export const authService = {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + ttlMs);
 
-    const newInvite: TeamInvite = {
+    const newInvite: TeamInvite & { token: string; expiresAt: Date; revoked: boolean } = {
       token: newToken,
       teamId,
       createdBy: uid,
