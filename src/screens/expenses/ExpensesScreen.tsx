@@ -27,7 +27,6 @@ import { authService } from '../../services/authService';
 import { pdfService } from '../../services/pdfService';
 import { feedbackService } from '../../services/feedbackService';
 import { useNavigation } from '@react-navigation/native';
-import Svg, { G, Circle } from 'react-native-svg';
 import { calculateIntegerPercentages } from '../../utils/math';
 import ChangeHistoryModal from '../../components/ChangeHistoryModal';
 import MonthPickerModal from '../../components/MonthPickerModal';
@@ -37,6 +36,8 @@ import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 import SettlementModal from '../../components/SettlementModal';
 import HeadingText from '../../components/HeadingText';
 import { BusyButton } from '../../components/BusyButton';
+import AccessibleDonutChart, { DonutSliceSwatch } from '../../components/AccessibleDonutChart';
+import BalanceStatusBar from '../../components/BalanceStatusBar';
 import { settlementService } from '../../services/settlementService';
 import { IconButton } from '../../components/ui';
 
@@ -433,22 +434,29 @@ export default function ExpensesScreen() {
   // Render a custom visual SVG Pie / Donut Chart for distribution
   const renderPieChart = () => {
     if (totalSpent === 0) return null;
-    let accumulatedPercent = 0;
-    const radius = 35;
-    const circumference = 2 * Math.PI * radius;
 
+    const colorPalette = ['#4CAF50', '#E65100', '#1565C0', '#C62828', '#9C27B0', '#00838F', '#6D4C41'];
     const memberPctMap = calculateIntegerPercentages(members, m => memberSpentMap[m.id] || 0);
 
     const selectedMember = members.find(m => m.id === selectedMemberId);
     const selectedSpent = selectedMember ? (memberSpentMap[selectedMember.id] || 0) : 0;
     const selectedPct = selectedMember ? (memberPctMap[selectedMember.id] || 0) : 0;
 
-    const memberSummaryParts = members
-      .filter(m => (memberSpentMap[m.id] || 0) > 0)
-      .map(m => `${m.name} ${formatAmount(memberSpentMap[m.id] || 0)} (${memberPctMap[m.id] || 0}%)`);
-    const memberChartSummary = selectedMember
+    const donutSlices = members.map((m, idx) => ({
+      id: m.id,
+      label: m.name,
+      value: memberSpentMap[m.id] || 0,
+      color: colorPalette[idx % colorPalette.length],
+      patternIndex: idx,
+      displayIndex: idx + 1,
+    }));
+
+    const donutSummary = selectedMember
       ? `Spending distribution chart. Selected: ${selectedMember.name}, ${formatAmount(selectedSpent)}, ${selectedPct}% of ${formatAmount(totalSpent)} total.`
-      : `Spending distribution chart. Total team spending ${formatAmount(totalSpent)}.${memberSummaryParts.length > 0 ? ` ${memberSummaryParts.join(', ')}.` : ''}`;
+      : `Member spending distribution donut chart. Total ${formatAmount(totalSpent)}. ` +
+        members
+          .map((m, idx) => `${idx + 1}. ${m.name}: ${memberPctMap[m.id] || 0}%`)
+          .join(', ');
 
     return (
       <View style={styles.chartCard}>
@@ -464,53 +472,22 @@ export default function ExpensesScreen() {
 
         <View style={[styles.chartContent, isLargeText && styles.chartContentLargeText]}>
           <View style={[styles.pieContainer, isLargeText && styles.pieContainerLargeText]}>
-            <AccessibleChartContainer
-              mode="summary"
-              summaryLabel={memberChartSummary}
-              style={{ position: 'relative', width: 120, height: 120, alignItems: 'center', justifyContent: 'center' }}
-              contentStyle={{ position: 'relative', width: 120, height: 120, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Svg height="120" width="120" viewBox="0 0 100 100">
-                <G transform="rotate(-90, 50, 50)">
-                  {members.map((m, idx) => {
-                    const spent = memberSpentMap[m.id] || 0;
-                    const percent = totalSpent > 0 ? spent / totalSpent : 0;
-                    if (percent === 0) return null;
-
-                    const strokeDashoffset = circumference - percent * circumference;
-                    const rotation = accumulatedPercent * 360;
-                    accumulatedPercent += percent;
-                    const colorPalette = [colors.primary, colors.warning, colors.info, colors.error, colors.categories.dinner];
-                    const color = colorPalette[idx % colorPalette.length];
-                    const isSelected = selectedMemberId === m.id;
-
-                    return (
-                      <Circle
-                        key={m.id}
-                        cx="50"
-                        cy="50"
-                        r={radius}
-                        fill="transparent"
-                        stroke={color}
-                        strokeWidth={isSelected ? "18" : "13"}
-                        strokeDasharray={`${circumference} ${circumference}`}
-                        strokeDashoffset={strokeDashoffset}
-                        transform={`rotate(${rotation}, 50, 50)`}
-                        onPress={() => toggleMemberSelection(m.id)}
-                      />
-                    );
-                  })}
-                </G>
-              </Svg>
-
-              {!isLargeText && (
-                <View style={styles.donutCenterOverlay} pointerEvents="none">
-                  <Text style={styles.donutCenterLabel}>{selectedMember ? selectedMember.name.split(' ')[0].toUpperCase() : 'TOTAL'}</Text>
-                  <Text style={styles.donutCenterVal} numberOfLines={1}>{formatAmount(selectedMember ? selectedSpent : totalSpent)}</Text>
-                </View>
-              )}
-            </AccessibleChartContainer>
-
+            <AccessibleDonutChart
+              slices={donutSlices}
+              size={128}
+              innerRadius={27}
+              outerRadius={43}
+              selectedOuterRadius={47}
+              selectedSliceId={selectedMemberId}
+              onSelectSlice={toggleMemberSelection}
+              centerLabel={isLargeText ? '' : (selectedMember ? selectedMember.name.split(' ')[0].toUpperCase() : 'TOTAL')}
+              centerValue={isLargeText ? '' : formatAmount(selectedMember ? selectedSpent : totalSpent)}
+              centerLabelColor={colors.textTertiary}
+              centerValueColor={colors.textPrimary}
+              separatorColor={colors.cardBg}
+              showIndexMarkers={true}
+              accessibilityLabel={donutSummary}
+            />
             {isLargeText && (
               <View style={styles.donutSummaryBlock}>
                 <Text style={styles.donutSummaryLabel}>{selectedMember ? selectedMember.name.toUpperCase() : 'TOTAL'}</Text>
@@ -523,24 +500,26 @@ export default function ExpensesScreen() {
             {members.map((m, idx) => {
               const memberSpent = memberSpentMap[m.id] || 0;
               const pct = memberPctMap[m.id] || 0;
-              const colorPalette = [colors.primary, colors.warning, colors.info, colors.error, colors.categories.dinner];
               const color = colorPalette[idx % colorPalette.length];
               const isSelected = selectedMemberId === m.id;
 
               return (
                 <TouchableOpacity 
                   key={m.id} 
-                  accessibilityRole="button"
-                  accessibilityLabel={`${m.name}, ${pct}% of total spending`}
-                  accessibilityState={{ selected: isSelected }}
                   style={[styles.legendRow, isSelected && { backgroundColor: color + '14', borderRadius: 8, paddingHorizontal: 6 }]}
                   onPress={() => toggleMemberSelection(m.id)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
-                  accessibilityLabel={`${m.name}, ${formatAmount(memberSpent)}, ${pct}% of total spending`}
+                  accessibilityLabel={`Member ${idx + 1}, ${m.name}, ${formatAmount(memberSpent)}, ${pct}% of total spending`}
                   accessibilityHint={isSelected ? 'Double tap to clear member selection' : 'Double tap to inspect member spending'}
                 >
-                  <View style={[styles.legendDot, { backgroundColor: color }]} />
+                  <DonutSliceSwatch
+                    patternIndex={idx}
+                    color={color}
+                    size={16}
+                    indexLabel={idx + 1}
+                    borderColor={colors.border}
+                  />
                   <Text style={[styles.legendText, isSelected && { fontWeight: 'bold', color }]} numberOfLines={isLargeText ? undefined : 1}>{m.name}</Text>
                   <Text style={styles.legendAmt}>{pct}%</Text>
                 </TouchableOpacity>
@@ -853,16 +832,17 @@ export default function ExpensesScreen() {
                 </View>
               </View>
 
-              {/* Budget Progress Bar / Net Status Indicator */}
-              <View style={styles.progressBarBg}>
-                <View style={[
-                  styles.progressBarFill, 
-                  { 
-                    width: '100%',
-                    backgroundColor: badgeTextColor 
-                  }
-                ]} />
-              </View>
+              {/* Accessible Balance Status Bar with Directional Icon, Label & Proportional Fill */}
+              <BalanceStatusBar
+                isPositive={isPositive}
+                netAmount={netPosition}
+                referenceAmount={Math.max(share, wallet, totalContribution, 1)}
+                formattedAmount={formatAmount(displayBalance)}
+                accentColor={badgeTextColor}
+                trackColor={colors.border}
+                textSecondaryColor={colors.textSecondary}
+                memberName={displayName}
+              />
             </TouchableOpacity>
           );
         })}

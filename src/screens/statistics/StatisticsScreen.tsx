@@ -19,8 +19,9 @@ import { getCustomRangeKey, parseLocalYmd } from '../../utils/expenseRange';
 import { createThemedStyles, getThemeColors, getAccessibleCategoryColor } from '../../utils/theme';
 import { formatCurrencyAmount, shortDayFormatter, shortMonthFormatter } from '../../utils/formatters';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { G, Circle, Rect, Line, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 import AppDatePickerModal from '../../components/AppDatePickerModal';
+import AccessibleDonutChart, { DonutSliceSwatch } from '../../components/AccessibleDonutChart';
+import AccessibleLineChart, { LineSeriesSwatch, getLineSeriesEncoding } from '../../components/AccessibleLineChart';
 import {
   CHART_BOTTOM,
   SVG_HEIGHT,
@@ -36,7 +37,6 @@ import {
 import { AccessibleTabBar } from '../../components/ui';
 import HeadingText from '../../components/HeadingText';
 import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
-import { AccessibleChartContainer } from '../../components/AccessibleChartContainer';
 
 const AMOUNT_FORMATTER = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
 
@@ -133,7 +133,6 @@ export default function StatisticsScreen() {
   // Interactive selection state
   const [selectedPieCat, setSelectedPieCat] = useState<string | null>(null);
   const [selectedBarIndex, setSelectedBarIndex] = useState<number | null>(null);
-  const [chartWidth, setChartWidth] = useState(320);
   const chartScrollRef = React.useRef<ScrollView>(null);
 
   // Auto-scroll chart to the end (latest date) when filter or expenses change
@@ -270,19 +269,29 @@ export default function StatisticsScreen() {
   // Render Modern Donut / Pie Chart
   const renderPieChart = () => {
     if (totalSpent === 0) return null;
-    let accumulatedPercent = 0;
-    const radius = 38;
-    const circumference = 2 * Math.PI * radius;
 
+    const categoryEntries = Object.entries(categoryTotals);
     const activeCatName = selectedPieCat ? selectedPieCat.toUpperCase() : 'TOTAL';
     const activeCatAmt = selectedPieCat ? (categoryTotals[selectedPieCat] || 0) : totalSpent;
 
-    const categorySummaryParts = Object.entries(categoryTotals)
-      .filter(([, amount]) => amount > 0)
-      .map(([cat, amount]) => `${cat} ${formatAmount(amount)} (${Math.round((amount / totalSpent) * 100)}%)`);
-    const pieSummaryLabel = selectedPieCat
-      ? `Category breakdown chart. Selected: ${selectedPieCat}, ${formatAmount(activeCatAmt)}, ${Math.round((activeCatAmt / totalSpent) * 100)}% of ${formatAmount(totalSpent)} total.`
-      : `Category breakdown chart. Total spending ${formatAmount(totalSpent)}.${categorySummaryParts.length > 0 ? ` ${categorySummaryParts.join(', ')}.` : ''}`;
+    const donutSlices = categoryEntries.map(([cat, amount], idx) => ({
+      id: cat,
+      label: cat.toUpperCase(),
+      value: amount,
+      color: getAccessibleCategoryColor(cat, categoryColors[cat], darkMode),
+      patternIndex: idx,
+      displayIndex: idx + 1,
+    }));
+
+    const donutSummary = selectedPieCat
+      ? `Category breakdown donut chart. Selected: ${selectedPieCat}, ${formatAmount(activeCatAmt)}, ${Math.round((activeCatAmt / totalSpent) * 100)}% of ${formatAmount(totalSpent)} total.`
+      : `Category breakdown donut chart. Total ${formatAmount(totalSpent)}. ` +
+        categoryEntries
+          .map(([cat, amount]) => {
+            const pct = totalSpent > 0 ? Math.round((amount / totalSpent) * 100) : 0;
+            return `${cat}: ${formatAmount(amount)} (${pct}%)`;
+          })
+          .join(', ');
 
     return (
       <View style={styles.chartCard}>
@@ -297,52 +306,22 @@ export default function StatisticsScreen() {
         </View>
         
         <View style={styles.pieContainer}>
-          <AccessibleChartContainer
-            mode="summary"
-            summaryLabel={pieSummaryLabel}
-            style={{ position: 'relative', width: 140, height: 140, alignItems: 'center', justifyContent: 'center' }}
-            contentStyle={{ position: 'relative', width: 140, height: 140, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Svg height="140" width="140" viewBox="0 0 100 100">
-              <G transform="rotate(-90, 50, 50)">
-                {Object.entries(categoryTotals).map(([cat, amount]) => {
-                  const percent = amount / totalSpent;
-                  if (percent === 0) return null;
-
-                  const strokeDashoffset = circumference - percent * circumference;
-                  const rotation = accumulatedPercent * 360;
-                  accumulatedPercent += percent;
-                  const color = getAccessibleCategoryColor(cat, categoryColors[cat], darkMode);
-                  const isSelected = selectedPieCat === cat;
-
-                  return (
-                    <Circle
-                      key={cat}
-                      cx="50"
-                      cy="50"
-                      r={radius}
-                      fill="transparent"
-                      stroke={color}
-                      strokeWidth={isSelected ? "18" : "13"}
-                      strokeDasharray={`${circumference} ${circumference}`}
-                      strokeDashoffset={strokeDashoffset}
-                      transform={`rotate(${rotation}, 50, 50)`}
-                      onPress={() => togglePieCat(cat)}
-                    />
-                  );
-                })}
-              </G>
-            </Svg>
-
-            {/* Donut Center Label (inline at normal text size; moved below ring at large text) */}
-            {!isLargeText && (
-              <View style={styles.donutCenterOverlay} pointerEvents="none">
-                <Text style={styles.donutCenterLabel}>{activeCatName}</Text>
-                <Text style={styles.donutCenterVal} numberOfLines={1}>{formatAmount(activeCatAmt)}</Text>
-              </View>
-            )}
-          </AccessibleChartContainer>
-
+          <AccessibleDonutChart
+            slices={donutSlices}
+            size={140}
+            innerRadius={30}
+            outerRadius={43}
+            selectedOuterRadius={47}
+            selectedSliceId={selectedPieCat}
+            onSelectSlice={togglePieCat}
+            centerLabel={isLargeText ? '' : activeCatName}
+            centerValue={isLargeText ? '' : formatAmount(activeCatAmt)}
+            centerLabelColor={colors.textTertiary}
+            centerValueColor={colors.textPrimary}
+            separatorColor={colors.cardBg}
+            showIndexMarkers={false}
+            accessibilityLabel={donutSummary}
+          />
           {isLargeText && (
             <View style={styles.donutSummaryBlock}>
               <Text style={styles.donutSummaryLabel}>{activeCatName}</Text>
@@ -351,9 +330,9 @@ export default function StatisticsScreen() {
           )}
         </View>
 
-        {/* Legend with Progress Bars */}
+        {/* Legend with Pattern Swatches & Progress Bars */}
         <View style={styles.legendContainer}>
-          {Object.entries(categoryTotals).map(([cat, amount]) => {
+          {categoryEntries.map(([cat, amount], idx) => {
             const pct = totalSpent > 0 ? Math.round((amount / totalSpent) * 100) : 0;
             const color = getAccessibleCategoryColor(cat, categoryColors[cat], darkMode);
             const isSelected = selectedPieCat === cat;
@@ -369,7 +348,12 @@ export default function StatisticsScreen() {
                 accessibilityLabel={`${cat}, ${formatAmount(amount)}, ${pct}% of total spending`}
                 accessibilityHint={isSelected ? 'Double tap to clear category selection' : 'Double tap to highlight this category'}
               >
-                <View style={[styles.legendDot, { backgroundColor: color }]} />
+                <DonutSliceSwatch
+                  patternIndex={idx}
+                  color={color}
+                  size={18}
+                  borderColor={colors.border}
+                />
                 <View style={{ flex: 1, marginRight: 8 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
                     <Text style={[styles.legendText, isSelected && { fontWeight: 'bold', color }]}>
@@ -395,21 +379,9 @@ export default function StatisticsScreen() {
   // Render Modern Interactive Multi-Line Chart (Matching Reference)
   const renderLineChart = () => {
     const categories = chartCategories;
-    const svgWidth = responsiveSvgWidth;
-    const svgHeight = 124;
-    const chartBottom = CHART_BOTTOM;
-
     const chartTitleText = 'Spending by category';
-
     const activeSelectedIdx =
       selectedBarIndex !== null && selectedBarIndex < daysData.length ? selectedBarIndex : null;
-
-    const selectDayIndex = (idx: number) => {
-      if (idx >= 0 && idx < daysData.length && selectedBarIndex !== idx) {
-        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-        setSelectedBarIndex(idx);
-      }
-    };
 
     const handleSelectDayIndex = (idx: number) => {
       if (idx >= 0 && idx < daysData.length && selectedBarIndex !== idx) {
@@ -430,13 +402,27 @@ export default function StatisticsScreen() {
       handleSelectDayIndex(nextIdx);
     };
 
-    const handleChartTouch = (evt: any) => {
-      const locX = evt.nativeEvent.locationX;
-      const totalW = svgWidth || 320;
-      const pct = Math.max(0, Math.min(locX / totalW, 0.999));
-      const idx = Math.floor(pct * daysData.length);
-      handleSelectDayIndex(idx);
-    };
+    const lineSeries = categories.map((c) => ({
+      key: c.key,
+      label: c.label,
+      color: c.color,
+      values: daysData.map((day) => day.totals[c.key] || 0),
+    }));
+
+    const lineDays = daysData.map((day) => ({
+      dayName: day.dayName,
+      label: day.label,
+      dateStr: day.dateStr,
+      dayTotal: day.dayTotal,
+      dayNum: day.dayNum,
+    }));
+
+    const lineChartSummary =
+      `Spending by category line chart over ${daysData.length} days. Total ${formatAmount(totalSpent)}. ` +
+      (selectedPieCat ? `Filtered to ${selectedPieCat}. ` : '') +
+      (activeSelectedIdx !== null && daysData[activeSelectedIdx]
+        ? `Selected ${daysData[activeSelectedIdx].dayName}, total ${formatAmount(daysData[activeSelectedIdx].dayTotal)}.`
+        : 'Use category buttons or previous and next day buttons to inspect daily totals.');
 
     const activeDay = activeSelectedIdx !== null ? daysData[activeSelectedIdx] : null;
     const lineSummaryLabel = activeDay && activeSelectedIdx !== null
@@ -469,10 +455,11 @@ export default function StatisticsScreen() {
           </View>
         </View>
 
-        {/* Category Legend Pills */}
+        {/* Category Legend Pills with Matching Dash Pattern & Vertex Marker */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-          {categories.map((c) => {
+          {categories.map((c, cIdx) => {
             const isCatSelected = selectedPieCat === c.key;
+            const encoding = getLineSeriesEncoding(cIdx);
             return (
               <TouchableOpacity
                 key={c.key}
@@ -484,10 +471,16 @@ export default function StatisticsScreen() {
                 onPress={() => togglePieCat(c.key)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isCatSelected }}
-                accessibilityLabel={`${c.label} category`}
+                accessibilityLabel={`${c.label} category, ${encoding.dashLabel}`}
                 accessibilityHint={isCatSelected ? 'Double tap to show all categories' : `Double tap to highlight ${c.label}`}
               >
-                <View style={[styles.legendDot, { backgroundColor: c.color }]} />
+                <LineSeriesSwatch
+                  seriesIndex={cIdx}
+                  color={c.color}
+                  width={22}
+                  height={12}
+                  strokeColor={colors.cardBg}
+                />
                 <Text style={[styles.calloutChipText, { color: colors.textPrimary, fontWeight: isCatSelected ? 'bold' : '600' }]}>
                   {c.label}
                 </Text>
@@ -496,141 +489,20 @@ export default function StatisticsScreen() {
           })}
         </View>
 
-        {/* Horizontally Scrollable Chart Container with Adjustable Accessibility & Native Scaling X-Axis Labels */}
-        <View
-          style={{ width: '100%' }}
-          onLayout={(e) => {
-            const w = e.nativeEvent.layout.width;
-            if (w > 0) setChartWidth(w);
-          }}
-        >
-          <ScrollView
-            ref={chartScrollRef}
-            horizontal
-            showsHorizontalScrollIndicator={isChartScrollable}
-            contentContainerStyle={{ width: svgWidth }}
-          >
-            <View style={{ width: svgWidth }}>
-              <AccessibleChartContainer
-                mode="adjustable"
-                summaryLabel={lineSummaryLabel}
-                accessibilityHint="Swipe up for next day or swipe down for previous day"
-                accessibilityValue={lineAccessibilityValue}
-                onIncrement={handleSelectNextDay}
-                onDecrement={handleSelectPrevDay}
-                incrementLabel="Next day"
-                decrementLabel="Previous day"
-                style={{ width: svgWidth }}
-                contentStyle={{ width: svgWidth }}
-                containerProps={{
-                  pointerEvents: 'box-only',
-                  onStartShouldSetResponder: () => true,
-                  onMoveShouldSetResponder: () => !isChartScrollable,
-                  onResponderGrant: handleChartTouch,
-                  onResponderMove: handleChartTouch,
-                }}
-              >
-                <Svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} width={svgWidth} height={svgHeight}>
-                  {/* Grid Lines */}
-                  <Line x1="0" y1="25" x2={svgWidth.toString()} y2="25" stroke={colors.divider} strokeWidth="1" strokeDasharray="4 4" />
-                  <Line x1="0" y1="65" x2={svgWidth.toString()} y2="65" stroke={colors.divider} strokeWidth="1" strokeDasharray="4 4" />
-                  <Line x1="0" y1={chartBottom.toString()} x2={svgWidth.toString()} y2={chartBottom.toString()} stroke={colors.divider} strokeWidth="1" />
-
-                  {/* Vertical Selection Guide Line - Only Shown when Touched */}
-                  {activeSelectedIdx !== null && daysData[activeSelectedIdx] && (
-                    <Line
-                      x1={(activeSelectedIdx * colStep + colStep / 2).toString()}
-                      y1="15"
-                      x2={(activeSelectedIdx * colStep + colStep / 2).toString()}
-                      y2={chartBottom.toString()}
-                      stroke={colors.primary}
-                      strokeWidth="1.5"
-                      strokeDasharray="3 3"
-                    />
-                  )}
-
-                  {/* Category Lines */}
-                  {categories.map((c) => {
-                    const pts = catPointsMap[c.key] || [];
-                    const pathD = createPolylinePath(pts);
-                    const isSelected = selectedPieCat === c.key;
-                    const opacity = selectedPieCat === null ? 1 : (isSelected ? 1 : 0.2);
-                    const strokeW = isSelected ? 3.5 : 2;
-
-                    return (
-                      <G key={c.key} opacity={opacity}>
-                        <Path
-                          d={pathD}
-                          fill="none"
-                          stroke={c.color}
-                          strokeWidth={strokeW.toString()}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-
-                        {/* Data Node Dots */}
-                        {pts.map((pt) => {
-                          const isPointSelected = activeSelectedIdx === pt.idx;
-
-                          return (
-                            <G key={pt.idx}>
-                              {/* Vertex Circle */}
-                              <Circle
-                                cx={pt.x.toString()}
-                                cy={pt.y.toString()}
-                                r={isPointSelected ? "4.5" : "3"}
-                                fill={c.color}
-                                stroke="#FFFFFF"
-                                strokeWidth="1.5"
-                              />
-                            </G>
-                          );
-                        })}
-                      </G>
-                    );
-                  })}
-                </Svg>
-              </AccessibleChartContainer>
-
-              {/* Native X-Axis Date Labels Centered Directly Below Each Graph Data Node */}
-              <View style={styles.chartAxisRow}>
-                {daysData.map((day, idx) => {
-                  const isSelected = activeSelectedIdx === idx;
-                  const dateLabelStr = daysData.length <= 7 ? day.dayName
-                    : daysData.length <= 15 ? day.label
-                    : `${day.dayNum}`;
-
-                  return (
-                    <TouchableOpacity
-                      key={idx}
-                      style={[styles.chartAxisCol, { width: colStep }]}
-                      onPress={() => selectDayIndex(idx)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${day.dayName}, ${day.dateStr}, total ${formatAmount(day.dayTotal)}`}
-                    >
-                      <Text
-                        style={[
-                          styles.chartAxisLabel,
-                          {
-                            color: isSelected ? colors.primary : (day.dayTotal > 0 ? colors.textPrimary : colors.textTertiary),
-                            fontWeight: isSelected || day.dayTotal > 0 ? 'bold' : '600',
-                          },
-                        ]}
-                      >
-                        {dateLabelStr}
-                      </Text>
-
-                      {/* Active Spending Day Indicator Dot */}
-                      {day.dayTotal > 0 && !isSelected && (
-                        <View style={[styles.chartAxisDot, { backgroundColor: colors.primary }]} />
-                      )}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-          </ScrollView>
-        </View>
+        {/* Accessible Multi-Line Chart */}
+        <AccessibleLineChart
+          series={lineSeries}
+          days={lineDays}
+          selectedSeriesKey={selectedPieCat}
+          selectedDayIndex={activeSelectedIdx}
+          onSelectDayIndex={handleSelectDayIndex}
+          dividerColor={colors.divider}
+          primaryColor={colors.primary}
+          textPrimaryColor={colors.textPrimary}
+          textTertiaryColor={colors.textTertiary}
+          vertexStrokeColor={colors.cardBg}
+          accessibilityLabel={lineChartSummary}
+        />
 
         {/* Keyboard & Switch-Control Accessible Day Stepper */}
         {daysData.length > 0 && (
@@ -718,11 +590,17 @@ export default function StatisticsScreen() {
             </View>
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-              {categories.map((c) => {
+              {categories.map((c, cIdx) => {
                 const amt = daysData[activeSelectedIdx!].totals[c.key] || 0;
                 return (
                   <View key={c.key} style={styles.calloutSubChip}>
-                    <View style={[styles.legendDot, { backgroundColor: c.color, width: 6, height: 6 }]} />
+                    <LineSeriesSwatch
+                      seriesIndex={cIdx}
+                      color={c.color}
+                      width={16}
+                      height={10}
+                      strokeColor={colors.cardBg}
+                    />
                     <Text style={styles.calloutChipText}>{c.label.toUpperCase()}: {formatAmount(amt)}</Text>
                   </View>
                 );
