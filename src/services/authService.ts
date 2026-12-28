@@ -59,6 +59,106 @@ const getCanonicalUserDocId = (authUid: string, teamId: string): string => {
 
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
+export type ProfileUpdatePayload = Partial<
+  Pick<AppUser, 'name' | 'phone' | 'bio' | 'avatarColor' | 'profileImageUrl'>
+>;
+
+export interface ReauthOptions {
+  currentPassword?: string;
+  googleIdToken?: string;
+}
+
+const PROFILE_UPDATE_ALLOWLIST = [
+  'name',
+  'phone',
+  'bio',
+  'avatarColor',
+  'profileImageUrl',
+] as const;
+
+export const sanitizeProfileUpdate = (
+  data: Partial<AppUser> | ProfileUpdatePayload | null | undefined
+): ProfileUpdatePayload => {
+  const sanitized: ProfileUpdatePayload = {};
+  if (!data || typeof data !== 'object') {
+    return sanitized;
+  }
+  for (const key of PROFILE_UPDATE_ALLOWLIST) {
+    if (Object.prototype.hasOwnProperty.call(data, key) && data[key] !== undefined) {
+      sanitized[key] = data[key];
+    }
+  }
+  return sanitized;
+};
+
+const verifyUserDocOwnership = async (
+  userId: string,
+  options?: { requireExistingDoc?: boolean }
+): Promise<{ currentUser: any; docData?: Record<string, any> }> => {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('Unauthorized: No authenticated user.');
+  }
+  if (!userId || typeof userId !== 'string') {
+    throw new Error('Unauthorized: Invalid target user document ID.');
+  }
+
+  const isDirectUidMatch = userId === currentUser.uid;
+  if (isDirectUidMatch && !options?.requireExistingDoc) {
+    return { currentUser };
+  }
+
+  const snap = await getDoc(doc(db, 'users', userId));
+  if (!snap.exists()) {
+    throw new Error('User record not found.');
+  }
+
+  const data = snap.data() as Record<string, any>;
+  if (isDirectUidMatch) {
+    return { currentUser, docData: data };
+  }
+
+  if (data?.authUid) {
+    if (data.authUid !== currentUser.uid) {
+      throw new Error('Unauthorized: You do not have permission to access or modify this user document.');
+    }
+    return { currentUser, docData: data };
+  }
+
+  const authEmail = typeof currentUser.email === 'string' ? currentUser.email.trim().toLowerCase() : '';
+  const docEmail = typeof data?.email === 'string' ? data.email.trim().toLowerCase() : '';
+
+  if (!authEmail || !docEmail || docEmail !== authEmail) {
+    throw new Error('Unauthorized: You do not have permission to access or modify this user document.');
+  }
+
+  return { currentUser, docData: data };
+};
+
+const reauthenticateCurrentUser = async (options?: ReauthOptions): Promise<void> => {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Unauthorized: No authenticated user.');
+  }
+
+  if (options?.currentPassword) {
+    if (!user.email) {
+      throw new Error('No email associated with this account.');
+    }
+    const credential = EmailAuthProvider.credential(user.email, options.currentPassword);
+    await reauthenticateWithCredential(user, credential);
+    return;
+  }
+
+  if (options?.googleIdToken) {
+    const credential = GoogleAuthProvider.credential(options.googleIdToken);
+    await reauthenticateWithCredential(user, credential);
+    return;
+  }
+
+  throw new Error('For security, please re-authenticate before performing this action.');
+};
+
 export const authService = {
   // Get Auth State Changes Callback
   onAuthStateChanged: (callback: (user: any) => void) => {
@@ -66,6 +166,12 @@ export const authService = {
   },
 
   getCurrentUser: () => auth.currentUser,
+
+  hasPasswordProvider: (): boolean => {
+    const user = auth.currentUser;
+    if (!user || !Array.isArray(user.providerData)) return false;
+    return user.providerData.some((provider: any) => provider?.providerId === 'password');
+  },
 
   signInWithGoogle: async (email: string, displayName: string, idToken: string): Promise<{ user: AppUser | null; isNew: boolean }> => {
     if (!idToken || !idToken.trim()) {
@@ -716,16 +822,12 @@ export const authService = {
     });
   },
 
-  syncProfileAcrossGroups: async (userId: string, data: Partial<AppUser>) => {
+  syncProfileAcrossGroups: async (userId: string, data: ProfileUpdatePayload) => {
     try {
       const baseUid = auth.currentUser?.uid;
       if (!baseUid) return;
 
-      const fieldsToSync: Record<string, any> = {};
-      if (data.profileImageUrl !== undefined) fieldsToSync.profileImageUrl = data.profileImageUrl;
-      if (data.avatarColor !== undefined) fieldsToSync.avatarColor = data.avatarColor;
-      if (data.bio !== undefined) fieldsToSync.bio = data.bio;
-      if (data.name !== undefined) fieldsToSync.name = data.name;
+      const fieldsToSync = sanitizeProfileUpdate(data);
 
       if (Object.keys(fieldsToSync).length === 0) return;
 
@@ -873,21 +975,20 @@ export const authService = {
     }
   },
 
-  updateProfile: async (userId: string, data: Partial<AppUser>) => {
-    await updateDoc(doc(db, 'users', userId), data);
-    await authService.syncProfileAcrossGroups(userId, data);
+  updateProfile: async (userId: string, data: ProfileUpdatePayload) => {
+    await verifyUserDocOwnership(userId);
+    const sanitizedData = sanitizeProfileUpdate(data);
+    if (Object.keys(sanitizedData).length === 0) {
+      return;
+    }
+    await updateDoc(doc(db, 'users', userId), sanitizedData);
+    await authService.syncProfileAcrossGroups(userId, sanitizedData);
   },
 
   switchActiveTeam: async (userDocId: string): Promise<AppUser> => {
-    const currentUid = auth.currentUser?.uid;
-    if (!currentUid) throw new Error('Not logged in');
-
-    const snap = await getDoc(doc(db, 'users', userDocId));
-    if (!snap.exists()) throw new Error('User record not found.');
-    const data = snap.data();
-    if (!data || data.authUid !== currentUid) {
-      throw new Error('Unauthorized: User record does not belong to the current account.');
-    }
+    const { currentUser, docData } = await verifyUserDocOwnership(userDocId, { requireExistingDoc: true });
+    const currentUid = currentUser.uid;
+    const data = docData!;
 
     try {
       await appStorage.setItem(`@last_active_user_doc_id_${currentUid}`, userDocId);
@@ -912,7 +1013,7 @@ export const authService = {
         }
       } catch (_) { }
     }
-    return { id: snap.id, ...data } as unknown as AppUser;
+    return { id: userDocId, ...data } as unknown as AppUser;
   },
 
   switchToPersonalWorkspace: async (uid: string, email: string, name: string): Promise<AppUser> => {
@@ -973,34 +1074,42 @@ export const authService = {
     return userObj;
   },
 
-  deactivateAccount: async (userId: string) => {
+  deactivateAccount: async (userId: string, reauthOptions?: ReauthOptions) => {
+    await verifyUserDocOwnership(userId);
+    try {
+      await reauthenticateCurrentUser(reauthOptions);
+    } catch (e: any) {
+      throw new Error(friendlyAuthError(e));
+    }
     await updateDoc(doc(db, 'users', userId), { deactivated: true });
     await fbSignOut(auth);
   },
 
-  deleteAccount: async (userId: string) => {
-    const userSnap = await getDoc(doc(db, 'users', userId));
-    if (userSnap.exists()) {
-      const userData = userSnap.data();
-      const deleteAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days
+  deleteAccount: async (userId: string, reauthOptions?: ReauthOptions) => {
+    const { docData: userData } = await verifyUserDocOwnership(userId, { requireExistingDoc: true });
+    try {
+      await reauthenticateCurrentUser(reauthOptions);
+    } catch (e: any) {
+      throw new Error(friendlyAuthError(e));
+    }
+    const deleteAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days
 
-      await updateDoc(doc(db, 'users', userId), {
-        deactivated: true,
-        deleted: true,
-        deleteAt: deleteAt
+    await updateDoc(doc(db, 'users', userId), {
+      deactivated: true,
+      deleted: true,
+      deleteAt: deleteAt
+    });
+
+    // Send deletion notifications to groups sharing with this user
+    if (userData?.teamId) {
+      const notifRef = doc(collection(db, 'notifications'));
+      await setDoc(notifRef, {
+        teamId: userData.teamId,
+        title: 'Account Deletion',
+        desc: `${userData.name || 'A member'} has scheduled their account for permanent deletion. Their data will remain visible for 30 days.`,
+        isTargeted: false,
+        createdAt: new Date()
       });
-
-      // Send deletion notifications to groups sharing with this user
-      if (userData.teamId) {
-        const notifRef = doc(collection(db, 'notifications'));
-        await setDoc(notifRef, {
-          teamId: userData.teamId,
-          title: 'Account Deletion',
-          desc: `${userData.name || 'A member'} has scheduled their account for permanent deletion. Their data will remain visible for 30 days.`,
-          isTargeted: false,
-          createdAt: new Date()
-        });
-      }
     }
     await fbSignOut(auth);
   },
@@ -1033,13 +1142,12 @@ export const authService = {
   },
 
   changeUserPassword: async (currentPass: string, newPass: string, userId: string) => {
-    const user = auth.currentUser;
-    if (!user || !user.email) throw new Error('No active user logged in.');
+    const { currentUser: user } = await verifyUserDocOwnership(userId);
+    if (!user.email) throw new Error('No active user logged in.');
     try {
       const credential = EmailAuthProvider.credential(user.email, currentPass);
       await reauthenticateWithCredential(user, credential);
       await updatePassword(user, newPass);
-      await updateDoc(doc(db, 'users', userId), { hasPasswordSet: true });
       // Send verification email so user confirms the change
       try { await sendEmailVerification(user); } catch (_) { }
     } catch (e: any) {
@@ -1047,12 +1155,12 @@ export const authService = {
     }
   },
 
-  setUserPassword: async (newPass: string, userId: string) => {
-    const user = auth.currentUser;
-    if (!user || !user.email) throw new Error('No active user logged in.');
+  setUserPassword: async (newPass: string, userId: string, reauthOptions?: ReauthOptions) => {
+    const { currentUser: user } = await verifyUserDocOwnership(userId);
+    if (!user.email) throw new Error('No active user logged in.');
     try {
+      await reauthenticateCurrentUser(reauthOptions);
       await updatePassword(user, newPass);
-      await updateDoc(doc(db, 'users', userId), { hasPasswordSet: true });
       // Send verification email to confirm password was set
       try { await sendEmailVerification(user); } catch (_) { }
     } catch (e: any) {
