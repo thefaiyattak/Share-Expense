@@ -6,7 +6,6 @@ import {
   ScrollView, 
   TouchableOpacity, 
   Share, 
-  TextInput,
   RefreshControl,
   LayoutAnimation,
   Platform,
@@ -40,6 +39,7 @@ import AccessibleDonutChart, { DonutSliceSwatch } from '../../components/Accessi
 import BalanceStatusBar from '../../components/BalanceStatusBar';
 import { settlementService } from '../../services/settlementService';
 import { IconButton } from '../../components/ui';
+import AccessibleFormField from '../../components/AccessibleFormField';
 
 import * as Clipboard from 'expo-clipboard';
 
@@ -240,6 +240,8 @@ export default function ExpensesScreen() {
     if (!newMemberName.trim()) {
       setNameError('Name is required');
       hasErr = true;
+    } else {
+      setNameError('');
     }
     if (!newMemberEmail.trim()) {
       setEmailError('Email is required');
@@ -247,23 +249,26 @@ export default function ExpensesScreen() {
     } else if (!newMemberEmail.includes('@')) {
       setEmailError('Enter a valid email address');
       hasErr = true;
+    } else {
+      setEmailError('');
     }
 
     if (hasErr || !activeTeamId) return;
 
-    setNameError('');
-    setEmailError('');
     setAdding(true);
     try {
+      const addedName = newMemberName.trim();
       await authService.addMemberByEmail({
         email: newMemberEmail.trim(),
-        name: newMemberName.trim(),
+        name: addedName,
         teamId: activeTeamId,
       });
       setModalVisible(false);
-      feedbackService.showStatus('Success', `${newMemberName} has been added!`, { type: 'success' });
       setNewMemberName('');
       setNewMemberEmail('');
+      setNameError('');
+      setEmailError('');
+      feedbackService.showStatus('Success', `${addedName} has been added!`, { type: 'success' });
     } catch (e: any) {
       setEmailError(e.message || 'Failed to add member.');
     } finally {
@@ -892,7 +897,7 @@ export default function ExpensesScreen() {
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             style={styles.modalOverlay}
           >
-            <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
+            <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
               <View style={styles.modalHeaderRow}>
                 <AccessibleModalHeading style={styles.modalTitle}>Add member</AccessibleModalHeading>
                 <IconButton
@@ -905,64 +910,59 @@ export default function ExpensesScreen() {
                 />
               </View>
 
-              <Text style={styles.modalSubHint}>Enter member name and email to add to team.</Text>
+              <ScrollView style={{ width: '100%' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+                <Text style={styles.modalSubHint}>Enter member name and email to add to team.</Text>
 
-              <TextInput 
-                style={[styles.modalInput, nameError ? { borderColor: colors.error, borderWidth: 1.5 } : null]}
-                placeholder="Member name"
-                placeholderTextColor={colors.textSecondary}
-                value={newMemberName}
-                onChangeText={(txt) => {
-                  setNewMemberName(txt);
-                  if (nameError) setNameError('');
-                }}
-              />
-              {nameError ? (
-                <Text style={{ color: colors.error, fontSize: 11, fontWeight: '600', marginTop: -8, marginBottom: 12, marginLeft: 4 }}>
-                  {nameError}
-                </Text>
-              ) : null}
+                <AccessibleFormField
+                  label="Member Name"
+                  autofill="name"
+                  required
+                  placeholder="Member name"
+                  value={newMemberName}
+                  onChangeText={(txt) => {
+                    setNewMemberName(txt);
+                    if (nameError) setNameError('');
+                  }}
+                  error={nameError}
+                />
 
-              <TextInput 
-                style={[styles.modalInput, emailError ? { borderColor: colors.error, borderWidth: 1.5 } : null]}
-                placeholder="Member email"
-                placeholderTextColor={colors.textSecondary}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                value={newMemberEmail}
-                onChangeText={(txt) => {
-                  setNewMemberEmail(txt);
-                  if (emailError) setEmailError('');
-                }}
-              />
-              {emailError ? (
-                <Text style={{ color: colors.error, fontSize: 11, fontWeight: '600', marginTop: -8, marginBottom: 12, marginLeft: 4 }}>
-                  {emailError}
-                </Text>
-              ) : null}
+                <AccessibleFormField
+                  label="Email Address"
+                  autofill="email"
+                  required
+                  placeholder="Member email"
+                  value={newMemberEmail}
+                  onChangeText={(txt) => {
+                    setNewMemberEmail(txt);
+                    if (emailError) setEmailError('');
+                  }}
+                  error={emailError}
+                />
 
-              <View style={styles.modalBtnRow}>
-                <TouchableOpacity 
-                  accessibilityRole="button"
-                  accessibilityLabel="Cancel"
-                  style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]} 
-                  onPress={() => setModalVisible(false)}
-                >
-                  <Text style={[styles.modalSubmitBtnTextSmall, { color: colors.textSecondary }]}>Cancel</Text>
-                </TouchableOpacity>
-                
-                <BusyButton
-                  accessibilityLabel="Add member"
-                  style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.primary }]} 
-                  onPress={handleAddMember}
-                  loading={adding}
-                  loadingLabel="Adding member..."
-                  indicatorColor="#FFFFFF"
-                  indicatorSize="small"
-                >
-                  <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Add Member</Text>
-                </BusyButton>
-              </View>
+                <View style={styles.modalBtnRow}>
+                  <TouchableOpacity 
+                    accessibilityRole="button"
+                    accessibilityLabel="Cancel"
+                    style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]} 
+                    onPress={() => setModalVisible(false)}
+                    disabled={adding}
+                  >
+                    <Text style={[styles.modalSubmitBtnTextSmall, { color: colors.textSecondary }]}>Cancel</Text>
+                  </TouchableOpacity>
+                  
+                  <BusyButton
+                    accessibilityLabel="Add member"
+                    style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.primary }]} 
+                    onPress={handleAddMember}
+                    loading={adding}
+                    loadingLabel="Adding member..."
+                    indicatorColor="#FFFFFF"
+                    indicatorSize="small"
+                  >
+                    <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Add Member</Text>
+                  </BusyButton>
+                </View>
+              </ScrollView>
             </View>
           </KeyboardAvoidingView>
         </AccessibleModal>

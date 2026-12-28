@@ -3,7 +3,6 @@ import {
   StyleSheet,
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   ScrollView,
   Alert,
@@ -21,6 +20,8 @@ import AccessibleModal, { AccessibleModalHeading } from '../../components/Access
 import { IconButton } from '../../components/ui';
 import HeadingText from '../../components/HeadingText';
 import { BusyButton } from '../../components/BusyButton';
+import AccessibleFormField from '../../components/AccessibleFormField';
+import FormErrorSummary from '../../components/FormErrorSummary';
 let GoogleSignin: any = null;
 let statusCodes: any = { SIGN_IN_CANCELLED: '12501', IN_PROGRESS: '12502', PLAY_SERVICES_NOT_AVAILABLE: '12500' };
 try {
@@ -47,6 +48,9 @@ export default function LoginScreen() {
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [emailError, setEmailError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [formError, setFormError] = useState('');
 
   const colors = getThemeColors(darkMode);
   const styles = themedStyles(darkMode);
@@ -83,14 +87,29 @@ export default function LoginScreen() {
   const handleEmailPasswordSignIn = async () => {
     const email = emailInput.trim();
     const password = passwordInput;
+    let hasErr = false;
+
+    setFormError('');
+
     if (!email) {
-      showMsg('Please enter your email address.', true);
-      return;
+      setEmailError('Please enter your email address.');
+      hasErr = true;
+    } else if (!email.includes('@')) {
+      setEmailError('Please enter a valid email address.');
+      hasErr = true;
+    } else {
+      setEmailError('');
     }
+
     if (!password) {
-      showMsg('Please enter your password.', true);
-      return;
+      setPasswordError('Please enter your password.');
+      hasErr = true;
+    } else {
+      setPasswordError('');
     }
+
+    if (hasErr) return;
+
     setLoading(true);
     try {
       const user = await authService.signInWithEmail(email, password);
@@ -102,10 +121,10 @@ export default function LoginScreen() {
         }
         setCurrentAppUser(user);
       } else {
-        showMsg('Account found but no profile exists. Please sign in with Google first.', true);
+        setFormError('Account found but no profile exists. Please sign in with Google first.');
       }
     } catch (e: any) {
-      showMsg(e.message || 'Sign in failed', true);
+      setFormError(e.message || 'Sign in failed. Please check your credentials and try again.');
     } finally {
       setLoading(false);
     }
@@ -145,7 +164,7 @@ export default function LoginScreen() {
         );
         return;
       } else {
-        showMsg('Please enter your email address in the Email field, then tap Forgot Password.', true, 'Email Required');
+        setEmailError('Please enter your email address, then tap Forgot Password.');
         return;
       }
     }
@@ -284,39 +303,52 @@ export default function LoginScreen() {
                 />
               </View>
 
-              <TextInput
-                style={styles.input}
-                placeholder="Email Address"
-                placeholderTextColor={colors.textSecondary}
-                value={emailInput}
-                onChangeText={setEmailInput}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoComplete="email"
-                editable={!loading}
+              <FormErrorSummary
+                error={formError}
+                onDismiss={() => setFormError('')}
               />
-              <View style={{ position: 'relative', marginBottom: 12 }}>
-                <TextInput
-                  style={[styles.input, { paddingRight: 48, marginBottom: 0 }]}
-                  placeholder="Password"
-                  placeholderTextColor={colors.textSecondary}
-                  value={passwordInput}
-                  onChangeText={setPasswordInput}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  editable={!loading}
-                />
-                <IconButton
-                  accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-                  accessibilityState={{ selected: showPassword }}
-                  iconName={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                  iconSize={20}
-                  iconColor={colors.textSecondary}
-                  onPress={() => setShowPassword(v => !v)}
-                  disabled={loading}
-                  style={{ position: 'absolute', right: 2, top: 0, bottom: 0 }}
-                />
-              </View>
+
+              <AccessibleFormField
+                label="Email Address"
+                autofill="email"
+                required
+                placeholder="name@example.com"
+                value={emailInput}
+                onChangeText={(txt) => {
+                  setEmailInput(txt);
+                  if (emailError) setEmailError('');
+                  if (formError) setFormError('');
+                }}
+                editable={!loading}
+                error={emailError}
+              />
+
+              <AccessibleFormField
+                label="Password"
+                autofill="password"
+                required
+                placeholder="Enter your password"
+                value={passwordInput}
+                onChangeText={(txt) => {
+                  setPasswordInput(txt);
+                  if (passwordError) setPasswordError('');
+                  if (formError) setFormError('');
+                }}
+                secureTextEntry={!showPassword}
+                editable={!loading}
+                error={passwordError}
+                rightElement={
+                  <IconButton
+                    accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                    accessibilityState={{ selected: showPassword }}
+                    iconName={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    iconSize={20}
+                    iconColor={colors.textSecondary}
+                    onPress={() => setShowPassword(v => !v)}
+                    disabled={loading}
+                  />
+                }
+              />
 
               <BusyButton
                 style={styles.submitBtn}

@@ -6,7 +6,6 @@ import {
   TouchableOpacity, 
   ScrollView, 
   Pressable,
-  TextInput,
   FlatList,
   RefreshControl,
   Dimensions,
@@ -46,6 +45,7 @@ import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 import AppTutorialModal from '../../components/AppTutorialModal';
 import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from '../../components/AccessibleModal';
 import HeadingText from '../../components/HeadingText';
+import AccessibleFormField from '../../components/AccessibleFormField';
 import LoanModal from '../../components/LoanModal';
 import CalendarDayCell from '../../components/CalendarDayCell';
 import StatusBadge from '../../components/StatusBadge';
@@ -852,7 +852,7 @@ export default function DashboardTab() {
       setCreateError('Group name is required');
       return;
     }
-    setCreateModalVisible(false);
+    setCreateError('');
     setLoading(true);
     try {
       const teamId = await authService.createTeam(newGroupName.trim());
@@ -869,10 +869,10 @@ export default function DashboardTab() {
       }
       setNewGroupName('');
       setCreateError('');
+      setCreateModalVisible(false);
       feedbackService.showStatus('Success', 'Group created successfully!', { type: 'success' });
     } catch (e: any) {
       setCreateError(e.message || 'Failed to create group');
-      setCreateModalVisible(true);
     } finally {
       setLoading(false);
     }
@@ -884,7 +884,7 @@ export default function DashboardTab() {
       setJoinError('Invite code is required');
       return;
     }
-    setJoinModalVisible(false);
+    setJoinError('');
     setLoading(true);
     try {
       const joinedUser = await authService.joinTeam(cleanCode);
@@ -1753,46 +1753,44 @@ export default function DashboardTab() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <AccessibleModalHeading style={styles.modalTitle}>Create a new group</AccessibleModalHeading>
-            <Text style={styles.modalSubtitle}>You will be the administrator of this group.</Text>
+          <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
+            <ScrollView style={{ width: '100%' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <AccessibleModalHeading style={styles.modalTitle}>Create a new group</AccessibleModalHeading>
+              <Text style={styles.modalSubtitle}>You will be the administrator of this group.</Text>
 
-            <TextInput 
-              style={[styles.modalInput, createError ? { borderColor: colors.error, borderWidth: 1.5 } : null]}
-              placeholder="Group Name (e.g. My Family)"
-              placeholderTextColor={colors.textSecondary}
-              value={newGroupName}
-              onChangeText={(txt) => {
-                setNewGroupName(txt);
-                if (createError) setCreateError('');
-              }}
-            />
-            {createError ? (
-              <Text style={{ color: colors.error, fontSize: 11, fontWeight: '600', marginTop: -8, marginBottom: 12, marginLeft: 4 }}>
-                {createError}
-              </Text>
-            ) : null}
+              <AccessibleFormField
+                label="Group Name"
+                required
+                placeholder="Group Name (e.g. My Family)"
+                value={newGroupName}
+                onChangeText={(txt) => {
+                  setNewGroupName(txt);
+                  if (createError) setCreateError('');
+                }}
+                error={createError}
+              />
 
-            <TouchableOpacity 
-              accessibilityRole="button"
-              accessibilityLabel="Create group"
-              style={styles.modalSubmitBtn}
-              onPress={handleCreateGroup}
-            >
-              <Text style={styles.modalSubmitBtnText}>Create Group</Text>
-            </TouchableOpacity>
+              <TouchableOpacity 
+                accessibilityRole="button"
+                accessibilityLabel="Create group"
+                style={styles.modalSubmitBtn}
+                onPress={handleCreateGroup}
+              >
+                <Text style={styles.modalSubmitBtnText}>Create Group</Text>
+              </TouchableOpacity>
 
-            <TouchableOpacity 
-              accessibilityRole="button"
-              accessibilityLabel="Cancel"
-              style={styles.modalCancelBtn}
-              onPress={() => {
-                setCreateError('');
-                setCreateModalVisible(false);
-              }}
-            >
-              <Text style={styles.modalCancelBtnText}>Cancel</Text>
-            </TouchableOpacity>
+              <TouchableOpacity 
+                accessibilityRole="button"
+                accessibilityLabel="Cancel"
+                style={styles.modalCancelBtn}
+                onPress={() => {
+                  setCreateError('');
+                  setCreateModalVisible(false);
+                }}
+              >
+                <Text style={styles.modalCancelBtnText}>Cancel</Text>
+              </TouchableOpacity>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </AccessibleModal>
@@ -1809,83 +1807,79 @@ export default function DashboardTab() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <AccessibleModalHeading style={styles.modalTitle}>Join a group</AccessibleModalHeading>
-            <Text style={styles.modalSubtitle}>Enter the invite code provided by the group admin.</Text>
+          <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
+            <ScrollView style={{ width: '100%' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <AccessibleModalHeading style={styles.modalTitle}>Join a group</AccessibleModalHeading>
+              <Text style={styles.modalSubtitle}>Enter the invite code provided by the group admin.</Text>
 
-            <View style={{ position: 'relative', justifyContent: 'center', marginBottom: 16 }}>
-              <TextInput 
-                style={[styles.modalInput, { paddingRight: 80, marginBottom: 0 }, joinError ? { borderColor: colors.error, borderWidth: 1.5 } : null]}
+              <AccessibleFormField
+                label="Invite Code"
+                required
                 placeholder="Paste invite code"
-                placeholderTextColor={colors.textSecondary}
                 value={inviteCodeInput}
                 onChangeText={(txt) => {
                   setInviteCodeInput(authService.extractInviteCode(txt));
                   if (joinError) setJoinError('');
                 }}
                 autoCapitalize="characters"
+                error={joinError}
+                rightElement={
+                  <TouchableOpacity
+                    onPress={async () => {
+                      try {
+                        const text = await Clipboard.getStringAsync();
+                        if (text) {
+                          const extracted = authService.extractInviteCode(text);
+                          if (extracted) {
+                            setInviteCodeInput(extracted);
+                            if (joinError) setJoinError('');
+                          } else {
+                            setJoinError('No valid invite code found in clipboard.');
+                          }
+                        } else {
+                          setJoinError('Clipboard is empty.');
+                        }
+                      } catch (_) {}
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Paste invite code from clipboard"
+                    style={{
+                      paddingVertical: 6,
+                      paddingHorizontal: 8,
+                      backgroundColor: colors.primaryLight,
+                      borderRadius: 6,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons name="clipboard-outline" size={13} color={colors.primaryDark} style={{ marginRight: 3 }} accessible={false} importantForAccessibility="no-hide-descendants" />
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primaryDark }}>Paste</Text>
+                  </TouchableOpacity>
+                }
               />
-              <TouchableOpacity
+
+              <TouchableOpacity 
                 accessibilityRole="button"
-                accessibilityLabel="Paste invite code from clipboard"
-                onPress={async () => {
-                  try {
-                    const text = await Clipboard.getStringAsync();
-                    if (text) {
-                      const extracted = authService.extractInviteCode(text);
-                      if (extracted) {
-                        setInviteCodeInput(extracted);
-                        if (joinError) setJoinError('');
-                      } else {
-                        feedbackService.showError('Clipboard', 'No valid invite code found in clipboard.', { type: 'warning' });
-                      }
-                    } else {
-                      feedbackService.showError('Clipboard', 'Clipboard is empty.', { type: 'warning' });
-                    }
-                  } catch (_) {}
-                }}
-                style={{
-                  position: 'absolute',
-                  right: 8,
-                  paddingVertical: 6,
-                  paddingHorizontal: 8,
-                  backgroundColor: colors.primaryLight,
-                  borderRadius: 6,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                }}
-                activeOpacity={0.7}
+                accessibilityLabel="Join group"
+                style={[styles.modalSubmitBtn, { backgroundColor: '#2E7D32' }]}
+                onPress={handleJoinGroup}
               >
-                <Ionicons name="clipboard-outline" size={13} color={colors.primaryDark} style={{ marginRight: 3 }} accessible={false} importantForAccessibility="no-hide-descendants" />
-                <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primaryDark }}>Paste</Text>
+                <Text style={styles.modalSubmitBtnText}>Join Group</Text>
               </TouchableOpacity>
-            </View>
-            {joinError ? (
-              <Text style={{ color: colors.error, fontSize: 11, fontWeight: '600', marginTop: -8, marginBottom: 12, marginLeft: 4 }}>
-                {joinError}
-              </Text>
-            ) : null}
 
-            <TouchableOpacity 
-              accessibilityRole="button"
-              accessibilityLabel="Join group"
-              style={[styles.modalSubmitBtn, { backgroundColor: '#2E7D32' }]}
-              onPress={handleJoinGroup}
-            >
-              <Text style={styles.modalSubmitBtnText}>Join Group</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              accessibilityRole="button"
-              accessibilityLabel="Cancel"
-              style={styles.modalCancelBtn}
-              onPress={() => {
-                setJoinError('');
-                setJoinModalVisible(false);
-              }}
-            >
-              <Text style={styles.modalCancelBtnText}>Cancel</Text>
-            </TouchableOpacity>
+              <TouchableOpacity 
+                accessibilityRole="button"
+                accessibilityLabel="Cancel"
+                style={styles.modalCancelBtn}
+                onPress={() => {
+                  setJoinError('');
+                  setJoinModalVisible(false);
+                }}
+              >
+                <Text style={styles.modalCancelBtnText}>Cancel</Text>
+              </TouchableOpacity>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </AccessibleModal>
@@ -2086,78 +2080,74 @@ export default function DashboardTab() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <AccessibleModalHeading style={styles.modalTitle}>Update My Wallet</AccessibleModalHeading>
-            <Text style={styles.modalSubtitle}>Add or subtract money from your personal wallet balance, or configure your monthly spending target.</Text>
+          <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
+            <ScrollView style={{ width: '100%' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <AccessibleModalHeading style={styles.modalTitle}>Update My Wallet</AccessibleModalHeading>
+              <Text style={styles.modalSubtitle}>Add or subtract money from your personal wallet balance, or configure your monthly spending target.</Text>
 
-            {/* Operation Selector: Add (+) vs Subtract (-) */}
-            <AccessibleTabBar
-              accessibilityLabel="Wallet update operation"
-              activeKey={walletOperation}
-              onSelect={setWalletOperation}
-              containerStyle={{ flexDirection: 'row', width: '100%', marginBottom: 14, backgroundColor: colors.inputBg, borderRadius: 10, padding: 4 }}
-              tabStyle={{ flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 8, backgroundColor: 'transparent' }}
-              textStyle={{ fontSize: 13, fontWeight: '700', color: colors.textSecondary }}
-              activeTextStyle={{ color: '#FFFFFF' }}
-              tabs={[
-                {
-                  key: 'add',
-                  label: '+ Add Funds',
-                  accessibilityLabel: 'Add funds to wallet',
-                  activeTabStyle: { backgroundColor: '#2E7D32' },
-                },
-                {
-                  key: 'subtract',
-                  label: '- Subtract Funds',
-                  accessibilityLabel: 'Subtract funds from wallet',
-                  activeTabStyle: { backgroundColor: '#D32F2F' },
-                },
-              ]}
-            />
+              {/* Operation Selector: Add (+) vs Subtract (-) */}
+              <AccessibleTabBar
+                accessibilityLabel="Wallet update operation"
+                activeKey={walletOperation}
+                onSelect={setWalletOperation}
+                containerStyle={{ flexDirection: 'row', width: '100%', marginBottom: 14, backgroundColor: colors.inputBg, borderRadius: 10, padding: 4 }}
+                tabStyle={{ flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 8, backgroundColor: 'transparent' }}
+                textStyle={{ fontSize: 13, fontWeight: '700', color: colors.textSecondary }}
+                activeTextStyle={{ color: '#FFFFFF' }}
+                tabs={[
+                  {
+                    key: 'add',
+                    label: '+ Add Funds',
+                    accessibilityLabel: 'Add funds to wallet',
+                    activeTabStyle: { backgroundColor: '#2E7D32' },
+                  },
+                  {
+                    key: 'subtract',
+                    label: '- Subtract Funds',
+                    accessibilityLabel: 'Subtract funds from wallet',
+                    activeTabStyle: { backgroundColor: '#D32F2F' },
+                  },
+                ]}
+              />
 
-            <TextInput 
-              style={[styles.modalInput, walletError ? { borderColor: colors.error, borderWidth: 1.5 } : null]}
-              placeholder={`Amount to ${walletOperation === 'add' ? 'Add' : 'Subtract'} (e.g. 5000)`}
-              placeholderTextColor={colors.textSecondary}
-              value={walletAmountInput}
-              onChangeText={(txt) => {
-                setWalletAmountInput(txt);
-                if (walletError) setWalletError('');
-              }}
-              keyboardType="numeric"
-            />
-            {walletError ? (
-              <Text style={{ color: colors.error, fontSize: 11, fontWeight: '600', marginTop: -8, marginBottom: 12, marginLeft: 4 }}>
-                {walletError}
-              </Text>
-            ) : null}
+              <AccessibleFormField
+                label={walletOperation === 'add' ? 'Amount to Add' : 'Amount to Subtract'}
+                placeholder={`Amount to ${walletOperation === 'add' ? 'Add' : 'Subtract'} (e.g. 5000)`}
+                value={walletAmountInput}
+                onChangeText={(txt) => {
+                  setWalletAmountInput(txt);
+                  if (walletError) setWalletError('');
+                }}
+                keyboardType="numeric"
+                error={walletError}
+              />
 
-            <TextInput 
-              style={styles.modalInput}
-              placeholder="Monthly Target Amount (Optional)"
-              placeholderTextColor={colors.textSecondary}
-              value={monthlyTargetInput}
-              onChangeText={setMonthlyTargetInput}
-              keyboardType="numeric"
-            />
+              <AccessibleFormField
+                label="Monthly Target Amount (Optional)"
+                placeholder="Monthly Target Amount (Optional)"
+                value={monthlyTargetInput}
+                onChangeText={setMonthlyTargetInput}
+                keyboardType="numeric"
+              />
 
-            <TouchableOpacity 
-              accessibilityRole="button"
-              accessibilityLabel="Save wallet update"
-              style={styles.modalSubmitBtn}
-              onPress={handleAddWalletMoney}
-            >
-              <Text style={styles.modalSubmitBtnText}>Save</Text>
-            </TouchableOpacity>
+              <TouchableOpacity 
+                accessibilityRole="button"
+                accessibilityLabel="Save wallet update"
+                style={styles.modalSubmitBtn}
+                onPress={handleAddWalletMoney}
+              >
+                <Text style={styles.modalSubmitBtnText}>Save</Text>
+              </TouchableOpacity>
 
-            <TouchableOpacity 
-              accessibilityRole="button"
-              accessibilityLabel="Cancel"
-              style={styles.modalCancelBtn}
-              onPress={handleCloseWalletModal}
-            >
-              <Text style={styles.modalCancelBtnText}>Cancel</Text>
-            </TouchableOpacity>
+              <TouchableOpacity 
+                accessibilityRole="button"
+                accessibilityLabel="Cancel"
+                style={styles.modalCancelBtn}
+                onPress={handleCloseWalletModal}
+              >
+                <Text style={styles.modalCancelBtnText}>Cancel</Text>
+              </TouchableOpacity>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </AccessibleModal>

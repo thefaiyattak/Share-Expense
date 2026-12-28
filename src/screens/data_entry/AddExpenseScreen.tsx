@@ -3,7 +3,6 @@ import {
   StyleSheet, 
   View, 
   Text, 
-  TextInput, 
   TouchableOpacity, 
   ScrollView, 
   KeyboardAvoidingView,
@@ -13,6 +12,8 @@ import {
 import { AccessibleImage } from '../../components/AccessibleImage';
 import { GlobalLoader } from '../../components/GlobalLoader';
 import { BusyButton } from '../../components/BusyButton';
+import AccessibleFormField from '../../components/AccessibleFormField';
+import FormErrorSummary from '../../components/FormErrorSummary';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useShallow } from 'zustand/react/shallow';
@@ -61,6 +62,7 @@ export default function AddExpenseScreen() {
     members.length > 0 ? members.map(m => m.id) : (currentAppUser ? [currentAppUser.id] : [])
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
   const colors = getThemeColors(darkMode);
@@ -139,11 +141,13 @@ export default function AddExpenseScreen() {
   const toggleSplitUser = (id: string) => {
     if (selectedSplitUserIds.includes(id)) {
       if (selectedSplitUserIds.length === 1) {
-        feedbackService.showError('Validation Error', 'At least one member must be selected for the expense split.');
+        setFormError('At least one member must be selected for the expense split.');
         return;
       }
+      if (formError) setFormError('');
       setSelectedSplitUserIds(prev => prev.filter(mId => mId !== id));
     } else {
+      if (formError) setFormError('');
       setSelectedSplitUserIds(prev => [...prev, id]);
     }
   };
@@ -159,6 +163,7 @@ export default function AddExpenseScreen() {
 
   const handleSave = async () => {
     if (!currentAppUser) return;
+    setFormError('');
 
     const newErrors: Record<string, string> = {};
     for (let i = 0; i < items.length; i++) {
@@ -215,7 +220,7 @@ export default function AddExpenseScreen() {
         { text: 'OK', onPress: () => navigation.goBack() }
       ]);
     } catch (e: any) {
-      feedbackService.showError('Error', e.message || 'Failed to save expenses');
+      setFormError(e.message || 'Failed to save expenses');
     } finally {
       setSaving(false);
     }
@@ -277,42 +282,34 @@ export default function AddExpenseScreen() {
               )}
             </View>
 
-            <TextInput 
-              style={[styles.input, errors[`${i}_name`] ? { borderColor: colors.error, borderWidth: 1.5 } : null]}
+            <AccessibleFormField
+              label="Item Name"
+              required
               placeholder="Item name"
-              placeholderTextColor={colors.textSecondary}
               value={item.name}
               onChangeText={(txt) => updateItem(i, 'name', txt)}
+              error={errors[`${i}_name`]}
+              containerStyle={{ marginBottom: 10 }}
             />
-            {errors[`${i}_name`] && (
-              <Text style={{ color: colors.error, fontSize: 12, marginTop: -8, marginBottom: 8, marginLeft: 4 }}>
-                {errors[`${i}_name`]}
-              </Text>
-            )}
 
             <View style={styles.qtyPriceRow}>
-              <TextInput 
-                style={[styles.input, { flex: 1, marginRight: 8 }]}
-                placeholder="Qty (e.g. 1 kg)"
-                placeholderTextColor={colors.textSecondary}
+              <AccessibleFormField
+                label="Quantity"
+                placeholder="e.g. 1 kg"
                 value={item.qty}
                 onChangeText={(txt) => updateItem(i, 'qty', txt)}
+                containerStyle={{ flex: 1, marginRight: 8, marginBottom: 0 }}
               />
-              <View style={{ flex: 2 }}>
-                <TextInput 
-                  style={[styles.input, errors[`${i}_price`] ? { borderColor: colors.error, borderWidth: 1.5 } : null]}
-                  placeholder="Price"
-                  placeholderTextColor={colors.textSecondary}
-                  value={item.price}
-                  onChangeText={(txt) => updateItem(i, 'price', txt)}
-                  keyboardType="numeric"
-                />
-                {errors[`${i}_price`] && (
-                  <Text style={{ color: colors.error, fontSize: 12, marginTop: -8, marginBottom: 8, marginLeft: 4 }}>
-                    {errors[`${i}_price`]}
-                  </Text>
-                )}
-              </View>
+              <AccessibleFormField
+                label="Price"
+                required
+                placeholder="Price"
+                value={item.price}
+                onChangeText={(txt) => updateItem(i, 'price', txt)}
+                keyboardType="numeric"
+                error={errors[`${i}_price`]}
+                containerStyle={{ flex: 2, marginBottom: 0 }}
+              />
             </View>
 
             {/* Receipt uploader */}
@@ -411,6 +408,11 @@ export default function AddExpenseScreen() {
             </View>
           </View>
         )}
+
+        <FormErrorSummary
+          error={formError}
+          onDismiss={() => setFormError('')}
+        />
 
         {/* Save Button */}
         <BusyButton

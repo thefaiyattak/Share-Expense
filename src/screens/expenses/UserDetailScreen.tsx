@@ -5,7 +5,6 @@ import {
   Text, 
   ScrollView, 
   TouchableOpacity, 
-  TextInput,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -48,6 +47,8 @@ import ChangeHistoryModal from '../../components/ChangeHistoryModal';
 import ResponsiveMetricGrid from '../../components/ResponsiveMetricGrid';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
 import { IconButton, AccessibleTabBar, AccessibleCheckRow } from '../../components/ui';
+import AccessibleFormField from '../../components/AccessibleFormField';
+import FormErrorSummary from '../../components/FormErrorSummary';
 
 export default function UserDetailScreen() {
   const insets = useSafeAreaInsets();
@@ -100,6 +101,9 @@ export default function UserDetailScreen() {
   const [editItemName, setEditItemName] = useState('');
   const [editQty, setEditQty] = useState('');
   const [editPrice, setEditPrice] = useState('');
+  const [editItemNameError, setEditItemNameError] = useState('');
+  const [editPriceError, setEditPriceError] = useState('');
+  const [editExpenseFormError, setEditExpenseFormError] = useState('');
   const [editSplitUserIds, setEditSplitUserIds] = useState<string[]>([]);
   const [editHistory, setEditHistory] = useState<any[]>([]);
   const [receiptPreviewUri, setReceiptPreviewUri] = useState<string | null>(null);
@@ -111,6 +115,7 @@ export default function UserDetailScreen() {
   const [adjustAmountInput, setAdjustAmountInput] = useState('');
   const [adjustReasonInput, setAdjustReasonInput] = useState('');
   const [adjustError, setAdjustError] = useState('');
+  const [adjustFormError, setAdjustFormError] = useState('');
 
   // Access Controls
   const isAuthorized = currentAppUser?.role === 'admin' || currentAppUser?.id === userId;
@@ -282,7 +287,9 @@ export default function UserDetailScreen() {
   // Handle Wallet Update
   const [walletOperation, setWalletOperation] = useState<'add' | 'subtract'>('add');
   const [walletError, setWalletError] = useState('');
+  const [walletFormError, setWalletFormError] = useState('');
   const handleUpdateWallet = async () => {
+    setWalletFormError('');
     if (!walletInput.trim()) {
       setWalletError('Amount is required');
       return;
@@ -292,7 +299,7 @@ export default function UserDetailScreen() {
       setWalletError('Please enter a valid positive amount');
       return;
     }
-    setWalletModalVisible(false);
+    setWalletError('');
     setLoading(true);
     try {
       const oldWallet = userWallet;
@@ -334,9 +341,10 @@ export default function UserDetailScreen() {
       }
 
       setWalletInput('');
+      setWalletModalVisible(false);
       feedbackService.showStatus('Success', `Wallet deposit for ${selectedMonthDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })} ${walletOperation === 'add' ? 'increased' : 'decreased'} successfully.`, { type: 'success' });
     } catch (e: any) {
-      feedbackService.showError('Error', e.message || 'Failed to update wallet balance');
+      setWalletFormError(e.message || 'Failed to update wallet balance');
     } finally {
       setLoading(false);
     }
@@ -344,8 +352,9 @@ export default function UserDetailScreen() {
 
   // Handle Admin Manual Adjustment (+ / -)
   const handleAdminAdjustBalance = async () => {
+    setAdjustFormError('');
     if (currentAppUser?.role !== 'admin') {
-      feedbackService.showError('Access Denied', 'Only the group admin can adjust member amounts or carry them to next month.');
+      setAdjustFormError('Only the group admin can adjust member amounts or carry them to next month.');
       return;
     }
     const val = Number(adjustAmountInput);
@@ -354,7 +363,7 @@ export default function UserDetailScreen() {
       return;
     }
 
-    setAdjustModalVisible(false);
+    setAdjustError('');
     setLoading(true);
     try {
       const oldWallet = userWallet;
@@ -412,6 +421,7 @@ export default function UserDetailScreen() {
 
       setAdjustAmountInput('');
       setAdjustReasonInput('');
+      setAdjustModalVisible(false);
       feedbackService.showStatus(
         'Balance Adjusted',
         `Successfully ${adjustType === 'credit' ? 'credited' : 'debited'} ${formatAmount(val)} for ${userName}. New ${selectedMonthDate.toLocaleDateString('en-US', { month: 'short' })} wallet deposit: ${formatAmount(newWalletAmount)}.`,
@@ -419,7 +429,7 @@ export default function UserDetailScreen() {
       );
       navigation.goBack();
     } catch (e: any) {
-      feedbackService.showError('Error', e.message || 'Failed to adjust balance');
+      setAdjustFormError(e.message || 'Failed to adjust balance');
     } finally {
       setLoading(false);
     }
@@ -532,15 +542,22 @@ export default function UserDetailScreen() {
 
   // Handle Expense Editing
   const handleEditExpense = async () => {
+    setEditExpenseFormError('');
+    let hasErr = false;
     if (!editItemName.trim()) {
-      feedbackService.showError('Error', 'Please enter an item name.');
-      return;
+      setEditItemNameError('Please enter an item name.');
+      hasErr = true;
+    } else {
+      setEditItemNameError('');
     }
     if (!editPrice.trim() || isNaN(Number(editPrice))) {
-      feedbackService.showError('Error', 'Please enter a valid price.');
-      return;
+      setEditPriceError('Please enter a valid price.');
+      hasErr = true;
+    } else {
+      setEditPriceError('');
     }
-    setExpenseModalVisible(false);
+    if (hasErr) return;
+
     setLoading(true);
     try {
       const previousState = {
@@ -566,10 +583,11 @@ export default function UserDetailScreen() {
       );
 
       useStore.getState().invalidateHistoricalRanges();
+      setExpenseModalVisible(false);
       setSelectedExpense(null);
       feedbackService.showStatus('Success', 'Expense updated successfully.', { type: 'success' });
     } catch (e: any) {
-      feedbackService.showError('Error', e.message || 'Failed to update expense');
+      setEditExpenseFormError(e.message || 'Failed to update expense');
     } finally {
       setLoading(false);
     }
@@ -1199,83 +1217,89 @@ export default function UserDetailScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
-              <Ionicons name="options-outline" size={20} color={colors.primary} style={{ marginRight: 6 }} />
-              <AccessibleModalHeading style={styles.modalTitle}>Adjust Pending Amount</AccessibleModalHeading>
-            </View>
-            <Text style={styles.modalSubtitle}>Credit (+) or Debit (-) pending balance for {userName}.</Text>
+          <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
+            <ScrollView style={{ width: '100%' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                <Ionicons name="options-outline" size={20} color={colors.primary} style={{ marginRight: 6 }} />
+                <AccessibleModalHeading style={styles.modalTitle}>Adjust Pending Amount</AccessibleModalHeading>
+              </View>
+              <Text style={styles.modalSubtitle}>Credit (+) or Debit (-) pending balance for {userName}.</Text>
 
-            {/* Adjustment Type Switcher */}
-            <AccessibleTabBar
-              accessibilityLabel="Adjustment type"
-              activeKey={adjustType}
-              onSelect={setAdjustType}
-              containerStyle={{ flexDirection: 'row', backgroundColor: colors.inputBg, borderRadius: 10, padding: 3, marginBottom: 16, width: '100%' }}
-              tabStyle={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center', backgroundColor: 'transparent' }}
-              textStyle={{ fontSize: 13, fontWeight: '700', color: colors.textSecondary }}
-              activeTextStyle={{ color: '#FFFFFF' }}
-              tabs={[
-                {
-                  key: 'credit',
-                  label: '+ Credit (Add)',
-                  accessibilityLabel: 'Credit, add to pending balance',
-                  activeTabStyle: { backgroundColor: colors.financial.walletDeposit },
-                },
-                {
-                  key: 'debit',
-                  label: '- Debit (Deduct)',
-                  accessibilityLabel: 'Debit, deduct from pending balance',
-                  activeTabStyle: { backgroundColor: colors.financial.deficit },
-                },
-              ]}
-            />
+              <FormErrorSummary
+                error={adjustFormError}
+                onDismiss={() => setAdjustFormError('')}
+              />
 
-            <TextInput 
-              style={[styles.modalInput, adjustError ? { borderColor: colors.error, borderWidth: 1.5 } : null]}
-              placeholder="Amount (e.g. 500)"
-              placeholderTextColor={colors.textSecondary}
-              value={adjustAmountInput}
-              onChangeText={(txt) => {
-                setAdjustAmountInput(txt);
-                if (adjustError) setAdjustError('');
-              }}
-              keyboardType="numeric"
-            />
+              {/* Adjustment Type Switcher */}
+              <AccessibleTabBar
+                accessibilityLabel="Adjustment type"
+                activeKey={adjustType}
+                onSelect={setAdjustType}
+                containerStyle={{ flexDirection: 'row', backgroundColor: colors.inputBg, borderRadius: 10, padding: 3, marginBottom: 16, width: '100%' }}
+                tabStyle={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center', backgroundColor: 'transparent' }}
+                textStyle={{ fontSize: 13, fontWeight: '700', color: colors.textSecondary }}
+                activeTextStyle={{ color: '#FFFFFF' }}
+                tabs={[
+                  {
+                    key: 'credit',
+                    label: '+ Credit (Add)',
+                    accessibilityLabel: 'Credit, add to pending balance',
+                    activeTabStyle: { backgroundColor: colors.financial.walletDeposit },
+                  },
+                  {
+                    key: 'debit',
+                    label: '- Debit (Deduct)',
+                    accessibilityLabel: 'Debit, deduct from pending balance',
+                    activeTabStyle: { backgroundColor: colors.financial.deficit },
+                  },
+                ]}
+              />
 
-            <TextInput 
-              style={styles.modalInput}
-              placeholder="Reason / Note (optional)"
-              placeholderTextColor={colors.textSecondary}
-              value={adjustReasonInput}
-              onChangeText={setAdjustReasonInput}
-            />
+              <AccessibleFormField
+                label="Adjustment Amount"
+                required
+                placeholder="Amount (e.g. 500)"
+                value={adjustAmountInput}
+                onChangeText={(txt) => {
+                  setAdjustAmountInput(txt);
+                  if (adjustError) setAdjustError('');
+                  if (adjustFormError) setAdjustFormError('');
+                }}
+                keyboardType="numeric"
+                error={adjustError}
+              />
 
-            {adjustError ? (
-              <Text style={{ color: colors.error, fontSize: 11, fontWeight: '600', marginTop: -8, marginBottom: 12, marginLeft: 4 }}>
-                {adjustError}
-              </Text>
-            ) : null}
+              <AccessibleFormField
+                label="Reason / Note (Optional)"
+                placeholder="Reason / Note (optional)"
+                value={adjustReasonInput}
+                onChangeText={setAdjustReasonInput}
+              />
 
-            <View style={styles.modalBtnRow}>
-              <TouchableOpacity 
-                accessibilityRole="button"
-                accessibilityLabel="Cancel"
-                style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
-                onPress={() => setAdjustModalVisible(false)}
-              >
-                <Text style={[styles.modalSubmitBtnTextSmall, { color: colors.textSecondary }]}>Cancel</Text>
-              </TouchableOpacity>
+              <View style={styles.modalBtnRow}>
+                <TouchableOpacity 
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel"
+                  style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
+                  onPress={() => {
+                    setAdjustError('');
+                    setAdjustFormError('');
+                    setAdjustModalVisible(false);
+                  }}
+                >
+                  <Text style={[styles.modalSubmitBtnTextSmall, { color: colors.textSecondary }]}>Cancel</Text>
+                </TouchableOpacity>
 
-              <TouchableOpacity 
-                accessibilityRole="button"
-                accessibilityLabel="Apply adjustment"
-                style={[styles.modalSubmitBtnSmall, { backgroundColor: adjustType === 'credit' ? colors.financial.walletDeposit : colors.financial.deficit }]}
-                onPress={handleAdminAdjustBalance}
-              >
-                <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Apply Adjustment</Text>
-              </TouchableOpacity>
-            </View>
+                <TouchableOpacity 
+                  accessibilityRole="button"
+                  accessibilityLabel="Apply adjustment"
+                  style={[styles.modalSubmitBtnSmall, { backgroundColor: adjustType === 'credit' ? colors.financial.walletDeposit : colors.financial.deficit }]}
+                  onPress={handleAdminAdjustBalance}
+                >
+                  <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Apply Adjustment</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </AccessibleModal>
@@ -1292,90 +1316,96 @@ export default function UserDetailScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <AccessibleModalHeading style={styles.modalTitle}>Update Wallet Deposit</AccessibleModalHeading>
-            <Text style={styles.modalSubtitle}>Add or subtract funds from {userName}'s wallet balance.</Text>
+          <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
+            <ScrollView style={{ width: '100%' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <AccessibleModalHeading style={styles.modalTitle}>Update Wallet Deposit</AccessibleModalHeading>
+              <Text style={styles.modalSubtitle}>Add or subtract funds from {userName}'s wallet balance.</Text>
 
-            {/* Add / Subtract Switcher */}
-            <AccessibleTabBar
-              accessibilityLabel="Wallet update operation"
-              activeKey={walletOperation}
-              onSelect={setWalletOperation}
-              containerStyle={{ flexDirection: 'row', backgroundColor: colors.inputBg, borderRadius: 10, padding: 3, marginBottom: 14, width: '100%' }}
-              tabStyle={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center', backgroundColor: 'transparent' }}
-              textStyle={{ fontSize: 13, fontWeight: '700', color: colors.textSecondary }}
-              activeTextStyle={{ color: '#FFFFFF' }}
-              tabs={[
-                {
-                  key: 'add',
-                  label: '+ Add Funds',
-                  accessibilityLabel: 'Add funds to wallet',
-                  activeTabStyle: { backgroundColor: colors.financial.walletDeposit },
-                },
-                {
-                  key: 'subtract',
-                  label: '- Deduct Funds',
-                  accessibilityLabel: 'Deduct funds from wallet',
-                  activeTabStyle: { backgroundColor: colors.financial.deficit },
-                },
-              ]}
-            />
+              <FormErrorSummary
+                error={walletFormError}
+                onDismiss={() => setWalletFormError('')}
+              />
 
-            <TextInput 
-              style={[styles.modalInput, walletError ? { borderColor: colors.error, borderWidth: 1.5 } : null]}
-              placeholder="Amount (e.g. 500)"
-              placeholderTextColor={colors.textSecondary}
-              value={walletInput}
-              onChangeText={(txt) => {
-                setWalletInput(txt);
-                if (walletError) setWalletError('');
-              }}
-              keyboardType="numeric"
-            />
-            {walletError ? (
-              <Text style={{ color: colors.error, fontSize: 11, fontWeight: '600', marginTop: -8, marginBottom: 12, marginLeft: 4 }}>
-                {walletError}
-              </Text>
-            ) : null}
+              {/* Add / Subtract Switcher */}
+              <AccessibleTabBar
+                accessibilityLabel="Wallet update operation"
+                activeKey={walletOperation}
+                onSelect={setWalletOperation}
+                containerStyle={{ flexDirection: 'row', backgroundColor: colors.inputBg, borderRadius: 10, padding: 3, marginBottom: 14, width: '100%' }}
+                tabStyle={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center', backgroundColor: 'transparent' }}
+                textStyle={{ fontSize: 13, fontWeight: '700', color: colors.textSecondary }}
+                activeTextStyle={{ color: '#FFFFFF' }}
+                tabs={[
+                  {
+                    key: 'add',
+                    label: '+ Add Funds',
+                    accessibilityLabel: 'Add funds to wallet',
+                    activeTabStyle: { backgroundColor: colors.financial.walletDeposit },
+                  },
+                  {
+                    key: 'subtract',
+                    label: '- Deduct Funds',
+                    accessibilityLabel: 'Deduct funds from wallet',
+                    activeTabStyle: { backgroundColor: colors.financial.deficit },
+                  },
+                ]}
+              />
 
-            {/* Calculation Preview */}
-            {(() => {
-              const enteredVal = Number(walletInput.trim()) || 0;
-              const calcResult = walletOperation === 'add' ? userWallet + enteredVal : Math.max(0, userWallet - enteredVal);
-              return (
-                <View style={{ backgroundColor: colors.inputBg, borderRadius: 8, padding: 10, marginBottom: 16, width: '100%' }}>
-                  <Text style={{ fontSize: 11, color: colors.textSecondary, marginBottom: 2 }}>
-                    Current Wallet: <Text style={{ fontWeight: '700', color: colors.textPrimary }}>{formatAmount(userWallet)}</Text>
-                  </Text>
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: walletOperation === 'add' ? colors.financial.walletDeposit : colors.financial.deficit }}>
-                    New Balance: {formatAmount(calcResult)} ({walletOperation === 'add' ? `+${formatAmount(enteredVal)}` : `-${formatAmount(enteredVal)}`})
-                  </Text>
-                </View>
-              );
-            })()}
-
-            <View style={styles.modalBtnRow}>
-              <TouchableOpacity 
-                accessibilityRole="button"
-                accessibilityLabel="Cancel"
-                style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
-                onPress={() => {
-                  setWalletInput('');
-                  setWalletModalVisible(false);
+              <AccessibleFormField
+                label="Wallet Amount"
+                required
+                placeholder="Amount (e.g. 500)"
+                value={walletInput}
+                onChangeText={(txt) => {
+                  setWalletInput(txt);
+                  if (walletError) setWalletError('');
+                  if (walletFormError) setWalletFormError('');
                 }}
-              >
-                <Text style={[styles.modalSubmitBtnTextSmall, { color: colors.textSecondary }]}>Cancel</Text>
-              </TouchableOpacity>
+                keyboardType="numeric"
+                error={walletError}
+              />
 
-              <TouchableOpacity 
-                accessibilityRole="button"
-                accessibilityLabel="Confirm wallet update"
-                style={[styles.modalSubmitBtnSmall, { backgroundColor: walletOperation === 'add' ? colors.financial.walletDeposit : colors.financial.deficit }]}
-                onPress={handleUpdateWallet}
-              >
-                <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Confirm Update</Text>
-              </TouchableOpacity>
-            </View>
+              {/* Calculation Preview */}
+              {(() => {
+                const enteredVal = Number(walletInput.trim()) || 0;
+                const calcResult = walletOperation === 'add' ? userWallet + enteredVal : Math.max(0, userWallet - enteredVal);
+                return (
+                  <View style={{ backgroundColor: colors.inputBg, borderRadius: 8, padding: 10, marginBottom: 16, width: '100%' }}>
+                    <Text style={{ fontSize: 11, color: colors.textSecondary, marginBottom: 2 }}>
+                      Current Wallet: <Text style={{ fontWeight: '700', color: colors.textPrimary }}>{formatAmount(userWallet)}</Text>
+                    </Text>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: walletOperation === 'add' ? colors.financial.walletDeposit : colors.financial.deficit }}>
+                      New Balance: {formatAmount(calcResult)} ({walletOperation === 'add' ? `+${formatAmount(enteredVal)}` : `-${formatAmount(enteredVal)}`})
+                    </Text>
+                  </View>
+                );
+              })()}
+
+              <View style={styles.modalBtnRow}>
+                <TouchableOpacity 
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel"
+                  style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
+                  onPress={() => {
+                    setWalletInput('');
+                    setWalletError('');
+                    setWalletFormError('');
+                    setWalletModalVisible(false);
+                  }}
+                >
+                  <Text style={[styles.modalSubmitBtnTextSmall, { color: colors.textSecondary }]}>Cancel</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity 
+                  accessibilityRole="button"
+                  accessibilityLabel="Confirm wallet update"
+                  style={[styles.modalSubmitBtnSmall, { backgroundColor: walletOperation === 'add' ? colors.financial.walletDeposit : colors.financial.deficit }]}
+                  onPress={handleUpdateWallet}
+                >
+                  <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Confirm Update</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </AccessibleModal>
@@ -1395,35 +1425,52 @@ export default function UserDetailScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <AccessibleModalHeading style={styles.modalTitle}>Modify Expense</AccessibleModalHeading>
-            <Text style={styles.modalSubtitle}>Edit the details of this logged expense.</Text>
+          <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
+            <ScrollView style={{ width: '100%' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <AccessibleModalHeading style={styles.modalTitle}>Modify Expense</AccessibleModalHeading>
+              <Text style={styles.modalSubtitle}>Edit the details of this logged expense.</Text>
 
-            <TextInput 
-              style={styles.modalInput}
-              placeholder="Item Name"
-              placeholderTextColor={colors.textSecondary}
-              value={editItemName}
-              onChangeText={setEditItemName}
-            />
+              <FormErrorSummary
+                error={editExpenseFormError}
+                onDismiss={() => setEditExpenseFormError('')}
+              />
 
-            <View style={{ flexDirection: 'row', width: '100%' }}>
-              <TextInput 
-                style={[styles.modalInput, { flex: 1, marginRight: 8 }]}
-                placeholder="Qty (e.g. 1 kg)"
-                placeholderTextColor={colors.textSecondary}
-                value={editQty}
-                onChangeText={setEditQty}
+              <AccessibleFormField
+                label="Item Name"
+                required
+                placeholder="Item Name"
+                value={editItemName}
+                onChangeText={(txt) => {
+                  setEditItemName(txt);
+                  if (editItemNameError) setEditItemNameError('');
+                  if (editExpenseFormError) setEditExpenseFormError('');
+                }}
+                error={editItemNameError}
               />
-              <TextInput 
-                style={[styles.modalInput, { flex: 2 }]}
-                placeholder="Price"
-                placeholderTextColor={colors.textSecondary}
-                value={editPrice}
-                onChangeText={setEditPrice}
-                keyboardType="numeric"
-              />
-            </View>
+
+              <View style={{ flexDirection: 'row', width: '100%', marginBottom: 12 }}>
+                <AccessibleFormField
+                  label="Quantity"
+                  placeholder="Qty (e.g. 1 kg)"
+                  value={editQty}
+                  onChangeText={setEditQty}
+                  containerStyle={{ flex: 1, marginRight: 8, marginBottom: 0 }}
+                />
+                <AccessibleFormField
+                  label="Price"
+                  required
+                  placeholder="Price"
+                  value={editPrice}
+                  onChangeText={(txt) => {
+                    setEditPrice(txt);
+                    if (editPriceError) setEditPriceError('');
+                    if (editExpenseFormError) setEditExpenseFormError('');
+                  }}
+                  keyboardType="numeric"
+                  error={editPriceError}
+                  containerStyle={{ flex: 2, marginBottom: 0 }}
+                />
+              </View>
 
             {/* Member Selection for Split */}
             {members.length > 0 && (
@@ -1464,11 +1511,13 @@ export default function UserDetailScreen() {
                           onPress={() => {
                             if (isSelected) {
                               if (editSplitUserIds.length === 1) {
-                                feedbackService.showError('Validation Error', 'At least one member must be selected for the expense split.');
+                                setEditExpenseFormError('At least one member must be selected for the expense split.');
                                 return;
                               }
+                              if (editExpenseFormError) setEditExpenseFormError('');
                               setEditSplitUserIds(prev => prev.filter(id => id !== m.id));
                             } else {
+                              if (editExpenseFormError) setEditExpenseFormError('');
                               setEditSplitUserIds(prev => [...prev, m.id]);
                             }
                           }}
@@ -1565,6 +1614,9 @@ export default function UserDetailScreen() {
                 accessibilityLabel="Cancel"
                 style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
                 onPress={() => {
+                  setEditItemNameError('');
+                  setEditPriceError('');
+                  setEditExpenseFormError('');
                   setExpenseModalVisible(false);
                   setSelectedExpense(null);
                 }}
@@ -1582,6 +1634,7 @@ export default function UserDetailScreen() {
                 <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Save</Text>
               </TouchableOpacity>
             </View>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </AccessibleModal>

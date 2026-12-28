@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   Share,
   Platform,
-  TextInput,
   ActivityIndicator,
   RefreshControl,
   KeyboardAvoidingView,
@@ -36,6 +35,8 @@ import { defaultTutorialsList } from '../../components/AppTutorialModal';
 import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from '../../components/AccessibleModal';
 import { IconButton, AccessibleSwitchRow } from '../../components/ui';
 import HeadingText from '../../components/HeadingText';
+import AccessibleFormField from '../../components/AccessibleFormField';
+import FormErrorSummary from '../../components/FormErrorSummary';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
 
@@ -80,6 +81,14 @@ export default function SettingsScreen() {
 
   const [newGroupName, setNewGroupName] = useState('');
   const [inviteCodeInput, setInviteCodeInput] = useState('');
+  const [createGroupError, setCreateGroupError] = useState('');
+  const [joinGroupError, setJoinGroupError] = useState('');
+  const [profileNameError, setProfileNameError] = useState('');
+  const [profileFormError, setProfileFormError] = useState('');
+  const [renameGroupError, setRenameGroupError] = useState('');
+  const [addMemNameError, setAddMemNameError] = useState('');
+  const [addMemEmailError, setAddMemEmailError] = useState('');
+  const [groupEditorError, setGroupEditorError] = useState('');
   const [loading, setLoading] = useState(false);
 
   // Profile editing
@@ -442,10 +451,10 @@ export default function SettingsScreen() {
 
   const handleCreateGroup = async () => {
     if (!newGroupName.trim()) {
-      feedbackService.showError('Error', 'Please enter a group name.');
+      setCreateGroupError('Please enter a group name.');
       return;
     }
-    setCreateModalVisible(false);
+    setCreateGroupError('');
     setLoading(true);
     try {
       const teamId = await authService.createTeam(newGroupName.trim());
@@ -461,9 +470,11 @@ export default function SettingsScreen() {
         }
       }
       setNewGroupName('');
+      setCreateGroupError('');
+      setCreateModalVisible(false);
       feedbackService.showStatus('Success', 'Group created successfully!', { type: 'success' });
     } catch (e: any) {
-      feedbackService.showError('Error', e.message || 'Failed to create group');
+      setCreateGroupError(e.message || 'Failed to create group');
     } finally {
       setLoading(false);
     }
@@ -472,10 +483,10 @@ export default function SettingsScreen() {
   const handleJoinGroup = async () => {
     const cleanCode = authService.extractInviteCode(inviteCodeInput);
     if (!cleanCode) {
-      feedbackService.showError('Error', 'Please enter an invite code.');
+      setJoinGroupError('Please enter an invite code.');
       return;
     }
-    setJoinModalVisible(false);
+    setJoinGroupError('');
     setLoading(true);
     try {
       const joinedUser = await authService.joinTeam(cleanCode);
@@ -491,9 +502,11 @@ export default function SettingsScreen() {
         }
       }
       setInviteCodeInput('');
+      setJoinGroupError('');
+      setJoinModalVisible(false);
       feedbackService.showStatus('Success', 'Joined group successfully!', { type: 'success' });
     } catch (e: any) {
-      feedbackService.showError('Error', e.message || 'Failed to join group');
+      setJoinGroupError(e.message || 'Failed to join group');
     } finally {
       setLoading(false);
     }
@@ -572,12 +585,13 @@ export default function SettingsScreen() {
   };
 
   const handleSaveProfile = async () => {
+    setProfileFormError('');
     if (!editName.trim()) {
-      feedbackService.showError('Error', 'Name cannot be empty.');
+      setProfileNameError('Name cannot be empty.');
       return;
     }
+    setProfileNameError('');
     if (!currentAppUser) return;
-    setProfileModalVisible(false);
     setLoading(true);
     try {
       await authService.updateProfile(currentAppUser.id, {
@@ -593,9 +607,10 @@ export default function SettingsScreen() {
         bio: editBio.trim(),
         avatarColor: editAvatarColor,
       } as any);
+      setProfileModalVisible(false);
       feedbackService.showStatus('Success', 'Profile updated successfully!', { type: 'success' });
     } catch (e: any) {
-      feedbackService.showError('Error', e.message || 'Failed to update profile');
+      setProfileFormError(e.message || 'Failed to update profile');
     } finally {
       setLoading(false);
     }
@@ -799,10 +814,12 @@ export default function SettingsScreen() {
   };
 
   const handleRenameGroup = async () => {
+    setGroupEditorError('');
     if (!editGroupName.trim()) {
-      feedbackService.showError('Error', 'Group name cannot be empty.');
+      setRenameGroupError('Group name cannot be empty.');
       return;
     }
+    setRenameGroupError('');
     setLoading(true);
     try {
       await updateDoc(doc(db, 'teams', selectedGroup.teamId), {
@@ -819,17 +836,32 @@ export default function SettingsScreen() {
       });
       feedbackService.showStatus('Success', 'Group renamed successfully!', { type: 'success' });
     } catch (e: any) {
-      feedbackService.showError('Error', e.message || 'Failed to rename group');
+      setGroupEditorError(e.message || 'Failed to rename group');
     } finally {
       setLoading(false);
     }
   };
 
   const handleAddMemberToGroup = async () => {
-    if (!newMemName.trim() || !newMemEmail.trim()) {
-      feedbackService.showError('Error', 'Please fill in both name and email.');
-      return;
+    setGroupEditorError('');
+    let hasErr = false;
+    if (!newMemName.trim()) {
+      setAddMemNameError('Member name is required.');
+      hasErr = true;
+    } else {
+      setAddMemNameError('');
     }
+    if (!newMemEmail.trim()) {
+      setAddMemEmailError('Email address is required.');
+      hasErr = true;
+    } else if (!newMemEmail.includes('@')) {
+      setAddMemEmailError('Enter a valid email address.');
+      hasErr = true;
+    } else {
+      setAddMemEmailError('');
+    }
+    if (hasErr) return;
+
     setLoading(true);
     try {
       await authService.addMemberByEmail({
@@ -839,9 +871,11 @@ export default function SettingsScreen() {
       });
       setNewMemName('');
       setNewMemEmail('');
+      setAddMemNameError('');
+      setAddMemEmailError('');
       feedbackService.showStatus('Success', 'Member added successfully!', { type: 'success' });
     } catch (e: any) {
-      feedbackService.showError('Error', e.message || 'Failed to add member');
+      setAddMemEmailError(e.message || 'Failed to add member');
     } finally {
       setLoading(false);
     }
@@ -1726,7 +1760,7 @@ export default function SettingsScreen() {
               />
             </View>
 
-            <ScrollView style={{ width: '100%' }} contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
+            <ScrollView style={{ width: '100%' }} contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               {/* Profile Image & Preset Colors */}
               <View style={styles.profileImagePickerContainer}>
                 <AccessibleAvatar
@@ -1765,34 +1799,41 @@ export default function SettingsScreen() {
 
 
               {/* Form Fields */}
-              <Text style={styles.inputFieldLabel}>Full Name</Text>
-              <TextInput
-                style={styles.modalInput}
-                placeholder="Full Name"
-                placeholderTextColor={colors.textSecondary}
-                value={editName}
-                onChangeText={setEditName}
+              <FormErrorSummary
+                error={profileFormError}
+                onDismiss={() => setProfileFormError('')}
               />
 
-              <Text style={styles.inputFieldLabel}>Phone Number (Optional)</Text>
-              <TextInput
-                style={styles.modalInput}
+              <AccessibleFormField
+                label="Full Name"
+                autofill="name"
+                required
+                placeholder="Full Name"
+                value={editName}
+                onChangeText={(txt) => {
+                  setEditName(txt);
+                  if (profileNameError) setProfileNameError('');
+                  if (profileFormError) setProfileFormError('');
+                }}
+                error={profileNameError}
+              />
+
+              <AccessibleFormField
+                label="Phone Number (Optional)"
+                autofill="phone"
                 placeholder="Phone Number (e.g. +92 300 1234567)"
-                placeholderTextColor={colors.textSecondary}
                 value={editPhone}
                 onChangeText={setEditPhone}
-                keyboardType="phone-pad"
               />
 
-              <Text style={styles.inputFieldLabel}>Bio / Status Tagline</Text>
-              <TextInput
-                style={[styles.modalInput, { height: 65, textAlignVertical: 'top', paddingTop: 10 }]}
+              <AccessibleFormField
+                label="Bio / Status Tagline"
                 placeholder="Short bio or tagline..."
-                placeholderTextColor={colors.textSecondary}
                 value={editBio}
                 onChangeText={setEditBio}
                 multiline={true}
                 numberOfLines={2}
+                inputStyle={{ height: 65, textAlignVertical: 'top', paddingTop: 10 }}
               />
 
               {/* Account Security Action */}
@@ -2052,16 +2093,28 @@ export default function SettingsScreen() {
                 )}
               </View>
 
+              <FormErrorSummary
+                error={groupEditorError}
+                onDismiss={() => setGroupEditorError('')}
+              />
+
               {/* Group renaming */}
               <View style={styles.editorSection}>
-                <HeadingText level={3} style={styles.editorSecTitle}>Group Name</HeadingText>
-                <View style={styles.row}>
-                  <TextInput
-                    style={[styles.modalInput, { flex: 1, marginBottom: 0, marginRight: 8 }]}
+                <View style={[styles.row, { alignItems: 'flex-start' }]}>
+                  <AccessibleFormField
+                    label="Group Name"
+                    required
+                    placeholder="Enter group name"
                     value={editGroupName}
-                    onChangeText={setEditGroupName}
+                    onChangeText={(txt) => {
+                      setEditGroupName(txt);
+                      if (renameGroupError) setRenameGroupError('');
+                      if (groupEditorError) setGroupEditorError('');
+                    }}
+                    error={renameGroupError}
+                    containerStyle={{ flex: 1, marginRight: 8, marginBottom: 0 }}
                   />
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Rename group" style={styles.renameBtn} onPress={handleRenameGroup}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Rename group" style={[styles.renameBtn, { marginTop: 22 }]} onPress={handleRenameGroup}>
                     <Text style={styles.renameBtnText}>Rename</Text>
                   </TouchableOpacity>
                 </View>
@@ -2121,24 +2174,36 @@ export default function SettingsScreen() {
               {/* Add member to group */}
               <View style={styles.editorSection}>
                 <HeadingText level={3} style={styles.editorSecTitle}>Add New Member</HeadingText>
-                <TextInput
-                  style={[styles.modalInput, { marginBottom: 8 }]}
+                <AccessibleFormField
+                  label="Member Full Name"
+                  autofill="name"
+                  required
                   placeholder="Full Name"
-                  placeholderTextColor={colors.textSecondary}
                   value={newMemName}
-                  onChangeText={setNewMemName}
+                  onChangeText={(txt) => {
+                    setNewMemName(txt);
+                    if (addMemNameError) setAddMemNameError('');
+                    if (groupEditorError) setGroupEditorError('');
+                  }}
+                  error={addMemNameError}
+                  containerStyle={{ marginBottom: 8 }}
                 />
-                <View style={styles.row}>
-                  <TextInput
-                    style={[styles.modalInput, { flex: 1, marginBottom: 0, marginRight: 8 }]}
+                <View style={[styles.row, { alignItems: 'flex-start' }]}>
+                  <AccessibleFormField
+                    label="Member Email Address"
+                    autofill="email"
+                    required
                     placeholder="Email Address"
-                    placeholderTextColor={colors.textSecondary}
                     value={newMemEmail}
-                    onChangeText={setNewMemEmail}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
+                    onChangeText={(txt) => {
+                      setNewMemEmail(txt);
+                      if (addMemEmailError) setAddMemEmailError('');
+                      if (groupEditorError) setGroupEditorError('');
+                    }}
+                    error={addMemEmailError}
+                    containerStyle={{ flex: 1, marginRight: 8, marginBottom: 0 }}
                   />
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add member to group" style={styles.renameBtn} onPress={handleAddMemberToGroup}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add member to group" style={[styles.renameBtn, { marginTop: 22 }]} onPress={handleAddMemberToGroup}>
                     <Text style={styles.renameBtnText}>Add</Text>
                   </TouchableOpacity>
                 </View>
@@ -2452,36 +2517,45 @@ export default function SettingsScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <AccessibleModalHeading style={styles.modalTitle}>Create a new group</AccessibleModalHeading>
-            <Text style={styles.modalSubtitle}>You will be the administrator of this group.</Text>
+          <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
+            <ScrollView style={{ width: '100%' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <AccessibleModalHeading style={styles.modalTitle}>Create a new group</AccessibleModalHeading>
+              <Text style={styles.modalSubtitle}>You will be the administrator of this group.</Text>
 
-            <TextInput
-              style={styles.modalInput}
-              placeholder="Group Name (e.g. My Family)"
-              placeholderTextColor={colors.textSecondary}
-              value={newGroupName}
-              onChangeText={setNewGroupName}
-            />
+              <AccessibleFormField
+                label="Group Name"
+                required
+                placeholder="Group Name (e.g. My Family)"
+                value={newGroupName}
+                onChangeText={(txt) => {
+                  setNewGroupName(txt);
+                  if (createGroupError) setCreateGroupError('');
+                }}
+                error={createGroupError}
+              />
 
-            <View style={styles.modalBtnRow}>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="Cancel"
-                style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
-                onPress={handleCloseCreateModal}
-              >
-                <Text style={[styles.modalSubmitBtnTextSmall, { color: colors.textSecondary }]}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="Create group"
-                style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.primary }]}
-                onPress={handleCreateGroup}
-              >
-                <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Create Group</Text>
-              </TouchableOpacity>
-            </View>
+              <View style={styles.modalBtnRow}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel"
+                  style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
+                  onPress={() => {
+                    setCreateGroupError('');
+                    handleCloseCreateModal();
+                  }}
+                >
+                  <Text style={[styles.modalSubmitBtnTextSmall, { color: colors.textSecondary }]}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Create group"
+                  style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.primary }]}
+                  onPress={handleCreateGroup}
+                >
+                  <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Create Group</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </AccessibleModal>
@@ -2498,72 +2572,80 @@ export default function SettingsScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
-          <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <AccessibleModalHeading style={styles.modalTitle}>Join a group</AccessibleModalHeading>
-            <Text style={styles.modalSubtitle}>Enter the invite code provided by the group admin.</Text>
+          <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
+            <ScrollView style={{ width: '100%' }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <AccessibleModalHeading style={styles.modalTitle}>Join a group</AccessibleModalHeading>
+              <Text style={styles.modalSubtitle}>Enter the invite code provided by the group admin.</Text>
 
-            <View style={{ position: 'relative', justifyContent: 'center', marginBottom: 16 }}>
-              <TextInput
-                style={[styles.modalInput, { paddingRight: 80, marginBottom: 0 }]}
+              <AccessibleFormField
+                label="Invite Code"
+                required
                 placeholder="Paste invite code"
-                placeholderTextColor={colors.textSecondary}
                 value={inviteCodeInput}
-                onChangeText={(txt) => setInviteCodeInput(authService.extractInviteCode(txt))}
+                onChangeText={(txt) => {
+                  setInviteCodeInput(authService.extractInviteCode(txt));
+                  if (joinGroupError) setJoinGroupError('');
+                }}
                 autoCapitalize="characters"
+                error={joinGroupError}
+                rightElement={
+                  <TouchableOpacity
+                    onPress={async () => {
+                      try {
+                        const text = await Clipboard.getStringAsync();
+                        if (text) {
+                          const extracted = authService.extractInviteCode(text);
+                          if (extracted) {
+                            setInviteCodeInput(extracted);
+                            if (joinGroupError) setJoinGroupError('');
+                          } else {
+                            setJoinGroupError('No valid invite code found in clipboard.');
+                          }
+                        } else {
+                          setJoinGroupError('Clipboard is empty.');
+                        }
+                      } catch (_) {}
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Paste invite code from clipboard"
+                    style={{
+                      paddingVertical: 6,
+                      paddingHorizontal: 8,
+                      backgroundColor: colors.primaryLight,
+                      borderRadius: 6,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons name="clipboard-outline" size={13} color={colors.primaryDark} style={{ marginRight: 3 }} accessible={false} importantForAccessibility="no-hide-descendants" />
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primaryDark }}>Paste</Text>
+                  </TouchableOpacity>
+                }
               />
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="Paste invite code from clipboard"
-                onPress={async () => {
-                  try {
-                    const text = await Clipboard.getStringAsync();
-                    if (text) {
-                      const extracted = authService.extractInviteCode(text);
-                      if (extracted) {
-                        setInviteCodeInput(extracted);
-                      } else {
-                        feedbackService.showError('Clipboard', 'No valid invite code found in clipboard.', { type: 'warning' });
-                      }
-                    } else {
-                      feedbackService.showError('Clipboard', 'Clipboard is empty.', { type: 'warning' });
-                    }
-                  } catch (_) {}
-                }}
-                style={{
-                  position: 'absolute',
-                  right: 8,
-                  paddingVertical: 6,
-                  paddingHorizontal: 8,
-                  backgroundColor: colors.primaryLight,
-                  borderRadius: 6,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                }}
-                activeOpacity={0.7}
-              >
-                <Ionicons name="clipboard-outline" size={13} color={colors.primaryDark} style={{ marginRight: 3 }} accessible={false} importantForAccessibility="no-hide-descendants" />
-                <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primaryDark }}>Paste</Text>
-              </TouchableOpacity>
-            </View>
 
-            <View style={styles.modalBtnRow}>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="Cancel"
-                style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
-                onPress={handleCloseJoinModal}
-              >
-                <Text style={[styles.modalSubmitBtnTextSmall, { color: colors.textSecondary }]}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="Join group"
-                style={[styles.modalSubmitBtnSmall, { backgroundColor: '#2E7D32' }]}
-                onPress={handleJoinGroup}
-              >
-                <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Join Group</Text>
-              </TouchableOpacity>
-            </View>
+              <View style={styles.modalBtnRow}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel"
+                  style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
+                  onPress={() => {
+                    setJoinGroupError('');
+                    handleCloseJoinModal();
+                  }}
+                >
+                  <Text style={[styles.modalSubmitBtnTextSmall, { color: colors.textSecondary }]}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Join group"
+                  style={[styles.modalSubmitBtnSmall, { backgroundColor: '#2E7D32' }]}
+                  onPress={handleJoinGroup}
+                >
+                  <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Join Group</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </AccessibleModal>
