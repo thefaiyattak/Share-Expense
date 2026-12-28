@@ -17,6 +17,7 @@ import { authService } from '../../services/authService';
 import { useStore } from '../../store/useStore';
 import { getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
+import HeadingText from '../../components/HeadingText';
 let GoogleSignin: any = null;
 let statusCodes: any = { SIGN_IN_CANCELLED: '12501', IN_PROGRESS: '12502', PLAY_SERVICES_NOT_AVAILABLE: '12500' };
 try {
@@ -229,12 +230,12 @@ export default function LoginScreen() {
             source={require('../../../assets/icon.png')}
             style={{ width: 100, height: 100, marginBottom: 12, borderRadius: 20, backgroundColor: '#FFFFFF' }}
           />
-          <Text style={styles.title}>Share Expense</Text>
+          <HeadingText level={1} style={styles.title}>Share Expense</HeadingText>
           <Text style={styles.subtitle}>Developed by DigitalAppsStudio</Text>
         </View>
 
         <View style={styles.contentContainer}>
-          <Text style={styles.welcomeText}>Welcome to Share Expense</Text>
+          <HeadingText level={2} style={styles.welcomeText}>Welcome to Share Expense</HeadingText>
           <Text style={styles.descText}>
             Keep track of shared household bills, utilities, and daily meals with your group members.
           </Text>
@@ -271,7 +272,7 @@ export default function LoginScreen() {
               ) : (
                 <View style={{ width: '100%' }}>
                   <View style={styles.emailPanelHeader}>
-                    <Text style={styles.emailPanelTitle}>Email & Password</Text>
+                    <HeadingText level={3} style={styles.emailPanelTitle}>Email & Password</HeadingText>
                     <TouchableOpacity onPress={() => setLoginTab('google')}>
                       <Ionicons name="close-circle-outline" size={20} color={colors.textTertiary} />
                     </TouchableOpacity>
@@ -347,7 +348,7 @@ export default function LoginScreen() {
               shadowRadius: 10,
               elevation: 5
             }}>
-              <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#FFFFFF', marginBottom: 12 }}>{alertTitle}</Text>
+              <HeadingText level={2} style={{ fontSize: 18, fontWeight: 'bold', color: '#FFFFFF', marginBottom: 12 }}>{alertTitle}</HeadingText>
               <Text style={{ fontSize: 14, color: 'rgba(255,255,255,0.9)', textAlign: 'center', lineHeight: 20, marginBottom: 20 }}>
                 {alertMessage}
               </Text>

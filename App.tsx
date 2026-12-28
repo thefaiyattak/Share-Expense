@@ -26,6 +26,7 @@ import { useStore } from './src/store/useStore';
 import { getThemeColors } from './src/utils/theme';
 
 import CustomToast from './src/components/CustomToast';
+import HeadingText from './src/components/HeadingText';
 
 // Import Screens
 import LoginScreen from './src/screens/auth/LoginScreen';
@@ -74,10 +75,26 @@ function TabNavigator() {
         },
       })}
     >
-      <Tab.Screen name="Dashboard" component={DashboardTab} />
-      <Tab.Screen name="Expenses" component={ExpensesScreen} />
-      <Tab.Screen name="Stats" component={StatisticsScreen} />
-      <Tab.Screen name="Settings" component={SettingsScreen} />
+      <Tab.Screen
+        name="Dashboard"
+        component={DashboardTab}
+        options={{ title: 'Dashboard', tabBarAccessibilityLabel: 'Dashboard' }}
+      />
+      <Tab.Screen
+        name="Expenses"
+        component={ExpensesScreen}
+        options={{ title: 'Expenses', tabBarAccessibilityLabel: 'Expenses' }}
+      />
+      <Tab.Screen
+        name="Stats"
+        component={StatisticsScreen}
+        options={{ title: 'Statistics', tabBarAccessibilityLabel: 'Statistics' }}
+      />
+      <Tab.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{ title: 'Settings', tabBarAccessibilityLabel: 'Settings' }}
+      />
     </Tab.Navigator>
   );
 }
@@ -275,7 +292,15 @@ export default function App() {
         <StatusBar style={darkMode ? 'light' : 'dark'} />
         <CustomToast />
         {!initializing && (
-          <NavigationContainer theme={navigationTheme}>
+          <NavigationContainer
+            theme={navigationTheme}
+            documentTitle={{
+              formatter: (options, route) => {
+                const title = options?.title ?? route?.name;
+                return title ? `Share Expense - ${title}` : 'Share Expense';
+              },
+            }}
+          >
             <Stack.Navigator 
               screenOptions={{ 
                 headerShown: false,
@@ -299,13 +324,13 @@ export default function App() {
             >
               {currentAppUser ? (
                 <>
-                  <Stack.Screen name="MainTabs" component={TabNavigator} />
-                  <Stack.Screen name="AddExpense" component={AddExpenseScreen} />
-                  <Stack.Screen name="UserDetail" component={UserDetailScreen} />
-                  <Stack.Screen name="MoneyCircle" component={MoneyCircleScreen} />
+                  <Stack.Screen name="MainTabs" component={TabNavigator} options={{ title: 'Dashboard' }} />
+                  <Stack.Screen name="AddExpense" component={AddExpenseScreen} options={{ title: 'Add Expense' }} />
+                  <Stack.Screen name="UserDetail" component={UserDetailScreen} options={{ title: 'User Details' }} />
+                  <Stack.Screen name="MoneyCircle" component={MoneyCircleScreen} options={{ title: 'Money Circle' }} />
                 </>
               ) : (
-                <Stack.Screen name="Login" component={LoginScreen} />
+                <Stack.Screen name="Login" component={LoginScreen} options={{ title: 'Sign In' }} />
               )}
             </Stack.Navigator>
           </NavigationContainer>
@@ -394,9 +419,9 @@ export default function App() {
                 <Ionicons name="information-circle" size={28} color={colors.primary} />
               </View>
 
-              <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginBottom: !!globalAlertMessage ? 6 : 18, textAlign: 'center' }}>
+              <HeadingText level={2} style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginBottom: !!globalAlertMessage ? 6 : 18, textAlign: 'center' }}>
                 {globalAlertTitle}
-              </Text>
+              </HeadingText>
 
               {!!globalAlertMessage && (
                 <Text style={{ fontSize: 13, color: colors.textSecondary, textAlign: 'center', lineHeight: 18, marginBottom: 20 }}>

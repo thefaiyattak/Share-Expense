@@ -15,6 +15,7 @@ import { EditHistory } from '../models/types';
 import { expenseService } from '../services/expenseService';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardVisible } from '../utils/useKeyboardVisible';
+import HeadingText from './HeadingText';
 
 interface ChangeHistoryModalProps {
   visible: boolean;
@@ -154,7 +155,7 @@ export default function ChangeHistoryModal({ visible, onClose, entityId }: Chang
           <View style={styles.headerRow}>
             <View style={styles.headerTitleGroup}>
               <Ionicons name="time" size={22} color={colors.primary} />
-              <Text style={styles.modalTitle}>Change Audit History</Text>
+              <HeadingText level={2} style={styles.modalTitle}>Change Audit History</HeadingText>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
               <Ionicons name="close" size={22} color={colors.textSecondary} />

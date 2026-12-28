@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { getThemeColors } from '../utils/theme';
 import { AppUser, PersonalLoan } from '../models/types';
 import AppDatePickerModal from './AppDatePickerModal';
+import HeadingText from './HeadingText';
 
 interface LoanModalProps {
   visible: boolean;
@@ -165,9 +166,9 @@ export default function LoanModal({
                 />
               </View>
               <View style={{ marginLeft: 12 }}>
-                <Text style={styles.modalTitle}>
+                <HeadingText level={2} style={styles.modalTitle}>
                   {isGive ? 'Lend Money' : 'Borrow Money'}
-                </Text>
+                </HeadingText>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
                   <Ionicons name="lock-closed" size={10} color={colors.textSecondary} />
                   <Text style={styles.modalSubtitle}>Private · Visible only to both members</Text>

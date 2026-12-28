@@ -33,6 +33,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GlobalLoader } from '../../components/GlobalLoader';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
 import AppTutorialModal from '../../components/AppTutorialModal';
+import HeadingText from '../../components/HeadingText';
 import LoanModal from '../../components/LoanModal';
 import { loanService } from '../../services/loanService';
 import { PersonalLoan, Expense } from '../../models/types';
@@ -1279,7 +1280,7 @@ export default function DashboardTab() {
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
             <Text style={styles.greetingText}>Good {getGreeting()}!</Text>
-            <Text style={styles.userName}>{currentAppUser?.name || 'User'}</Text>
+            <HeadingText level={1} style={styles.userName}>{currentAppUser?.name || 'User'}</HeadingText>
             
             {/* Active Group Name & Role below name (Clickable Dropdown Trigger) */}
             <TouchableOpacity 
@@ -1331,7 +1332,7 @@ export default function DashboardTab() {
         {!currentAppUser?.teamId && (
           <View style={styles.workspaceBanner}>
             <View style={styles.bannerTextCol}>
-              <Text style={styles.bannerTitle}>Personal Expenses</Text>
+              <HeadingText level={2} style={styles.bannerTitle}>Personal Expenses</HeadingText>
               <Text style={styles.bannerDesc}>You are currently tracking personal expenses. Create or join a group to share splits.</Text>
             </View>
             <View style={styles.bannerActionsCol}>
@@ -1504,7 +1505,7 @@ export default function DashboardTab() {
 
         {/* Categories list */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Daily Breakdown</Text>
+          <HeadingText level={2} style={styles.sectionTitle}>Daily Breakdown</HeadingText>
           {selectedDateTotal > 0 && (
             <View style={styles.dailyTotalBadge}>
               <Text style={styles.dailyTotalBadgeText}>Total: {formatAmount(selectedDateTotal)}</Text>
@@ -1661,7 +1662,7 @@ export default function DashboardTab() {
           style={styles.modalOverlay}
         >
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Create a new group</Text>
+            <HeadingText level={2} style={styles.modalTitle}>Create a new group</HeadingText>
             <Text style={styles.modalSubtitle}>You will be the administrator of this group.</Text>
 
             <TextInput 
@@ -1712,7 +1713,7 @@ export default function DashboardTab() {
           style={styles.modalOverlay}
         >
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Join a group</Text>
+            <HeadingText level={2} style={styles.modalTitle}>Join a group</HeadingText>
             <Text style={styles.modalSubtitle}>Enter the invite code (Team ID) provided by the group admin.</Text>
 
             <View style={{ position: 'relative', justifyContent: 'center', marginBottom: 16 }}>
@@ -1804,7 +1805,7 @@ export default function DashboardTab() {
             <View style={styles.dropdownHeader}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Ionicons name="people" size={18} color={colors.primary} style={{ marginRight: 6 }} />
-                <Text style={styles.dropdownTitle}>Switch Group</Text>
+                <HeadingText level={2} style={styles.dropdownTitle}>Switch Group</HeadingText>
               </View>
               <TouchableOpacity onPress={() => setGroupDropdownVisible(false)} style={{ padding: 4 }}>
                 <Ionicons name="close" size={20} color={colors.textSecondary} />
@@ -1956,7 +1957,7 @@ export default function DashboardTab() {
           style={styles.modalOverlay}
         >
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Update My Wallet</Text>
+            <HeadingText level={2} style={styles.modalTitle}>Update My Wallet</HeadingText>
             <Text style={styles.modalSubtitle}>Add or subtract money from your personal wallet balance, or configure your monthly spending target.</Text>
 
             {/* Operation Selector: Add (+) vs Subtract (-) */}
@@ -2065,9 +2066,9 @@ export default function DashboardTab() {
               <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
             </TouchableOpacity>
 
-            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>
+            <HeadingText level={2} style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>
               {isNotifSelectMode ? `${selectedNotifIds.length} Selected` : 'Notifications'}
-            </Text>
+            </HeadingText>
 
             {notifications.length > 0 ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -2290,7 +2291,7 @@ export default function DashboardTab() {
           style={styles.modalOverlay}
         >
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Manage Expense Split</Text>
+            <HeadingText level={2} style={styles.modalTitle}>Manage Expense Split</HeadingText>
             {selectedExpenseToEdit && (
               <Text style={styles.modalSubtitle}>
                 {selectedExpenseToEdit.itemName} ({formatAmount((Number(selectedExpenseToEdit.price) || 0) * (Number(selectedExpenseToEdit.quantity) || 1))})
@@ -2299,9 +2300,9 @@ export default function DashboardTab() {
 
             {members.length > 0 && (
               <View style={{ width: '100%', marginVertical: 10 }}>
-                <Text style={{ fontSize: 12, fontWeight: 'bold', color: colors.textPrimary, marginBottom: 8 }}>
+                <HeadingText level={3} style={{ fontSize: 12, fontWeight: 'bold', color: colors.textPrimary, marginBottom: 8 }}>
                   Include Members in Split ({editSplitUserIds.length}/{members.length}):
-                </Text>
+                </HeadingText>
                 <ScrollView nestedScrollEnabled style={{ maxHeight: 200, width: '100%' }}>
                   {members.map((m) => {
                     const isSelected = editSplitUserIds.includes(m.id);
@@ -2382,7 +2383,7 @@ export default function DashboardTab() {
           >
             <Ionicons name="close" size={22} color="#FFFFFF" />
           </TouchableOpacity>
-          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600', position: 'absolute', top: 54, left: 0, right: 0, textAlign: 'center' }}>Receipt Preview</Text>
+          <HeadingText level={2} style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600', position: 'absolute', top: 54, left: 0, right: 0, textAlign: 'center' }}>Receipt Preview</HeadingText>
           {receiptPreviewUri ? (
             <Image
               source={{ uri: receiptPreviewUri }}
@@ -2406,7 +2407,7 @@ export default function DashboardTab() {
             <View style={styles.modalHeaderRow}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Ionicons name="sparkles" size={22} color={colors.primary} style={{ marginRight: 8 }} />
-                <Text style={styles.modalTitle}>Welcome to Share Expense!</Text>
+                <HeadingText level={2} style={styles.modalTitle}>Welcome to Share Expense!</HeadingText>
               </View>
               <TouchableOpacity onPress={handleDismissOnboarding}>
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
@@ -2424,9 +2425,9 @@ export default function DashboardTab() {
               </View>
 
               {/* Title */}
-              <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.textPrimary, textAlign: 'center', marginBottom: 6 }}>
+              <HeadingText level={3} style={{ fontSize: 18, fontWeight: 'bold', color: colors.textPrimary, textAlign: 'center', marginBottom: 6 }}>
                 01. Understand Your Dashboard
-              </Text>
+              </HeadingText>
 
               {/* Description */}
               <Text style={{ fontSize: 13, color: colors.textSecondary, textAlign: 'center', lineHeight: 19, marginBottom: 16, paddingHorizontal: 4 }}>

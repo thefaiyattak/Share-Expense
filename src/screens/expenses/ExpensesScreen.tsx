@@ -30,6 +30,7 @@ import ChangeHistoryModal from '../../components/ChangeHistoryModal';
 import MonthPickerModal from '../../components/MonthPickerModal';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
 import SettlementModal from '../../components/SettlementModal';
+import HeadingText from '../../components/HeadingText';
 import { settlementService } from '../../services/settlementService';
 
 import * as Clipboard from 'expo-clipboard';
@@ -395,7 +396,7 @@ export default function ExpensesScreen() {
       <View style={styles.chartCard}>
         <View style={styles.cardHeaderRow}>
           <View>
-            <Text style={styles.chartTitle}>Spending distribution</Text>
+            <HeadingText level={2} style={styles.chartTitle}>Spending distribution</HeadingText>
             <Text style={styles.chartSubHint}>Tap any slice or member to inspect</Text>
           </View>
           <View style={styles.headerIconBadge}>
@@ -499,7 +500,7 @@ export default function ExpensesScreen() {
       >
         {/* Modern Header Bar with Month Selector */}
         <View style={styles.headerBar}>
-          <Text style={styles.screenHeader}>Expenses</Text>
+          <HeadingText level={1} style={styles.screenHeader}>Expenses</HeadingText>
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {/* Month Selector Pill */}
@@ -609,7 +610,7 @@ export default function ExpensesScreen() {
 
         {/* Members Section */}
         <View style={styles.membersSectionHeader}>
-          <Text style={styles.membersSectionTitle}>Members</Text>
+          <HeadingText level={2} style={styles.membersSectionTitle}>Members</HeadingText>
           <View style={styles.membersCountBadge}>
             <Text style={styles.membersCountText}>{members.length} member(s)</Text>
           </View>
@@ -773,7 +774,7 @@ export default function ExpensesScreen() {
           >
             <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
               <View style={styles.modalHeaderRow}>
-                <Text style={styles.modalTitle}>Add member</Text>
+                <HeadingText level={2} style={styles.modalTitle}>Add member</HeadingText>
                 <TouchableOpacity onPress={() => setModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                   <Ionicons name="close" size={24} color={colors.textPrimary} />
                 </TouchableOpacity>

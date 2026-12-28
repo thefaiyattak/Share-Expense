@@ -17,6 +17,7 @@ import { expenseService } from '../services/expenseService';
 import { Expense, AppUser, PersonalLoan } from '../models/types';
 import MonthPickerModal from './MonthPickerModal';
 import AppDatePickerModal from './AppDatePickerModal';
+import HeadingText from './HeadingText';
 import { loanService } from '../services/loanService';
 
 interface SettlementModalProps {
@@ -295,7 +296,7 @@ export default function SettlementModal({
                 <Ionicons name="git-network-outline" size={20} color="#FFFFFF" />
               </View>
               <View style={{ marginLeft: 10, flex: 1 }}>
-                <Text style={styles.modalTitle}>Settlement Plan</Text>
+                <HeadingText level={2} style={styles.modalTitle}>Settlement Plan</HeadingText>
                 <Text style={styles.modalSubTitle} numberOfLines={1}>
                   {teamName || 'Group'} · {periodLabel}
                 </Text>
@@ -424,7 +425,7 @@ export default function SettlementModal({
 
                 {/* Section Header */}
                 <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.sectionTitle}>Settlement & Refund Details</Text>
+                  <HeadingText level={3} style={styles.sectionTitle}>Settlement & Refund Details</HeadingText>
                   <Text style={styles.sectionMemberCount}>{settlement.poolRefunds.length} members</Text>
                 </View>
 
@@ -544,7 +545,7 @@ export default function SettlementModal({
 
                 {/* Transactions List */}
                 <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.sectionTitle}>Optimized Settle Transfers</Text>
+                  <HeadingText level={3} style={styles.sectionTitle}>Optimized Settle Transfers</HeadingText>
                 </View>
 
                 {combinedP2PTransactions.length === 0 ? (

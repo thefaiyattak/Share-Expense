@@ -18,6 +18,7 @@ import { getThemeColors } from '../../utils/theme';
 import { loanService } from '../../services/loanService';
 import { PersonalLoan } from '../../models/types';
 import LoanModal from '../../components/LoanModal';
+import HeadingText from '../../components/HeadingText';
 
 export default function MoneyCircleScreen() {
   const navigation = useNavigation<any>();
@@ -136,7 +137,7 @@ export default function MoneyCircleScreen() {
           <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
         </TouchableOpacity>
         <View style={styles.headerTitleCol}>
-          <Text style={styles.headerTitle}>Money Circle</Text>
+          <HeadingText level={1} style={styles.headerTitle}>Money Circle</HeadingText>
           <View style={styles.privateTag}>
             <Ionicons name="lock-closed" size={10} color={colors.textSecondary} />
             <Text style={styles.privateTagText}>Strictly Private Ledger</Text>
@@ -257,7 +258,7 @@ export default function MoneyCircleScreen() {
         {/* Members Circle Ledgers */}
         {memberBreakdown.length > 0 && (
           <View style={{ marginBottom: 20 }}>
-            <Text style={styles.sectionTitle}>Members Circle</Text>
+            <HeadingText level={2} style={styles.sectionTitle}>Members Circle</HeadingText>
             {memberBreakdown.map(({ member, net, loanCount }) => {
               const initials = member.name.substring(0, 2).toUpperCase();
               const isOwed = net > 0;
@@ -324,7 +325,7 @@ export default function MoneyCircleScreen() {
 
         {/* Transaction History Filter Tabs */}
         <View style={styles.historySectionHeader}>
-          <Text style={styles.sectionTitle}>Transaction History</Text>
+          <HeadingText level={2} style={styles.sectionTitle}>Transaction History</HeadingText>
           <View style={styles.filterPills}>
             {(['all', 'given', 'borrowed'] as const).map(f => (
               <TouchableOpacity

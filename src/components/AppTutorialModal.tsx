@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useStore } from '../store/useStore';
 import { getThemeColors } from '../utils/theme';
+import HeadingText from './HeadingText';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
 
@@ -185,7 +186,7 @@ export default function AppTutorialModal({
             <View style={styles.modalHeaderRow}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Ionicons name="book-outline" size={22} color={colors.primary} style={{ marginRight: 8 }} />
-                <Text style={styles.modalTitle}>App Tutorial & Guide</Text>
+                <HeadingText level={2} style={styles.modalTitle}>App Tutorial & Guide</HeadingText>
               </View>
               <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
@@ -241,9 +242,9 @@ export default function AppTutorialModal({
                       </View>
                     )}
 
-                    <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.textPrimary, textAlign: 'center', marginBottom: 8 }}>
+                    <HeadingText level={3} style={{ fontSize: 18, fontWeight: 'bold', color: colors.textPrimary, textAlign: 'center', marginBottom: 8 }}>
                       {currentItem.title}
-                    </Text>
+                    </HeadingText>
 
                     <Text style={{ fontSize: 13.5, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, paddingHorizontal: 8 }}>
                       {currentItem.description}

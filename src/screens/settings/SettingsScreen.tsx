@@ -32,6 +32,7 @@ import { AppUser, UserRole } from '../../models/types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
 import { defaultTutorialsList } from '../../components/AppTutorialModal';
+import HeadingText from '../../components/HeadingText';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
 
@@ -1007,11 +1008,11 @@ export default function SettingsScreen() {
           />
         }
       >
-        <Text style={styles.screenHeader}>Profile & Settings</Text>
+        <HeadingText level={1} style={styles.screenHeader}>Profile & Settings</HeadingText>
 
         {/* Profile & Account Hero Section */}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <Text style={[styles.sectionHeaderLabel, { marginBottom: 0 }]}>Profile & Account</Text>
+          <HeadingText level={2} style={[styles.sectionHeaderLabel, { marginBottom: 0 }]}>Profile & Account</HeadingText>
           <TouchableOpacity
             style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary + '18', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 }}
             onPress={() => setProfileModalVisible(true)}
@@ -1085,13 +1086,13 @@ export default function SettingsScreen() {
         </TouchableOpacity>
 
         {/* Groups Settings sub-menu */}
-        <Text style={styles.sectionHeaderLabel}>Groups Settings</Text>
+        <HeadingText level={2} style={styles.sectionHeaderLabel}>Groups Settings</HeadingText>
         <View style={styles.sectionContent}>
           {renderItem('people-outline', 'Groups', () => setGroupsModalVisible(true))}
         </View>
 
         {/* Preferences */}
-        <Text style={styles.sectionHeaderLabel}>Preferences</Text>
+        <HeadingText level={2} style={styles.sectionHeaderLabel}>Preferences</HeadingText>
         <View style={styles.sectionContent}>
           {renderItem('cash-outline', `Currency (${displayCurrency})`, () => setCurrencyModalVisible(true))}
           {renderItem('moon-outline', 'Dark Mode', () => {
@@ -1111,7 +1112,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* Security */}
-        <Text style={styles.sectionHeaderLabel}>Security</Text>
+        <HeadingText level={2} style={styles.sectionHeaderLabel}>Security</HeadingText>
         <View style={styles.sectionContent}>
           {renderItem('lock-closed-outline', 'Forget / Change Password', () => {
             setSecurityModalVisible(true);
@@ -1119,7 +1120,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* Tutorial & Guide */}
-        <Text style={styles.sectionHeaderLabel}>Tutorial & Guide</Text>
+        <HeadingText level={2} style={styles.sectionHeaderLabel}>Tutorial & Guide</HeadingText>
         <View style={styles.sectionContent}>
           {renderItem('book-outline', 'App Tutorial & Guides', () => {
             setActiveTutorialIndex(0);
@@ -1128,7 +1129,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* About App */}
-        <Text style={styles.sectionHeaderLabel}>About</Text>
+        <HeadingText level={2} style={styles.sectionHeaderLabel}>About</HeadingText>
         <View style={styles.sectionContent}>
           {renderItem('information-circle-outline', 'About app', () => {
             setAboutModalVisible(true);
@@ -1225,7 +1226,7 @@ export default function SettingsScreen() {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { height: '80%', paddingBottom: modalBottomPadding }]}>
             <View style={styles.modalHeaderRow}>
-              <Text style={styles.modalTitle}>Groups</Text>
+              <HeadingText level={2} style={styles.modalTitle}>Groups</HeadingText>
               <TouchableOpacity onPress={() => setGroupsModalVisible(false)}>
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
               </TouchableOpacity>
@@ -1266,9 +1267,9 @@ export default function SettingsScreen() {
                   {/* Currently Active Group Section */}
                   {activeGroup && (
                     <View style={{ marginBottom: 14 }}>
-                      <Text style={[styles.sectionHeaderLabel, { fontSize: 11, letterSpacing: 0.8, color: colors.primary }]}>
+                      <HeadingText level={3} style={[styles.sectionHeaderLabel, { fontSize: 11, letterSpacing: 0.8, color: colors.primary }]}>
                         CURRENTLY ACTIVE GROUP
-                      </Text>
+                      </HeadingText>
                       {(() => {
                         const team = activeGroup;
                         const isAdmin = (team.role || '').toLowerCase() === 'admin';
@@ -1336,9 +1337,9 @@ export default function SettingsScreen() {
                   {/* Admin Groups Category Section */}
                   {otherAdminGroups.length > 0 && (
                     <View style={{ marginBottom: 14 }}>
-                      <Text style={[styles.sectionHeaderLabel, { fontSize: 11, letterSpacing: 0.8 }]}>
+                      <HeadingText level={3} style={[styles.sectionHeaderLabel, { fontSize: 11, letterSpacing: 0.8 }]}>
                         ADMIN GROUPS ({otherAdminGroups.length})
-                      </Text>
+                      </HeadingText>
                       {otherAdminGroups.map((team) => (
                         <TouchableOpacity
                           key={team.teamId}
@@ -1392,9 +1393,9 @@ export default function SettingsScreen() {
                   {/* Member Groups Category Section */}
                   {otherMemberGroups.length > 0 && (
                     <View style={{ marginBottom: 14 }}>
-                      <Text style={[styles.sectionHeaderLabel, { fontSize: 11, letterSpacing: 0.8 }]}>
+                      <HeadingText level={3} style={[styles.sectionHeaderLabel, { fontSize: 11, letterSpacing: 0.8 }]}>
                         MEMBER GROUPS ({otherMemberGroups.length})
-                      </Text>
+                      </HeadingText>
                       {otherMemberGroups.map((team) => (
                         <TouchableOpacity
                           key={team.teamId}
@@ -1463,7 +1464,7 @@ export default function SettingsScreen() {
         >
           <View style={[styles.modalContent, { maxHeight: '90%', paddingBottom: modalBottomPadding }]}>
             <View style={styles.modalHeaderRow}>
-              <Text style={styles.modalTitle}>Profile & Account Settings</Text>
+              <HeadingText level={2} style={styles.modalTitle}>Profile & Account Settings</HeadingText>
               <TouchableOpacity onPress={handleCloseProfileModal}>
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
               </TouchableOpacity>
@@ -1582,7 +1583,7 @@ export default function SettingsScreen() {
             <View style={styles.modalHeaderRow}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Ionicons name="key-outline" size={20} color={colors.primary} style={{ marginRight: 8 }} />
-                <Text style={styles.modalTitle}>Forget / Change Password</Text>
+                <HeadingText level={2} style={styles.modalTitle}>Forget / Change Password</HeadingText>
               </View>
               <TouchableOpacity onPress={() => setSecurityModalVisible(false)}>
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
@@ -1639,7 +1640,7 @@ export default function SettingsScreen() {
         >
           <View style={[styles.modalContent, { maxHeight: '85%', paddingBottom: modalBottomPadding }]}>
             <View style={[styles.modalHeaderRow, { marginBottom: 4 }]}>
-              <Text style={styles.modalTitle}>Manage Group</Text>
+              <HeadingText level={2} style={styles.modalTitle}>Manage Group</HeadingText>
               <TouchableOpacity onPress={handleCloseGroupEditModal} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
               </TouchableOpacity>
@@ -1672,7 +1673,7 @@ export default function SettingsScreen() {
 
               {/* Group renaming */}
               <View style={styles.editorSection}>
-                <Text style={styles.editorSecTitle}>Group Name</Text>
+                <HeadingText level={3} style={styles.editorSecTitle}>Group Name</HeadingText>
                 <View style={styles.row}>
                   <TextInput
                     style={[styles.modalInput, { flex: 1, marginBottom: 0, marginRight: 8 }]}
@@ -1687,7 +1688,7 @@ export default function SettingsScreen() {
 
               {/* Add member to group */}
               <View style={styles.editorSection}>
-                <Text style={styles.editorSecTitle}>Add New Member</Text>
+                <HeadingText level={3} style={styles.editorSecTitle}>Add New Member</HeadingText>
                 <TextInput
                   style={[styles.modalInput, { marginBottom: 8 }]}
                   placeholder="Full Name"
@@ -1713,7 +1714,7 @@ export default function SettingsScreen() {
 
               {/* Members list */}
               <View style={styles.editorSection}>
-                <Text style={styles.editorSecTitle}>Group Members ({groupMembers.length})</Text>
+                <HeadingText level={3} style={styles.editorSecTitle}>Group Members ({groupMembers.length})</HeadingText>
                 {groupMembers.map((m) => {
                   let displayName = m.name;
                   if (m.deleted && m.deleteAt) {
@@ -1813,7 +1814,7 @@ export default function SettingsScreen() {
       >
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>{selectedGroup?.teamName}</Text>
+            <HeadingText level={2} style={styles.modalTitle}>{selectedGroup?.teamName}</HeadingText>
             <Text style={styles.modalSubtitle}>View group members</Text>
 
             <ScrollView style={{ width: '100%', marginVertical: 12 }}>
@@ -1894,9 +1895,9 @@ export default function SettingsScreen() {
               />
             </View>
 
-            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary, marginBottom: 4, textAlign: 'center' }}>
+            <HeadingText level={2} style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary, marginBottom: 4, textAlign: 'center' }}>
               Share Expense
-            </Text>
+            </HeadingText>
 
             <View style={{ backgroundColor: colors.primary + '15', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8, marginBottom: 12 }}>
               <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
@@ -1939,7 +1940,7 @@ export default function SettingsScreen() {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
             <View style={[styles.modalHeaderRow, { marginBottom: 12 }]}>
-              <Text style={styles.modalTitle}>Select currency</Text>
+              <HeadingText level={2} style={styles.modalTitle}>Select currency</HeadingText>
               <TouchableOpacity onPress={() => setCurrencyModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
               </TouchableOpacity>
@@ -1989,7 +1990,7 @@ export default function SettingsScreen() {
           style={styles.modalOverlay}
         >
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Create a new group</Text>
+            <HeadingText level={2} style={styles.modalTitle}>Create a new group</HeadingText>
             <Text style={styles.modalSubtitle}>You will be the administrator of this group.</Text>
 
             <TextInput
@@ -2030,7 +2031,7 @@ export default function SettingsScreen() {
           style={styles.modalOverlay}
         >
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Join a group</Text>
+            <HeadingText level={2} style={styles.modalTitle}>Join a group</HeadingText>
             <Text style={styles.modalSubtitle}>Enter the invite code (Team ID) provided by the group admin.</Text>
 
             <View style={{ position: 'relative', justifyContent: 'center', marginBottom: 16 }}>
@@ -2105,7 +2106,7 @@ export default function SettingsScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: 16 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Ionicons name="notifications-outline" size={22} color={colors.primary} />
-                <Text style={[styles.modalTitle, { marginLeft: 8, marginBottom: 0 }]}>Notification Settings</Text>
+                <HeadingText level={2} style={[styles.modalTitle, { marginLeft: 8, marginBottom: 0 }]}>Notification Settings</HeadingText>
               </View>
               <TouchableOpacity onPress={() => setNotifModalVisible(false)}>
                 <Ionicons name="close" size={22} color={colors.textSecondary} />
@@ -2289,7 +2290,7 @@ export default function SettingsScreen() {
             <View style={styles.modalHeaderRow}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Ionicons name="book-outline" size={22} color={colors.primary} style={{ marginRight: 8 }} />
-                <Text style={styles.modalTitle}>App Tutorial & Guide</Text>
+                <HeadingText level={2} style={styles.modalTitle}>App Tutorial & Guide</HeadingText>
               </View>
               <TouchableOpacity onPress={() => setTutorialModalVisible(false)}>
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
@@ -2338,9 +2339,9 @@ export default function SettingsScreen() {
                       </View>
                     )}
 
-                    <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.textPrimary, textAlign: 'center', marginBottom: 8 }}>
+                    <HeadingText level={3} style={{ fontSize: 18, fontWeight: 'bold', color: colors.textPrimary, textAlign: 'center', marginBottom: 8 }}>
                       {currentItem.title}
-                    </Text>
+                    </HeadingText>
 
                     <Text style={{ fontSize: 13.5, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, paddingHorizontal: 8 }}>
                       {currentItem.description}

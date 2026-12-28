@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getThemeColors, AppColors } from '../utils/theme';
+import HeadingText from './HeadingText';
 
 interface MonthPickerModalProps {
   visible: boolean;
@@ -77,9 +78,9 @@ export default function MonthPickerModal({
               {/* Header */}
               <View style={[styles.header, { backgroundColor: AppColors.primaryDark }]}>
                 <Text style={styles.headerSubtitle}>SELECT SETTLEMENT MONTH</Text>
-                <Text style={styles.headerTitle}>
+                <HeadingText level={2} style={styles.headerTitle}>
                   {MONTH_NAMES[selectedDate.getMonth()]} {selectedDate.getFullYear()}
-                </Text>
+                </HeadingText>
               </View>
 
               {/* Year Navigation */}

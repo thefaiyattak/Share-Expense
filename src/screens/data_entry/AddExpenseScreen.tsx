@@ -23,6 +23,7 @@ import { getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { MealCategory } from '../../models/types';
+import HeadingText from '../../components/HeadingText';
 
 interface ItemEntry {
   name: string;
@@ -221,9 +222,9 @@ export default function AddExpenseScreen() {
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
             <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
           </TouchableOpacity>
-          <Text style={styles.appBarTitle}>
+          <HeadingText level={1} style={styles.appBarTitle}>
             Add {category.charAt(0).toUpperCase() + category.slice(1)} Expense
-          </Text>
+          </HeadingText>
           <View style={{ width: 24 }} />
         </View>
 
@@ -245,7 +246,7 @@ export default function AddExpenseScreen() {
         {items.map((item, i) => (
           <View key={i} style={styles.itemCard}>
             <View style={styles.itemHeader}>
-              <Text style={styles.itemTitle}>Item {i + 1}</Text>
+              <HeadingText level={2} style={styles.itemTitle}>Item {i + 1}</HeadingText>
               {items.length > 1 && (
                 <TouchableOpacity onPress={() => removeItemRow(i)}>
                   <Ionicons name="close-circle-outline" size={20} color={colors.error} />
@@ -320,7 +321,7 @@ export default function AddExpenseScreen() {
             <View style={styles.splitSectionHeader}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Ionicons name="people-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} />
-                <Text style={styles.splitSectionTitle}>Split Expense Among</Text>
+                <HeadingText level={2} style={styles.splitSectionTitle}>Split Expense Among</HeadingText>
               </View>
               <TouchableOpacity onPress={toggleAllMembers} style={styles.selectAllBtn}>
                 <Text style={styles.selectAllText}>

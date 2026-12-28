@@ -10,6 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { getThemeColors, AppColors } from '../utils/theme';
 import { useStore } from '../store/useStore';
+import HeadingText from './HeadingText';
 
 interface AppDatePickerModalProps {
   visible: boolean;
@@ -107,9 +108,9 @@ export default function AppDatePickerModal({
               {/* Green Header */}
               <View style={[styles.header, { backgroundColor: AppColors.primaryDark }]}>
                 <Text style={styles.headerYear}>{selectedDate.getFullYear()}</Text>
-                <Text style={styles.headerDateText}>
+                <HeadingText level={2} style={styles.headerDateText}>
                   {dayFormatter.format(selectedDate)}
-                </Text>
+                </HeadingText>
               </View>
 
               {/* Month Selector Row */}
