@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { GlobalLoader } from '../../components/GlobalLoader';
 import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from '../../components/AccessibleModal';
+import HeadingText from '../../components/HeadingText';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental && !(globalThis as any).nativeFabricUIManager && !(globalThis as any).__turboModuleProxy) {
   try {
@@ -699,7 +700,7 @@ export default function UserDetailScreen() {
           </View>
           <View style={styles.headerTextCol}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text style={styles.userNameCompact} numberOfLines={1}>{userName}</Text>
+              <HeadingText level={1} style={styles.userNameCompact} numberOfLines={1}>{userName}</HeadingText>
               {userMemberObj && (
                 <View style={{
                   paddingHorizontal: 6,
@@ -922,7 +923,7 @@ export default function UserDetailScreen() {
 
         {/* Category Breakdown */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Category breakdown</Text>
+          <HeadingText level={2} style={styles.sectionTitle}>Category breakdown</HeadingText>
           {(() => {
             const catItems = Object.entries(categoryTotals).map(([cat, amount]) => ({ id: cat, amount }));
             const catPctMap = calculateIntegerPercentages(catItems, c => c.amount);
@@ -945,7 +946,7 @@ export default function UserDetailScreen() {
 
         {/* Wallet usage Gauge */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Wallet usage</Text>
+          <HeadingText level={2} style={styles.sectionTitle}>Wallet usage</HeadingText>
           <Text style={{ fontSize: 11, color: colors.textSecondary, marginBottom: 8, fontWeight: '500' }}>Tap gauge rows to inspect details</Text>
           <View style={styles.gaugeContainer}>
             <View style={styles.gaugeSvg}>
@@ -1060,7 +1061,7 @@ export default function UserDetailScreen() {
 
         {/* Expense History Section (Switchable User vs Team Expenses) */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Expense History</Text>
+          <HeadingText level={2} style={styles.sectionTitle}>Expense History</HeadingText>
 
           {/* Segmented Switch Menu */}
           <AccessibleTabBar
@@ -1550,9 +1551,9 @@ export default function UserDetailScreen() {
             {/* Member Selection for Split */}
             {members.length > 0 && (
               <View style={{ width: '100%', marginVertical: 10 }}>
-                <Text style={{ fontSize: 12, fontWeight: 'bold', color: colors.textPrimary, marginBottom: 6 }}>
+                <HeadingText level={3} style={{ fontSize: 12, fontWeight: 'bold', color: colors.textPrimary, marginBottom: 6 }}>
                   Split Expense Among ({editSplitUserIds.length}/{members.length}):
-                </Text>
+                </HeadingText>
                 <View style={{ gap: 6, maxHeight: 150 }}>
                   <ScrollView nestedScrollEnabled style={{ maxHeight: 140 }}>
                     {members.map((m) => {

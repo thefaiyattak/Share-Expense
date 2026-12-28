@@ -261,10 +261,13 @@ export const AccessibleModal: React.FC<AccessibleModalProps> = ({
 export interface AccessibleModalHeadingProps extends TextProps {
   /** Visually hides the heading while keeping it exposed to assistive technologies. */
   visuallyHidden?: boolean;
+  /** Semantic heading level for web ARIA exposure (defaults to 2 for dialog titles). */
+  level?: 1 | 2 | 3;
 }
 
 export const AccessibleModalHeading: React.FC<AccessibleModalHeadingProps> = ({
   visuallyHidden = false,
+  level = 2,
   style,
   nativeID,
   children,
@@ -279,8 +282,14 @@ export const AccessibleModalHeading: React.FC<AccessibleModalHeadingProps> = ({
     [modalContext]
   );
 
+  const webHeadingProps =
+    Platform.OS === 'web'
+      ? ({ role: 'heading', 'aria-level': level } as Partial<TextProps>)
+      : {};
+
   return (
     <Text
+      {...webHeadingProps}
       {...textProps}
       ref={handleRef}
       nativeID={nativeID ?? modalContext?.headingId}

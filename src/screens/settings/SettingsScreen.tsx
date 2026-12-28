@@ -33,6 +33,7 @@ import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
 import { defaultTutorialsList } from '../../components/AppTutorialModal';
 import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from '../../components/AccessibleModal';
 import { IconButton, AccessibleSwitchRow } from '../../components/ui';
+import HeadingText from '../../components/HeadingText';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
 
@@ -1177,11 +1178,11 @@ export default function SettingsScreen() {
           />
         }
       >
-        <Text style={styles.screenHeader}>Profile & Settings</Text>
+        <HeadingText level={1} style={styles.screenHeader}>Profile & Settings</HeadingText>
 
         {/* Profile & Account Hero Section */}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <Text style={[styles.sectionHeaderLabel, { marginBottom: 0 }]}>Profile & Account</Text>
+          <HeadingText level={2} style={[styles.sectionHeaderLabel, { marginBottom: 0 }]}>Profile & Account</HeadingText>
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Edit profile"
@@ -1259,13 +1260,13 @@ export default function SettingsScreen() {
         </TouchableOpacity>
 
         {/* Groups Settings sub-menu */}
-        <Text style={styles.sectionHeaderLabel}>Groups Settings</Text>
+        <HeadingText level={2} style={styles.sectionHeaderLabel}>Groups Settings</HeadingText>
         <View style={styles.sectionContent}>
           {renderItem('people-outline', 'Groups', () => setGroupsModalVisible(true))}
         </View>
 
         {/* Preferences */}
-        <Text style={styles.sectionHeaderLabel}>Preferences</Text>
+        <HeadingText level={2} style={styles.sectionHeaderLabel}>Preferences</HeadingText>
         <View style={styles.sectionContent}>
           {renderItem('cash-outline', `Currency (${displayCurrency})`, () => setCurrencyModalVisible(true))}
           <AccessibleSwitchRow
@@ -1286,7 +1287,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* Security */}
-        <Text style={styles.sectionHeaderLabel}>Security</Text>
+        <HeadingText level={2} style={styles.sectionHeaderLabel}>Security</HeadingText>
         <View style={styles.sectionContent}>
           {renderItem('lock-closed-outline', 'Forget / Change Password', () => {
             setSecurityModalVisible(true);
@@ -1294,7 +1295,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* Tutorial & Guide */}
-        <Text style={styles.sectionHeaderLabel}>Tutorial & Guide</Text>
+        <HeadingText level={2} style={styles.sectionHeaderLabel}>Tutorial & Guide</HeadingText>
         <View style={styles.sectionContent}>
           {renderItem('book-outline', 'App Tutorial & Guides', () => {
             setActiveTutorialIndex(0);
@@ -1303,7 +1304,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* About App */}
-        <Text style={styles.sectionHeaderLabel}>About</Text>
+        <HeadingText level={2} style={styles.sectionHeaderLabel}>About</HeadingText>
         <View style={styles.sectionContent}>
           {renderItem('information-circle-outline', 'About app', () => {
             setAboutModalVisible(true);
@@ -1442,9 +1443,9 @@ export default function SettingsScreen() {
                   {/* Currently Active Group Section */}
                   {activeGroup && (
                     <View style={{ marginBottom: 14 }}>
-                      <Text style={[styles.sectionHeaderLabel, { fontSize: 11, letterSpacing: 0.8, color: colors.primary }]}>
+                      <HeadingText level={3} style={[styles.sectionHeaderLabel, { fontSize: 11, letterSpacing: 0.8, color: colors.primary }]}>
                         CURRENTLY ACTIVE GROUP
-                      </Text>
+                      </HeadingText>
                       {(() => {
                         const team = activeGroup;
                         const isAdmin = (team.role || '').toLowerCase() === 'admin';
@@ -1531,9 +1532,9 @@ export default function SettingsScreen() {
                   {/* Admin Groups Category Section */}
                   {otherAdminGroups.length > 0 && (
                     <View style={{ marginBottom: 14 }}>
-                      <Text style={[styles.sectionHeaderLabel, { fontSize: 11, letterSpacing: 0.8 }]}>
+                      <HeadingText level={3} style={[styles.sectionHeaderLabel, { fontSize: 11, letterSpacing: 0.8 }]}>
                         ADMIN GROUPS ({otherAdminGroups.length})
-                      </Text>
+                      </HeadingText>
                       {otherAdminGroups.map((team) => (
                         <View
                           key={team.teamId}
@@ -1605,9 +1606,9 @@ export default function SettingsScreen() {
                   {/* Member Groups Category Section */}
                   {otherMemberGroups.length > 0 && (
                     <View style={{ marginBottom: 14 }}>
-                      <Text style={[styles.sectionHeaderLabel, { fontSize: 11, letterSpacing: 0.8 }]}>
+                      <HeadingText level={3} style={[styles.sectionHeaderLabel, { fontSize: 11, letterSpacing: 0.8 }]}>
                         MEMBER GROUPS ({otherMemberGroups.length})
-                      </Text>
+                      </HeadingText>
                       {otherMemberGroups.map((team) => (
                         <View
                           key={team.teamId}
@@ -2026,7 +2027,7 @@ export default function SettingsScreen() {
 
               {/* Group renaming */}
               <View style={styles.editorSection}>
-                <Text style={styles.editorSecTitle}>Group Name</Text>
+                <HeadingText level={3} style={styles.editorSecTitle}>Group Name</HeadingText>
                 <View style={styles.row}>
                   <TextInput
                     style={[styles.modalInput, { flex: 1, marginBottom: 0, marginRight: 8 }]}
@@ -2092,7 +2093,7 @@ export default function SettingsScreen() {
 
               {/* Add member to group */}
               <View style={styles.editorSection}>
-                <Text style={styles.editorSecTitle}>Add New Member</Text>
+                <HeadingText level={3} style={styles.editorSecTitle}>Add New Member</HeadingText>
                 <TextInput
                   style={[styles.modalInput, { marginBottom: 8 }]}
                   placeholder="Full Name"
@@ -2118,7 +2119,7 @@ export default function SettingsScreen() {
 
               {/* Members list */}
               <View style={styles.editorSection}>
-                <Text style={styles.editorSecTitle}>Group Members ({groupMembers.length})</Text>
+                <HeadingText level={3} style={styles.editorSecTitle}>Group Members ({groupMembers.length})</HeadingText>
                 {groupMembers.map((m) => {
                   let displayName = m.name;
                   if (m.deleted && m.deleteAt) {
@@ -2812,9 +2813,9 @@ export default function SettingsScreen() {
                       </View>
                     )}
 
-                    <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.textPrimary, textAlign: 'center', marginBottom: 8 }}>
+                    <HeadingText level={3} style={{ fontSize: 18, fontWeight: 'bold', color: colors.textPrimary, textAlign: 'center', marginBottom: 8 }}>
                       {currentItem.title}
-                    </Text>
+                    </HeadingText>
 
                     <Text style={{ fontSize: 13.5, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, paddingHorizontal: 8 }}>
                       {currentItem.description}

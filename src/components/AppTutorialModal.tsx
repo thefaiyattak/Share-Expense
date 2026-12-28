@@ -14,6 +14,7 @@ import { useStore } from '../store/useStore';
 import { createThemedStyles, getThemeColors } from '../utils/theme';
 import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from './AccessibleModal';
 import { IconButton } from './ui';
+import HeadingText from './HeadingText';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
 
@@ -255,9 +256,9 @@ export default function AppTutorialModal({
                       </View>
                     )}
 
-                    <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.textPrimary, textAlign: 'center', marginBottom: 8 }}>
+                    <HeadingText level={3} style={{ fontSize: 18, fontWeight: 'bold', color: colors.textPrimary, textAlign: 'center', marginBottom: 8 }}>
                       {currentItem.title}
-                    </Text>
+                    </HeadingText>
 
                     <Text style={{ fontSize: 13.5, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, paddingHorizontal: 8 }}>
                       {currentItem.description}

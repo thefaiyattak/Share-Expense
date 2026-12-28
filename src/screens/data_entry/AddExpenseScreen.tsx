@@ -25,6 +25,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { MealCategory } from '../../models/types';
 import { IconButton, AccessibleCheckRow } from '../../components/ui';
+import HeadingText from '../../components/HeadingText';
 
 interface ItemEntry {
   name: string;
@@ -239,9 +240,9 @@ export default function AddExpenseScreen() {
             onPress={() => navigation.goBack()}
             style={styles.backBtn}
           />
-          <Text style={styles.appBarTitle}>
+          <HeadingText level={1} style={styles.appBarTitle}>
             Add {category.charAt(0).toUpperCase() + category.slice(1)} Expense
-          </Text>
+          </HeadingText>
           <View style={{ width: 24 }} />
         </View>
 
@@ -263,7 +264,7 @@ export default function AddExpenseScreen() {
         {items.map((item, i) => (
           <View key={i} style={styles.itemCard}>
             <View style={styles.itemHeader}>
-              <Text style={styles.itemTitle}>Item {i + 1}</Text>
+              <HeadingText level={2} style={styles.itemTitle}>Item {i + 1}</HeadingText>
               {items.length > 1 && (
                 <IconButton
                   accessibilityLabel={`Remove item ${i + 1}`}
@@ -349,7 +350,7 @@ export default function AddExpenseScreen() {
             <View style={styles.splitSectionHeader}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Ionicons name="people-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} accessible={false} importantForAccessibility="no-hide-descendants" />
-                <Text style={styles.splitSectionTitle}>Split Expense Among</Text>
+                <HeadingText level={2} style={styles.splitSectionTitle}>Split Expense Among</HeadingText>
               </View>
               <TouchableOpacity
                 accessibilityRole="button"

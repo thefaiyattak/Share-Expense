@@ -21,6 +21,7 @@ import { expenseService } from '../services/expenseService';
 import { Expense, AppUser, PersonalLoan } from '../models/types';
 import MonthPickerModal from './MonthPickerModal';
 import AppDatePickerModal from './AppDatePickerModal';
+import HeadingText from './HeadingText';
 import { loanService } from '../services/loanService';
 import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from './AccessibleModal';
 import { IconButton, AccessibleTabBar } from './ui';
@@ -467,7 +468,7 @@ export default function SettlementModal({
 
                 {/* Section Header */}
                 <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.sectionTitle}>Settlement & Refund Details</Text>
+                  <HeadingText level={3} style={styles.sectionTitle}>Settlement & Refund Details</HeadingText>
                   <Text style={styles.sectionMemberCount}>{settlement.poolRefunds.length} members</Text>
                 </View>
 
@@ -595,7 +596,7 @@ export default function SettlementModal({
 
                 {/* Transactions List */}
                 <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.sectionTitle}>Optimized Settle Transfers</Text>
+                  <HeadingText level={3} style={styles.sectionTitle}>Optimized Settle Transfers</HeadingText>
                 </View>
 
                 {combinedP2PTransactions.length === 0 ? (

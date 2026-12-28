@@ -42,6 +42,7 @@ import { GlobalLoader } from '../../components/GlobalLoader';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
 import AppTutorialModal from '../../components/AppTutorialModal';
 import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from '../../components/AccessibleModal';
+import HeadingText from '../../components/HeadingText';
 import LoanModal from '../../components/LoanModal';
 import { loanService } from '../../services/loanService';
 import { PersonalLoan, Expense } from '../../models/types';
@@ -1319,7 +1320,7 @@ export default function DashboardTab() {
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
             <Text style={styles.greetingText}>Good {getGreeting()}!</Text>
-            <Text style={styles.userName}>{currentAppUser?.name || 'User'}</Text>
+            <HeadingText level={1} style={styles.userName}>{currentAppUser?.name || 'User'}</HeadingText>
             
             {/* Active Group Name & Role below name (Clickable Dropdown Trigger) */}
             <TouchableOpacity 
@@ -1383,7 +1384,7 @@ export default function DashboardTab() {
         {!currentAppUser?.teamId && (
           <View style={styles.workspaceBanner}>
             <View style={styles.bannerTextCol}>
-              <Text style={styles.bannerTitle}>Personal Expenses</Text>
+              <HeadingText level={2} style={styles.bannerTitle}>Personal Expenses</HeadingText>
               <Text style={styles.bannerDesc}>You are currently tracking personal expenses. Create or join a group to share splits.</Text>
             </View>
             <View style={styles.bannerActionsCol}>
@@ -1561,7 +1562,7 @@ export default function DashboardTab() {
 
         {/* Categories list */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Daily Breakdown</Text>
+          <HeadingText level={2} style={styles.sectionTitle}>Daily Breakdown</HeadingText>
           {selectedDateTotal > 0 && (
             <View style={styles.dailyTotalBadge}>
               <Text style={styles.dailyTotalBadgeText}>Total: {formatAmount(selectedDateTotal)}</Text>
@@ -2442,9 +2443,9 @@ export default function DashboardTab() {
 
             {members.length > 0 && (
               <View style={{ width: '100%', marginVertical: 10 }}>
-                <Text style={{ fontSize: 12, fontWeight: 'bold', color: colors.textPrimary, marginBottom: 8 }}>
+                <HeadingText level={3} style={{ fontSize: 12, fontWeight: 'bold', color: colors.textPrimary, marginBottom: 8 }}>
                   Include Members in Split ({editSplitUserIds.length}/{members.length}):
-                </Text>
+                </HeadingText>
                 <ScrollView nestedScrollEnabled style={{ maxHeight: 200, width: '100%' }}>
                   {members.map((m) => {
                     const isSelected = editSplitUserIds.includes(m.id);
@@ -2583,9 +2584,9 @@ export default function DashboardTab() {
               </View>
 
               {/* Title */}
-              <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.textPrimary, textAlign: 'center', marginBottom: 6 }}>
+              <HeadingText level={3} style={{ fontSize: 18, fontWeight: 'bold', color: colors.textPrimary, textAlign: 'center', marginBottom: 6 }}>
                 01. Understand Your Dashboard
-              </Text>
+              </HeadingText>
 
               {/* Description */}
               <Text style={{ fontSize: 13, color: colors.textSecondary, textAlign: 'center', lineHeight: 19, marginBottom: 16, paddingHorizontal: 4 }}>

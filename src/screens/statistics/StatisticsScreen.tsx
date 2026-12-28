@@ -34,6 +34,7 @@ import {
   parseDate,
 } from './statisticsAggregation';
 import { AccessibleTabBar } from '../../components/ui';
+import HeadingText from '../../components/HeadingText';
 
 const AMOUNT_FORMATTER = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
 
@@ -269,7 +270,7 @@ export default function StatisticsScreen() {
       <View style={styles.chartCard}>
         <View style={styles.cardHeaderRow}>
           <View>
-            <Text style={styles.chartTitle}>Category breakdown</Text>
+            <HeadingText level={2} style={styles.chartTitle}>Category breakdown</HeadingText>
             <Text style={styles.chartSubHint}>Tap segments or items to inspect</Text>
           </View>
           <View style={styles.headerIconBadge}>
@@ -387,7 +388,7 @@ export default function StatisticsScreen() {
       <View style={styles.chartCard}>
         <View style={styles.cardHeaderRow}>
           <View>
-            <Text style={styles.chartTitle}>{chartTitleText}</Text>
+            <HeadingText level={2} style={styles.chartTitle}>{chartTitleText}</HeadingText>
             <Text style={styles.chartSubHint}>Touch or tap graph to inspect daily breakdown</Text>
           </View>
           <View style={styles.headerIconBadge}>
@@ -565,9 +566,9 @@ export default function StatisticsScreen() {
               return (
                 <View style={styles.calloutItemsContainer}>
                   <View style={styles.calloutDivider} />
-                  <Text style={styles.calloutItemsHeader}>
+                  <HeadingText level={3} style={styles.calloutItemsHeader}>
                     Purchased Items ({selectedDayExpenses.length}):
-                  </Text>
+                  </HeadingText>
                   {selectedDayExpenses.map((exp, idx) => {
                     const itemTotal = getExpenseTotal(exp);
                     return (
@@ -612,7 +613,7 @@ export default function StatisticsScreen() {
       >
         {/* Modern Header */}
         <View style={styles.headerBar}>
-          <Text style={styles.screenHeader}>Statistics</Text>
+          <HeadingText level={1} style={styles.screenHeader}>Statistics</HeadingText>
           <View style={styles.headerBadge}>
             <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary, marginRight: 5 }} />
             <Text style={styles.headerBadgeText}>REAL-TIME</Text>
@@ -747,7 +748,7 @@ export default function StatisticsScreen() {
           <View style={styles.chartCard}>
             <View style={styles.cardHeaderRow}>
               <View>
-                <Text style={styles.chartTitle}>Spending by members</Text>
+                <HeadingText level={2} style={styles.chartTitle}>Spending by members</HeadingText>
                 <Text style={styles.chartSubHint}>Individual member spending totals</Text>
               </View>
               <View style={styles.headerIconBadge}>
