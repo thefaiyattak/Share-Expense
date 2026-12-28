@@ -10,11 +10,12 @@ import {
   Platform,
   TextInput,
   ActivityIndicator,
-  Image,
   RefreshControl,
   KeyboardAvoidingView,
   Keyboard
 } from 'react-native';
+import { AccessibleImage } from '../../components/AccessibleImage';
+import { AccessibleAvatar } from '../../components/AccessibleAvatar';
 import { GlobalLoader } from '../../components/GlobalLoader';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
@@ -1206,7 +1207,7 @@ export default function SettingsScreen() {
             {/* Avatar Ring */}
             <View style={[styles.avatarRing, { borderColor: editAvatarColor || colors.primary }]}>
               {profileImageUri ? (
-                <Image source={{ uri: profileImageUri }} style={styles.avatarHeroImg} />
+                <AccessibleAvatar source={{ uri: profileImageUri }} imageStyle={styles.avatarHeroImg} />
               ) : (
                 <View style={[styles.avatarHeroPlaceholder, { backgroundColor: editAvatarColor || colors.primary }]}>
                   <Text style={styles.avatarHeroText}>{initials}</Text>
@@ -1471,7 +1472,7 @@ export default function SettingsScreen() {
                               }}
                             >
                               {team.groupImageUrl ? (
-                                <Image source={{ uri: team.groupImageUrl }} style={styles.groupRowImg} />
+                                <AccessibleAvatar source={{ uri: team.groupImageUrl }} imageStyle={styles.groupRowImg} />
                               ) : (
                                 <View style={[styles.groupRowImgPlaceholder, { backgroundColor: colors.primary }]}>
                                   <Ionicons name="people" size={18} color="#FFFFFF" accessible={false} importantForAccessibility="no-hide-descendants" />
@@ -1553,7 +1554,7 @@ export default function SettingsScreen() {
                             }}
                           >
                             {team.groupImageUrl ? (
-                              <Image source={{ uri: team.groupImageUrl }} style={styles.groupRowImg} />
+                              <AccessibleAvatar source={{ uri: team.groupImageUrl }} imageStyle={styles.groupRowImg} />
                             ) : (
                               <View style={[styles.groupRowImgPlaceholder, { backgroundColor: colors.primary }]}>
                                 <Ionicons name="people" size={18} color="#FFFFFF" accessible={false} importantForAccessibility="no-hide-descendants" />
@@ -1626,7 +1627,7 @@ export default function SettingsScreen() {
                             }}
                           >
                             {team.groupImageUrl ? (
-                              <Image source={{ uri: team.groupImageUrl }} style={styles.groupRowImg} />
+                              <AccessibleAvatar source={{ uri: team.groupImageUrl }} imageStyle={styles.groupRowImg} />
                             ) : (
                               <View style={[styles.groupRowImgPlaceholder, { backgroundColor: colors.primary }]}>
                                 <Ionicons name="people" size={18} color="#FFFFFF" accessible={false} importantForAccessibility="no-hide-descendants" />
@@ -1710,23 +1711,26 @@ export default function SettingsScreen() {
             <ScrollView style={{ width: '100%' }} contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
               {/* Profile Image & Preset Colors */}
               <View style={styles.profileImagePickerContainer}>
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel="Upload profile picture"
+                <AccessibleAvatar
                   onPress={handleProfileImageOptions}
-                  style={styles.profileImageBtn}
-                >
-                  {profileImageUri ? (
-                    <Image source={{ uri: profileImageUri }} style={styles.profileModalImg} />
-                  ) : (
+                  containerStyle={styles.profileImageBtn}
+                  uri={profileImageUri}
+                  imageStyle={styles.profileModalImg}
+                  accessibilityLabel={
+                    profileImageUri ? 'Change profile picture' : 'Upload profile picture'
+                  }
+                  accessibilityHint="Opens options to choose or take a profile picture"
+                  fallback={
                     <View style={[styles.profileModalPlaceholder, { backgroundColor: editAvatarColor || colors.primary }]}>
                       <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#FFFFFF' }}>{initials}</Text>
                     </View>
-                  )}
-                  <View style={styles.editImgBadge}>
-                    <Ionicons name="camera" size={12} color="#FFFFFF" accessible={false} importantForAccessibility="no-hide-descendants" />
-                  </View>
-                </TouchableOpacity>
+                  }
+                  badge={
+                    <View style={styles.editImgBadge}>
+                      <Ionicons name="camera" size={12} color="#FFFFFF" accessible={false} importantForAccessibility="no-hide-descendants" />
+                    </View>
+                  }
+                />
                 <Text style={styles.profilePickerText}>Tap to upload profile picture</Text>
                 {Boolean(profileImageUri) && (
                   <TouchableOpacity
@@ -1995,23 +1999,28 @@ export default function SettingsScreen() {
 
               {/* Group Image Picker Option */}
               <View style={styles.groupImagePickerWrapper}>
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel="Set group image"
+                <AccessibleAvatar
                   onPress={handleGroupImageOptions}
-                  style={styles.groupImageBtn}
-                >
-                  {selectedGroup?.groupImageUrl ? (
-                    <Image source={{ uri: selectedGroup.groupImageUrl }} style={styles.groupModalImg} />
-                  ) : (
+                  containerStyle={styles.groupImageBtn}
+                  uri={selectedGroup?.groupImageUrl}
+                  imageStyle={styles.groupModalImg}
+                  accessibilityLabel={
+                    selectedGroup?.groupImageUrl
+                      ? `Change ${selectedGroup.teamName} group picture`
+                      : `Set ${selectedGroup?.teamName || 'group'} picture`
+                  }
+                  accessibilityHint="Opens options to choose or take a group picture"
+                  fallback={
                     <View style={styles.groupModalPlaceholder}>
                       <Ionicons name="camera" size={32} color="#FFFFFF" accessible={false} importantForAccessibility="no-hide-descendants" />
                     </View>
-                  )}
-                  <View style={styles.editImgBadge}>
-                    <Ionicons name="pencil" size={12} color="#FFFFFF" accessible={false} importantForAccessibility="no-hide-descendants" />
-                  </View>
-                </TouchableOpacity>
+                  }
+                  badge={
+                    <View style={styles.editImgBadge}>
+                      <Ionicons name="pencil" size={12} color="#FFFFFF" accessible={false} importantForAccessibility="no-hide-descendants" />
+                    </View>
+                  }
+                />
                 <Text style={styles.groupImagePickerText}>Tap to set group image</Text>
                 {Boolean(selectedGroup?.groupImageUrl) && (
                   <TouchableOpacity
@@ -2311,8 +2320,9 @@ export default function SettingsScreen() {
               borderWidth: 1,
               borderColor: colors.primary + '30'
             }}>
-              <Image
+              <AccessibleImage
                 source={require('../../../assets/icon.png')}
+                decorative={true}
                 style={{ width: 44, height: 44, borderRadius: 12 }}
               />
             </View>
@@ -2789,7 +2799,12 @@ export default function SettingsScreen() {
                           onPress={() => setFullScreenImageSource(itemImgSrc)}
                           style={{ width: '100%', height: 380, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.surface, marginBottom: 14 }}
                         >
-                          <Image source={itemImgSrc} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+                          <AccessibleImage
+                            source={itemImgSrc}
+                            alt={`Tutorial screenshot: ${currentItem.title}`}
+                            style={{ width: '100%', height: '100%' }}
+                            resizeMode="contain"
+                          />
                           <View style={{ position: 'absolute', bottom: 8, right: 8, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, flexDirection: 'row', alignItems: 'center' }}>
                             <Ionicons name="expand-outline" size={14} color="#FFFFFF" style={{ marginRight: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                             <Text style={{ fontSize: 11, color: '#FFFFFF', fontWeight: '600' }}>Tap to expand</Text>
@@ -2913,7 +2928,16 @@ export default function SettingsScreen() {
             onPress={() => setFullScreenImageSource(null)}
           />
           {fullScreenImageSource && (
-            <Image source={fullScreenImageSource} style={{ width: '100%', height: '90%' }} resizeMode="contain" />
+            <AccessibleImage
+              source={fullScreenImageSource}
+              alt={
+                combinedTutorials[activeTutorialIndex]?.title
+                  ? `Full screen tutorial screenshot: ${combinedTutorials[activeTutorialIndex].title}`
+                  : 'Full screen tutorial screenshot'
+              }
+              style={{ width: '100%', height: '90%' }}
+              resizeMode="contain"
+            />
           )}
         </View>
       </AccessibleModal>

@@ -7,11 +7,11 @@ import {
   TouchableOpacity, 
   ScrollView, 
   Alert,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Keyboard
 } from 'react-native';
+import { AccessibleImage } from '../../components/AccessibleImage';
 import { GlobalLoader } from '../../components/GlobalLoader';
 import { BusyButton } from '../../components/BusyButton';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -323,7 +323,15 @@ export default function AddExpenseScreen() {
               onPress={() => handlePickReceipt(i)}
             >
               {item.receiptUri ? (
-                <Image source={{ uri: item.receiptUri }} style={styles.receiptImage} />
+                <AccessibleImage
+                  source={{ uri: item.receiptUri }}
+                  alt={
+                    item.name.trim()
+                      ? `Attached receipt for ${item.name.trim()}`
+                      : `Attached receipt for item ${i + 1}`
+                  }
+                  style={styles.receiptImage}
+                />
               ) : (
                 <View style={styles.receiptPlaceholder}>
                   <Ionicons name="camera-outline" size={20} color={colors.textTertiary} accessible={false} importantForAccessibility="no-hide-descendants" />

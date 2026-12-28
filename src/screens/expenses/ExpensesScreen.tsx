@@ -9,12 +9,13 @@ import {
   Share, 
   TextInput,
   RefreshControl,
-  Image,
   LayoutAnimation,
   Platform,
   UIManager,
   KeyboardAvoidingView
 } from 'react-native';
+import { AccessibleAvatar } from '../../components/AccessibleAvatar';
+import { AccessibleChartContainer } from '../../components/AccessibleChartContainer';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
@@ -442,6 +443,13 @@ export default function ExpensesScreen() {
     const selectedSpent = selectedMember ? (memberSpentMap[selectedMember.id] || 0) : 0;
     const selectedPct = selectedMember ? (memberPctMap[selectedMember.id] || 0) : 0;
 
+    const memberSummaryParts = members
+      .filter(m => (memberSpentMap[m.id] || 0) > 0)
+      .map(m => `${m.name} ${formatAmount(memberSpentMap[m.id] || 0)} (${memberPctMap[m.id] || 0}%)`);
+    const memberChartSummary = selectedMember
+      ? `Spending distribution chart. Selected: ${selectedMember.name}, ${formatAmount(selectedSpent)}, ${selectedPct}% of ${formatAmount(totalSpent)} total.`
+      : `Spending distribution chart. Total team spending ${formatAmount(totalSpent)}.${memberSummaryParts.length > 0 ? ` ${memberSummaryParts.join(', ')}.` : ''}`;
+
     return (
       <View style={styles.chartCard}>
         <View style={styles.cardHeaderRow}>
@@ -456,7 +464,12 @@ export default function ExpensesScreen() {
 
         <View style={[styles.chartContent, isLargeText && styles.chartContentLargeText]}>
           <View style={[styles.pieContainer, isLargeText && styles.pieContainerLargeText]}>
-            <View style={{ position: 'relative', width: 120, height: 120, alignItems: 'center', justifyContent: 'center' }}>
+            <AccessibleChartContainer
+              mode="summary"
+              summaryLabel={memberChartSummary}
+              style={{ position: 'relative', width: 120, height: 120, alignItems: 'center', justifyContent: 'center' }}
+              contentStyle={{ position: 'relative', width: 120, height: 120, alignItems: 'center', justifyContent: 'center' }}
+            >
               <Svg height="120" width="120" viewBox="0 0 100 100">
                 <G transform="rotate(-90, 50, 50)">
                   {members.map((m, idx) => {
@@ -496,7 +509,7 @@ export default function ExpensesScreen() {
                   <Text style={styles.donutCenterVal} numberOfLines={1}>{formatAmount(selectedMember ? selectedSpent : totalSpent)}</Text>
                 </View>
               )}
-            </View>
+            </AccessibleChartContainer>
 
             {isLargeText && (
               <View style={styles.donutSummaryBlock}>
@@ -508,6 +521,7 @@ export default function ExpensesScreen() {
 
           <View style={[styles.chartLegend, isLargeText && styles.chartLegendLargeText]}>
             {members.map((m, idx) => {
+              const memberSpent = memberSpentMap[m.id] || 0;
               const pct = memberPctMap[m.id] || 0;
               const colorPalette = [colors.primary, colors.warning, colors.info, colors.error, colors.categories.dinner];
               const color = colorPalette[idx % colorPalette.length];
@@ -521,6 +535,10 @@ export default function ExpensesScreen() {
                   accessibilityState={{ selected: isSelected }}
                   style={[styles.legendRow, isSelected && { backgroundColor: color + '14', borderRadius: 8, paddingHorizontal: 6 }]}
                   onPress={() => toggleMemberSelection(m.id)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={`${m.name}, ${formatAmount(memberSpent)}, ${pct}% of total spending`}
+                  accessibilityHint={isSelected ? 'Double tap to clear member selection' : 'Double tap to inspect member spending'}
                 >
                   <View style={[styles.legendDot, { backgroundColor: color }]} />
                   <Text style={[styles.legendText, isSelected && { fontWeight: 'bold', color }]} numberOfLines={isLargeText ? undefined : 1}>{m.name}</Text>
@@ -796,7 +814,7 @@ export default function ExpensesScreen() {
               <View style={styles.memberMainRow}>
                 <View style={[styles.avatar, { backgroundColor: avatarBg, overflow: 'hidden' }]}>
                   {m.profileImageUrl ? (
-                    <Image source={{ uri: m.profileImageUrl }} style={{ width: '100%', height: '100%', borderRadius: 20 }} />
+                    <AccessibleAvatar source={{ uri: m.profileImageUrl }} imageStyle={{ width: '100%', height: '100%', borderRadius: 20 }} />
                   ) : (
                     <Text style={[styles.avatarText, { color: avatarText }]}>{initials}</Text>
                   )}

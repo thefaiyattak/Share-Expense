@@ -14,10 +14,11 @@ import {
   KeyboardAvoidingView,
   Platform,
   Keyboard,
-  Image,
   UIManager,
   LayoutAnimation
 } from 'react-native';
+import { AccessibleImage } from '../../components/AccessibleImage';
+import { AccessibleChartContainer } from '../../components/AccessibleChartContainer';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
@@ -1434,7 +1435,18 @@ export default function DashboardTab() {
                 <Text style={styles.progressValue}>{formatAmount(totalSpending)}</Text>
                 <Text style={styles.progressPeriod}>This month (Target: {formatAmount(targetLimit)})</Text>
               </View>
-              <View style={styles.progressCircleContainer}>
+              <AccessibleChartContainer
+                mode="progressbar"
+                style={styles.progressCircleContainer}
+                contentStyle={{ position: 'relative', alignItems: 'center', justifyContent: 'center' }}
+                summaryLabel={`Monthly spending target progress: ${spendingPercentage}% used, ${formatAmount(totalSpending)} spent of ${formatAmount(targetLimit)} target`}
+                accessibilityValue={{
+                  min: 0,
+                  max: 100,
+                  now: spendingPercentage,
+                  text: `${spendingPercentage}%`,
+                }}
+              >
                 <Svg height="64" width="64" viewBox="0 0 64 64">
                   <Circle
                     cx="32"
@@ -1460,7 +1472,7 @@ export default function DashboardTab() {
                 <View style={styles.progressCircleOverlay}>
                   <Text style={styles.progressPctText}>{spendingPercentage}%</Text>
                 </View>
-              </View>
+              </AccessibleChartContainer>
             </View>
           );
         })()}
@@ -2567,8 +2579,9 @@ export default function DashboardTab() {
           />
           <AccessibleModalHeading style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600', position: 'absolute', top: 54, left: 0, right: 0, textAlign: 'center' }}>Receipt Preview</AccessibleModalHeading>
           {receiptPreviewUri ? (
-            <Image
+            <AccessibleImage
               source={{ uri: receiptPreviewUri }}
+              alt="Attached expense receipt preview"
               style={{ width: '90%', height: '75%', borderRadius: 12 }}
               resizeMode="contain"
             />
@@ -2604,10 +2617,11 @@ export default function DashboardTab() {
             <ScrollView style={{ width: '100%', flex: 1 }} contentContainerStyle={{ alignItems: 'center', paddingBottom: 16 }} showsVerticalScrollIndicator={false}>
               {/* Feature Image */}
               <View style={{ width: '100%', height: 340, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.surface, marginBottom: 14, borderWidth: 1, borderColor: colors.border }}>
-                <Image 
-                  source={require('../../../assets/tutorials/01_understand_your_dashboard.png')} 
-                  style={{ width: '100%', height: '100%' }} 
-                  resizeMode="contain" 
+                <AccessibleImage
+                  source={require('../../../assets/tutorials/01_understand_your_dashboard.png')}
+                  alt="Tutorial screenshot: 01. Understand Your Dashboard"
+                  style={{ width: '100%', height: '100%' }}
+                  resizeMode="contain"
                 />
               </View>
 

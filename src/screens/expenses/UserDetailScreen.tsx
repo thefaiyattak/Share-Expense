@@ -8,13 +8,15 @@ import {
   Alert,
   TextInput,
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Platform,
   LayoutAnimation,
   UIManager,
   Keyboard
 } from 'react-native';
+import { AccessibleImage } from '../../components/AccessibleImage';
+import { AccessibleAvatar } from '../../components/AccessibleAvatar';
+import { AccessibleChartContainer } from '../../components/AccessibleChartContainer';
 import { GlobalLoader } from '../../components/GlobalLoader';
 import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from '../../components/AccessibleModal';
 import HeadingText from '../../components/HeadingText';
@@ -694,7 +696,7 @@ export default function UserDetailScreen() {
         <View style={styles.headerContentHorizontal}>
           <View style={styles.avatarCompact}>
             {profileImageUrl ? (
-              <Image source={{ uri: profileImageUrl }} style={styles.avatarCompactImg} />
+              <AccessibleAvatar source={{ uri: profileImageUrl }} imageStyle={styles.avatarCompactImg} />
             ) : (
               <Text style={styles.avatarCompactText}>{userInitials}</Text>
             )}
@@ -948,7 +950,12 @@ export default function UserDetailScreen() {
           <HeadingText level={2} style={styles.sectionTitle}>Wallet usage</HeadingText>
           <Text style={{ fontSize: 11, color: colors.textSecondary, marginBottom: 8, fontWeight: '500' }}>Tap gauge rows to inspect details</Text>
           <View style={styles.gaugeContainer}>
-            <View style={styles.gaugeSvg}>
+            <AccessibleChartContainer
+              mode="summary"
+              style={styles.gaugeSvg}
+              contentStyle={{ position: 'relative', alignItems: 'center', justifyContent: 'center' }}
+              summaryLabel={`Wallet usage chart. ${Math.round(usagePct * 100)}% used. Added ${formatAmount(userWallet)} (100%), spent ${formatAmount(monthUserSpent)} (${Math.round(spentPct * 100)}%), left ${formatAmount(left)} (${Math.round(leftPct * 100)}%).`}
+            >
               <Svg height="100" width="100" viewBox="0 0 100 100">
                 {/* Background base circle (Added - Green) */}
                 <Circle
@@ -997,37 +1004,40 @@ export default function UserDetailScreen() {
               <View style={styles.gaugeTextOverlay}>
                 <Text style={styles.gaugeText}>{Math.round(usagePct * 100)}%</Text>
               </View>
-            </View>
+            </AccessibleChartContainer>
             
             <View style={styles.gaugeDetails}>
               <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={`Added 100%, ${formatAmount(userWallet)}`}
-                accessibilityState={{ selected: selectedGaugeSegment === 'added' }}
                 style={[styles.gaugeRow, selectedGaugeSegment === 'added' && { backgroundColor: colors.financial.walletDepositLight, borderRadius: 6, paddingHorizontal: 4 }]}
                 onPress={() => toggleGaugeSegment('added')}
+                accessibilityRole="button"
+                accessibilityState={{ selected: selectedGaugeSegment === 'added' }}
+                accessibilityLabel={`Added, ${formatAmount(userWallet)}, 100%`}
+                accessibilityHint={selectedGaugeSegment === 'added' ? 'Double tap to collapse details' : 'Double tap to inspect added wallet balance'}
               >
                 <View style={[styles.gaugeDot, { backgroundColor: colors.financial.walletDeposit }]} />
                 <Text style={styles.gaugeLabel}>Added (100%)</Text>
                 <Text style={styles.gaugeValue}>{formatAmount(userWallet)}</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={`Spent ${Math.round(spentPct * 100)}%, ${formatAmount(monthUserSpent)}`}
-                accessibilityState={{ selected: selectedGaugeSegment === 'spent' }}
                 style={[styles.gaugeRow, selectedGaugeSegment === 'spent' && { backgroundColor: colors.financial.spentLight, borderRadius: 6, paddingHorizontal: 4 }]}
                 onPress={() => toggleGaugeSegment('spent')}
+                accessibilityRole="button"
+                accessibilityState={{ selected: selectedGaugeSegment === 'spent' }}
+                accessibilityLabel={`Spent, ${formatAmount(monthUserSpent)}, ${Math.round(spentPct * 100)}%`}
+                accessibilityHint={selectedGaugeSegment === 'spent' ? 'Double tap to collapse details' : 'Double tap to inspect spent amount'}
               >
                 <View style={[styles.gaugeDot, { backgroundColor: colors.financial.spent }]} />
                 <Text style={styles.gaugeLabel}>Spent ({Math.round(spentPct * 100)}%)</Text>
                 <Text style={styles.gaugeValue}>{formatAmount(monthUserSpent)}</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={`Left ${Math.round(leftPct * 100)}%, ${formatAmount(left)}`}
-                accessibilityState={{ selected: selectedGaugeSegment === 'left' }}
                 style={[styles.gaugeRow, styles.gaugeRowTotal, selectedGaugeSegment === 'left' && { backgroundColor: colors.financial.walletLeftLight, borderRadius: 6, paddingHorizontal: 4 }]}
                 onPress={() => toggleGaugeSegment('left')}
+                accessibilityRole="button"
+                accessibilityState={{ selected: selectedGaugeSegment === 'left' }}
+                accessibilityLabel={`Left, ${formatAmount(left)}, ${Math.round(leftPct * 100)}%`}
+                accessibilityHint={selectedGaugeSegment === 'left' ? 'Double tap to collapse details' : 'Double tap to inspect remaining balance'}
               >
                 <View style={[styles.gaugeDot, { backgroundColor: left >= 0 ? colors.financial.walletLeft : colors.financial.deficit }]} />
                 <Text style={styles.gaugeLabel}>Left ({Math.round(leftPct * 100)}%)</Text>
@@ -1299,8 +1309,9 @@ export default function UserDetailScreen() {
           />
           <AccessibleModalHeading style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600', position: 'absolute', top: 54, left: 0, right: 0, textAlign: 'center' }}>Receipt</AccessibleModalHeading>
           {receiptPreviewUri ? (
-            <Image
+            <AccessibleImage
               source={{ uri: receiptPreviewUri }}
+              alt={`Attached expense receipt for ${userName}`}
               style={{ width: '90%', height: '75%', borderRadius: 12 }}
               resizeMode="contain"
             />

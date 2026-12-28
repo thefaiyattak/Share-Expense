@@ -36,6 +36,7 @@ import {
 import { AccessibleTabBar } from '../../components/ui';
 import HeadingText from '../../components/HeadingText';
 import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
+import { AccessibleChartContainer } from '../../components/AccessibleChartContainer';
 
 const AMOUNT_FORMATTER = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
 
@@ -276,6 +277,13 @@ export default function StatisticsScreen() {
     const activeCatName = selectedPieCat ? selectedPieCat.toUpperCase() : 'TOTAL';
     const activeCatAmt = selectedPieCat ? (categoryTotals[selectedPieCat] || 0) : totalSpent;
 
+    const categorySummaryParts = Object.entries(categoryTotals)
+      .filter(([, amount]) => amount > 0)
+      .map(([cat, amount]) => `${cat} ${formatAmount(amount)} (${Math.round((amount / totalSpent) * 100)}%)`);
+    const pieSummaryLabel = selectedPieCat
+      ? `Category breakdown chart. Selected: ${selectedPieCat}, ${formatAmount(activeCatAmt)}, ${Math.round((activeCatAmt / totalSpent) * 100)}% of ${formatAmount(totalSpent)} total.`
+      : `Category breakdown chart. Total spending ${formatAmount(totalSpent)}.${categorySummaryParts.length > 0 ? ` ${categorySummaryParts.join(', ')}.` : ''}`;
+
     return (
       <View style={styles.chartCard}>
         <View style={styles.cardHeaderRow}>
@@ -289,7 +297,12 @@ export default function StatisticsScreen() {
         </View>
         
         <View style={styles.pieContainer}>
-          <View style={{ position: 'relative', width: 140, height: 140, alignItems: 'center', justifyContent: 'center' }}>
+          <AccessibleChartContainer
+            mode="summary"
+            summaryLabel={pieSummaryLabel}
+            style={{ position: 'relative', width: 140, height: 140, alignItems: 'center', justifyContent: 'center' }}
+            contentStyle={{ position: 'relative', width: 140, height: 140, alignItems: 'center', justifyContent: 'center' }}
+          >
             <Svg height="140" width="140" viewBox="0 0 100 100">
               <G transform="rotate(-90, 50, 50)">
                 {Object.entries(categoryTotals).map(([cat, amount]) => {
@@ -328,7 +341,7 @@ export default function StatisticsScreen() {
                 <Text style={styles.donutCenterVal} numberOfLines={1}>{formatAmount(activeCatAmt)}</Text>
               </View>
             )}
-          </View>
+          </AccessibleChartContainer>
 
           {isLargeText && (
             <View style={styles.donutSummaryBlock}>
@@ -349,11 +362,12 @@ export default function StatisticsScreen() {
               <TouchableOpacity 
                 key={cat} 
                 accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel={`${cat}: ${formatAmount(amount)}, ${pct} percent`}
-                accessibilityState={{ selected: isSelected }}
                 style={[styles.legendCardRow, isSelected && { backgroundColor: color + '14', borderColor: color }]}
                 onPress={() => togglePieCat(cat)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={`${cat}, ${formatAmount(amount)}, ${pct}% of total spending`}
+                accessibilityHint={isSelected ? 'Double tap to clear category selection' : 'Double tap to highlight this category'}
               >
                 <View style={[styles.legendDot, { backgroundColor: color }]} />
                 <View style={{ flex: 1, marginRight: 8 }}>
@@ -397,13 +411,51 @@ export default function StatisticsScreen() {
       }
     };
 
+    const handleSelectDayIndex = (idx: number) => {
+      if (idx >= 0 && idx < daysData.length && selectedBarIndex !== idx) {
+        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+        setSelectedBarIndex(idx);
+      }
+    };
+
+    const handleSelectPrevDay = () => {
+      if (daysData.length === 0) return;
+      const nextIdx = activeSelectedIdx === null ? daysData.length - 1 : Math.max(0, activeSelectedIdx - 1);
+      handleSelectDayIndex(nextIdx);
+    };
+
+    const handleSelectNextDay = () => {
+      if (daysData.length === 0) return;
+      const nextIdx = activeSelectedIdx === null ? 0 : Math.min(daysData.length - 1, activeSelectedIdx + 1);
+      handleSelectDayIndex(nextIdx);
+    };
+
     const handleChartTouch = (evt: any) => {
       const locX = evt.nativeEvent.locationX;
       const totalW = svgWidth || 320;
       const pct = Math.max(0, Math.min(locX / totalW, 0.999));
       const idx = Math.floor(pct * daysData.length);
-      selectDayIndex(idx);
+      handleSelectDayIndex(idx);
     };
+
+    const activeDay = activeSelectedIdx !== null ? daysData[activeSelectedIdx] : null;
+    const lineSummaryLabel = activeDay && activeSelectedIdx !== null
+      ? `${chartTitleText}. Day ${activeSelectedIdx + 1} of ${daysData.length}: ${activeDay.dayName}, ${activeDay.dateStr}. Total ${formatAmount(activeDay.dayTotal)}. ${categories.map(c => `${c.label} ${formatAmount(activeDay.totals[c.key] || 0)}`).join(', ')}.`
+      : `${chartTitleText} across ${daysData.length} days. Swipe up or down, or use previous and next day buttons, to inspect daily totals.`;
+    const lineAccessibilityValue = activeDay && activeSelectedIdx !== null
+      ? {
+          min: 1,
+          max: Math.max(daysData.length, 1),
+          now: activeSelectedIdx + 1,
+          text: `${activeDay.dayName}, ${activeDay.dateStr}, total ${formatAmount(activeDay.dayTotal)}`,
+        }
+      : {
+          min: 1,
+          max: Math.max(daysData.length, 1),
+          text: 'No day selected',
+        };
+    const isPrevDayDisabled = daysData.length === 0 || activeSelectedIdx === 0;
+    const isNextDayDisabled = daysData.length === 0 || activeSelectedIdx === daysData.length - 1;
 
     return (
       <View style={styles.chartCard}>
@@ -425,14 +477,15 @@ export default function StatisticsScreen() {
               <TouchableOpacity
                 key={c.key}
                 accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel={`Filter line chart by ${c.label}`}
-                accessibilityState={{ selected: isCatSelected }}
                 style={[
                   styles.calloutSubChip,
                   { backgroundColor: c.color + '15', borderColor: c.color, borderWidth: isCatSelected ? 1.5 : 1 }
                 ]}
                 onPress={() => togglePieCat(c.key)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isCatSelected }}
+                accessibilityLabel={`${c.label} category`}
+                accessibilityHint={isCatSelected ? 'Double tap to show all categories' : `Double tap to highlight ${c.label}`}
               >
                 <View style={[styles.legendDot, { backgroundColor: c.color }]} />
                 <Text style={[styles.calloutChipText, { color: colors.textPrimary, fontWeight: isCatSelected ? 'bold' : '600' }]}>
@@ -443,7 +496,7 @@ export default function StatisticsScreen() {
           })}
         </View>
 
-        {/* Horizontally Scrollable Chart Container with Native Scaling X-Axis Labels */}
+        {/* Horizontally Scrollable Chart Container with Adjustable Accessibility & Native Scaling X-Axis Labels */}
         <View
           style={{ width: '100%' }}
           onLayout={(e) => {
@@ -458,13 +511,24 @@ export default function StatisticsScreen() {
             contentContainerStyle={{ width: svgWidth }}
           >
             <View style={{ width: svgWidth }}>
-              <View
+              <AccessibleChartContainer
+                mode="adjustable"
+                summaryLabel={lineSummaryLabel}
+                accessibilityHint="Swipe up for next day or swipe down for previous day"
+                accessibilityValue={lineAccessibilityValue}
+                onIncrement={handleSelectNextDay}
+                onDecrement={handleSelectPrevDay}
+                incrementLabel="Next day"
+                decrementLabel="Previous day"
                 style={{ width: svgWidth }}
-                pointerEvents="box-only"
-                onStartShouldSetResponder={() => true}
-                onMoveShouldSetResponder={() => !isChartScrollable}
-                onResponderGrant={handleChartTouch}
-                onResponderMove={handleChartTouch}
+                contentStyle={{ width: svgWidth }}
+                containerProps={{
+                  pointerEvents: 'box-only',
+                  onStartShouldSetResponder: () => true,
+                  onMoveShouldSetResponder: () => !isChartScrollable,
+                  onResponderGrant: handleChartTouch,
+                  onResponderMove: handleChartTouch,
+                }}
               >
                 <Svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} width={svgWidth} height={svgHeight}>
                   {/* Grid Lines */}
@@ -526,7 +590,7 @@ export default function StatisticsScreen() {
                     );
                   })}
                 </Svg>
-              </View>
+              </AccessibleChartContainer>
 
               {/* Native X-Axis Date Labels Centered Directly Below Each Graph Data Node */}
               <View style={styles.chartAxisRow}>
@@ -567,6 +631,79 @@ export default function StatisticsScreen() {
             </View>
           </ScrollView>
         </View>
+
+        {/* Keyboard & Switch-Control Accessible Day Stepper */}
+        {daysData.length > 0 && (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginTop: 8,
+              paddingTop: 8,
+              borderTopWidth: 1,
+              borderTopColor: colors.divider,
+              gap: 8,
+            }}
+          >
+            <TouchableOpacity
+              onPress={handleSelectPrevDay}
+              disabled={isPrevDayDisabled}
+              accessibilityRole="button"
+              accessibilityLabel="Previous day"
+              accessibilityState={{ disabled: isPrevDayDisabled }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 8,
+                backgroundColor: colors.inputBg,
+                borderWidth: 1,
+                borderColor: colors.border,
+                opacity: isPrevDayDisabled ? 0.45 : 1,
+              }}
+            >
+              <Ionicons name="chevron-back" size={14} color={colors.textPrimary} />
+              <Text style={{ fontSize: 11, fontWeight: '600', color: colors.textPrimary, marginLeft: 2 }}>
+                Prev day
+              </Text>
+            </TouchableOpacity>
+
+            <Text
+              style={{ fontSize: 11, fontWeight: '600', color: colors.textSecondary, flex: 1, textAlign: 'center' }}
+              numberOfLines={1}
+            >
+              {activeDay && activeSelectedIdx !== null
+                ? `${activeDay.dayName}, ${activeDay.label} (${activeSelectedIdx + 1}/${daysData.length})`
+                : `Select a day (1–${daysData.length})`}
+            </Text>
+
+            <TouchableOpacity
+              onPress={handleSelectNextDay}
+              disabled={isNextDayDisabled}
+              accessibilityRole="button"
+              accessibilityLabel="Next day"
+              accessibilityState={{ disabled: isNextDayDisabled }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 8,
+                backgroundColor: colors.inputBg,
+                borderWidth: 1,
+                borderColor: colors.border,
+                opacity: isNextDayDisabled ? 0.45 : 1,
+              }}
+            >
+              <Text style={{ fontSize: 11, fontWeight: '600', color: colors.textPrimary, marginRight: 2 }}>
+                Next day
+              </Text>
+              <Ionicons name="chevron-forward" size={14} color={colors.textPrimary} />
+            </TouchableOpacity>
+          </View>
+        )}
 
         {/* Interactive Detail Callout Card - Only Shown when Touched */}
         {activeSelectedIdx !== null && daysData[activeSelectedIdx] && (

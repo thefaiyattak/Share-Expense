@@ -9,9 +9,9 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  Image
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AccessibleImage } from '../../components/AccessibleImage';
 import { authService } from '../../services/authService';
 import { useStore } from '../../store/useStore';
 import { createThemedStyles, getThemeColors } from '../../utils/theme';
@@ -219,8 +219,9 @@ export default function LoginScreen() {
       <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
         {/* Header Logo */}
         <View style={styles.header}>
-          <Image
+          <AccessibleImage
             source={require('../../../assets/icon.png')}
+            decorative={true}
             style={{ width: 100, height: 100, marginBottom: 12, borderRadius: 20, backgroundColor: '#FFFFFF' }}
           />
           <HeadingText level={1} style={styles.title}>Share Expense</HeadingText>
