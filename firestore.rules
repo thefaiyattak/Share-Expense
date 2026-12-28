@@ -1,0 +1,106 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isPersonalWorkspace(teamId, uid) {
+      return teamId is string && teamId == 'personal_' + uid;
+    }
+
+    function isTeamMember(teamId, uid) {
+      let teamPath = /databases/$(database)/documents/teams/$(teamId);
+      return teamId is string &&
+        exists(teamPath) && (
+          get(teamPath).data.adminId == uid ||
+          uid in get(teamPath).data.memberIds ||
+          (uid + '_' + teamId) in get(teamPath).data.memberIds
+        );
+    }
+
+    function isTeamMemberOrPersonal(teamId, uid) {
+      return isPersonalWorkspace(teamId, uid) || isTeamMember(teamId, uid);
+    }
+
+    function hasTargetUserIds(data) {
+      return ('targetUserIds' in data) &&
+        data.targetUserIds != null &&
+        data.targetUserIds.size() > 0;
+    }
+
+    // Per-recipient private notifications (e.g. Money Circle).
+    // Only the recipient (matched by base Firebase Auth UID) can read, update, or delete.
+    // A teammate in the same team (or the user themselves) may create a notification for a recipient.
+    match /users/{userId}/notifications/{notifId} {
+      allow read, update, delete: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && (
+        (request.auth.uid == userId && isTeamMemberOrPersonal(request.resource.data.teamId, request.auth.uid)) ||
+        (isTeamMember(request.resource.data.teamId, request.auth.uid) && isTeamMember(request.resource.data.teamId, userId))
+      );
+    }
+
+    // Team-wide notifications only; private targeted payloads must not be written here.
+    match /notifications/{notifId} {
+      allow list: if isSignedIn() && isTeamMemberOrPersonal(resource.data.teamId, request.auth.uid);
+      allow get, delete: if isSignedIn() &&
+        isTeamMemberOrPersonal(resource.data.teamId, request.auth.uid) &&
+        !hasTargetUserIds(resource.data);
+      allow create, update: if isSignedIn() &&
+        isTeamMemberOrPersonal(request.resource.data.teamId, request.auth.uid) &&
+        !hasTargetUserIds(request.resource.data);
+    }
+
+    // Personal loans are private to the involved lender and borrower.
+    match /personal_loans/{loanId} {
+      allow read, update, delete: if isSignedIn() && (
+        resource.data.lenderId == request.auth.uid ||
+        resource.data.borrowerId == request.auth.uid ||
+        resource.data.lenderId == request.auth.uid + '_' + resource.data.teamId ||
+        resource.data.borrowerId == request.auth.uid + '_' + resource.data.teamId
+      );
+      allow create: if isSignedIn() &&
+        isTeamMember(request.resource.data.teamId, request.auth.uid) && (
+          request.resource.data.lenderId == request.auth.uid ||
+          request.resource.data.borrowerId == request.auth.uid ||
+          request.resource.data.lenderId == request.auth.uid + '_' + request.resource.data.teamId ||
+          request.resource.data.borrowerId == request.auth.uid + '_' + request.resource.data.teamId
+        );
+    }
+
+    // User profile documents (base UID or composite `${uid}_${teamId}`)
+    match /users/{userDocId} {
+      allow read, write: if isSignedIn();
+    }
+
+    // Teams and team-scoped data
+    match /teams/{teamId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /expenses/{expenseId} {
+      allow read, write: if isSignedIn() &&
+        isTeamMemberOrPersonal(
+          resource != null ? resource.data.teamId : request.resource.data.teamId,
+          request.auth.uid
+        );
+    }
+
+    match /attendance/{attendanceId} {
+      allow read, write: if isSignedIn() &&
+        isTeamMemberOrPersonal(
+          resource != null ? resource.data.teamId : request.resource.data.teamId,
+          request.auth.uid
+        );
+    }
+
+    match /editHistory/{historyId} {
+      allow read, write: if isSignedIn() &&
+        isTeamMemberOrPersonal(
+          resource != null ? resource.data.teamId : request.resource.data.teamId,
+          request.auth.uid
+        );
+    }
+  }
+}

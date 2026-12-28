@@ -36,6 +36,12 @@ import AppTutorialModal from '../../components/AppTutorialModal';
 import LoanModal from '../../components/LoanModal';
 import { loanService } from '../../services/loanService';
 import { PersonalLoan, Expense } from '../../models/types';
+import {
+  getBaseUserId,
+  mergeAndProcessNotifications,
+  RawNotificationDoc,
+  ProcessedNotification,
+} from '../../utils/notificationHelpers';
 import * as Clipboard from 'expo-clipboard';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
@@ -65,7 +71,7 @@ export default function DashboardTab() {
     darkMode
   } = useStore();
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<ProcessedNotification[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [onboardingVisible, setOnboardingVisible] = useState(false);
   const [tutorialModalVisible, setTutorialModalVisible] = useState(false);
@@ -200,150 +206,104 @@ export default function DashboardTab() {
     }
   }, [selectedIndex]);
 
+  const getNotificationDocRef = (notif: { id: string; source?: 'team' | 'personal'; ownerUserId?: string }) => {
+    if (notif.source === 'personal' && notif.ownerUserId) {
+      return doc(db, 'users', notif.ownerUserId, 'notifications', notif.id);
+    }
+    return doc(db, 'notifications', notif.id);
+  };
+
   useEffect(() => {
     if (!currentAppUser) return;
-    const teamIdToListen = activeTeamIdStore || currentAppUser.teamId || `personal_${currentAppUser.id.split('_')[0]}`;
+    const authUid = authService.getCurrentUser()?.uid || null;
+    const personalUserId = getBaseUserId(authUid || currentAppUser.id);
+    const teamIdToListen = activeTeamIdStore || currentAppUser.teamId || (personalUserId ? `personal_${personalUserId}` : '');
     if (!teamIdToListen) return;
 
-    const q = query(collection(db, 'notifications'), where('teamId', '==', teamIdToListen));
-    
-    return onSnapshot(q, async (snap) => {
+    const teamQuery = query(collection(db, 'notifications'), where('teamId', '==', teamIdToListen));
+    const personalQuery = personalUserId
+      ? query(collection(db, 'users', personalUserId, 'notifications'), where('teamId', '==', teamIdToListen))
+      : null;
+
+    let isActive = true;
+    let computeSeq = 0;
+    let teamDocs: RawNotificationDoc[] = [];
+    let personalDocs: RawNotificationDoc[] = [];
+
+    const recomputeNotifications = async () => {
+      const seq = ++computeSeq;
       let storedTs = lastReadNotifTs;
-      if (!storedTs) {
-        try {
-          const val = await appStorage.getItem('@last_read_notif_ts');
-          if (val) storedTs = Number(val);
-        } catch (e) {}
-      }
-
-      const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-      const cutoffTs = Date.now() - SEVEN_DAYS_MS;
-
-      let unreadCount = 0;
-      snap.docs.forEach(d => {
-        const data = d.data();
-        let createdDate = new Date();
-        if (data.createdAt) {
-          createdDate = data.createdAt.toDate ? data.createdAt.toDate() : new Date(data.createdAt);
-        }
-
-        // Auto-delete notifications older than 7 days
-        if (createdDate.getTime() < cutoffTs) {
-          deleteDoc(doc(db, 'notifications', d.id)).catch(() => {});
-          return;
-        }
-
-        if (createdDate.getTime() > storedTs) {
-          unreadCount++;
-        }
-      });
-      setUnreadNotifCount(unreadCount);
-
-      let prefs: any = {
-        masterEnabled: true,
-        newExpense: true,
-        editExpense: true,
-        newMember: true,
-        walletUpdates: true,
-        adjustments: true,
-        transfers: true,
-        monthlyReports: true,
-        moneyCircle: true,
-      };
       try {
-        const stored = await appStorage.getItem('notif_settings') || await appStorage.getItem('@app_notification_settings');
-        if (stored) prefs = { ...prefs, ...JSON.parse(stored) };
+        const val = await appStorage.getItem('@last_read_notif_ts');
+        if (val) {
+          const parsed = Number(val);
+          if (!isNaN(parsed)) storedTs = Math.max(storedTs, parsed);
+        }
       } catch (e) {}
 
-      const notifs: any[] = [];
-      snap.docs.forEach(d => {
-        const data = d.data();
-        let createdDate = new Date();
-        if (data.createdAt) {
-          createdDate = data.createdAt.toDate ? data.createdAt.toDate() : new Date(data.createdAt);
-        }
-        if (createdDate.getTime() < cutoffTs) return;
+      let prefs: Record<string, any> = {};
+      try {
+        const stored = await appStorage.getItem('notif_settings') || await appStorage.getItem('@app_notification_settings');
+        if (stored) prefs = JSON.parse(stored);
+      } catch (e) {}
 
-        // If master toggle is OFF, suppress all
-        if (prefs.masterEnabled === false) return;
+      if (!isActive || seq !== computeSeq) return;
 
-        // If targeted notification (e.g. private Money Circle between 2 members), only display to involved parties
-        if (data.targetUserIds && Array.isArray(data.targetUserIds)) {
-          if (!currentAppUser?.id || !data.targetUserIds.includes(currentAppUser.id)) {
-            return;
-          }
-        }
-
-        const notifType = data.notifType || 'newExpense';
-
-        // Filter based on user preferences
-        if (notifType === 'newExpense' && !prefs.newExpense) return;
-        if (notifType === 'editExpense' && !prefs.editExpense) return;
-        if (notifType === 'newMember' && !prefs.newMember) return;
-        if (notifType === 'walletUpdates' && !prefs.walletUpdates) return;
-        if (notifType === 'adjustments' && !prefs.adjustments) return;
-        if (notifType === 'transfers' && !prefs.transfers) return;
-        if (notifType === 'monthlyReports' && !prefs.monthlyReports) return;
-        if (notifType === 'moneyCircle' && !prefs.moneyCircle) return;
-
-        let timeLabel = '';
-        if (data.createdAt) {
-          const dateStr = createdDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-          const timeStr = createdDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-          timeLabel = `${dateStr}, ${timeStr}`;
-        }
-
-        let badgeText = 'EXPENSE';
-        let badgeBg = '#E8F5E9';
-        let badgeColor = '#2E7D32';
-        let iconName = 'cart-outline';
-
-        if (notifType === 'moneyCircle' || (data.title && data.title.includes('Money Circle'))) {
-          badgeText = 'CIRCLE';
-          badgeBg = '#E0F2F1';
-          badgeColor = '#00796B';
-          iconName = 'repeat-outline';
-        } else if (notifType === 'walletUpdates' || (data.title && data.title.includes('Wallet'))) {
-          badgeText = 'WALLET';
-          badgeBg = '#E3F2FD';
-          badgeColor = '#1976D2';
-          iconName = 'wallet-outline';
-        } else if (notifType === 'newMember' || (data.title && data.title.includes('Member'))) {
-          badgeText = 'MEMBER';
-          badgeBg = '#F3E5F5';
-          badgeColor = '#7B1FA2';
-          iconName = 'person-add-outline';
-        } else if (notifType === 'transfers' || notifType === 'adjustments' || (data.title && data.title.includes('Transfer'))) {
-          badgeText = 'TRANSFER';
-          badgeBg = '#FFF3E0';
-          badgeColor = '#E65100';
-          iconName = 'swap-horizontal-outline';
-        } else if (data.title === 'Expense Deleted') {
-          badgeText = 'DELETED';
-          badgeBg = '#FFEBEE';
-          badgeColor = '#D32F2F';
-          iconName = 'trash-outline';
-        }
-
-        notifs.push({
-          id: d.id,
-          title: data.title || 'Notification',
-          desc: data.desc || '',
-          time: timeLabel,
-          timestampMs: createdDate.getTime(),
-          notifType,
-          badgeText,
-          badgeBg,
-          badgeColor,
-          icon: iconName,
-          isNew: createdDate.getTime() > storedTs
-        });
+      const { notifications: mergedNotifs, unreadCount, expiredDocsToDelete } = mergeAndProcessNotifications({
+        teamDocs,
+        personalDocs,
+        currentUserId: currentAppUser.id,
+        authUid,
+        storedLastReadTs: storedTs,
+        prefs,
       });
 
-      // Sort newest first by timestampMs
-      notifs.sort((a, b) => b.timestampMs - a.timestampMs);
-      setNotifications(notifs);
-    });
+      expiredDocsToDelete.forEach((expired) => {
+        deleteDoc(getNotificationDocRef(expired)).catch(() => {});
+      });
+
+      setUnreadNotifCount(unreadCount);
+      setNotifications(mergedNotifs);
+    };
+
+    const unsubTeam = onSnapshot(
+      teamQuery,
+      (snap) => {
+        teamDocs = snap.docs.map((d) => ({
+          id: d.id,
+          source: 'team',
+          data: d.data(),
+        }));
+        recomputeNotifications();
+      },
+      (err) => {
+        console.log('Team notifications listener error:', err);
+      }
+    );
+
+    const unsubPersonal = personalQuery
+      ? onSnapshot(
+          personalQuery,
+          (snap) => {
+            personalDocs = snap.docs.map((d) => ({
+              id: d.id,
+              source: 'personal',
+              ownerUserId: personalUserId,
+              data: d.data(),
+            }));
+            recomputeNotifications();
+          },
+          (err) => {
+            console.log('Personal notifications listener error:', err);
+          }
+        )
+      : () => {};
+
+    return () => {
+      isActive = false;
+      unsubTeam();
+      unsubPersonal();
+    };
   }, [currentAppUser, activeTeamIdStore]);
 
   // Sync attendance listener dynamically with the month and year of the selectedDate
@@ -499,6 +459,7 @@ export default function DashboardTab() {
   };
 
   const handleDeleteSingleNotification = (notifId: string) => {
+    const targetNotif = notifications.find(n => n.id === notifId);
     Alert.alert(
       'Delete Notification',
       'Are you sure you want to delete this notification?',
@@ -511,7 +472,7 @@ export default function DashboardTab() {
             setNotifications(prev => prev.filter(n => n.id !== notifId));
             setSelectedNotifIds(prev => prev.filter(id => id !== notifId));
             try {
-              await deleteDoc(doc(db, 'notifications', notifId));
+              await deleteDoc(getNotificationDocRef(targetNotif || { id: notifId, source: 'team' }));
             } catch (e) {
               console.log('Firestore delete permission ignored or failed:', e);
             }
@@ -547,12 +508,13 @@ export default function DashboardTab() {
           style: 'destructive',
           onPress: async () => {
             const idsToDelete = [...selectedNotifIds];
+            const notifsToDelete = notifications.filter(n => idsToDelete.includes(n.id));
             setNotifications(prev => prev.filter(n => !idsToDelete.includes(n.id)));
             setSelectedNotifIds([]);
             setIsNotifSelectMode(false);
             try {
               await Promise.all(
-                idsToDelete.map(id => deleteDoc(doc(db, 'notifications', id)).catch(() => {}))
+                notifsToDelete.map(notif => deleteDoc(getNotificationDocRef(notif)).catch(() => {}))
               );
             } catch (e) {
               console.log('Firestore batch delete permission ignored or failed:', e);
@@ -574,13 +536,13 @@ export default function DashboardTab() {
           text: 'Delete All',
           style: 'destructive',
           onPress: async () => {
-            const allIds = notifications.map(n => n.id);
+            const allNotifs = [...notifications];
             setNotifications([]);
             setSelectedNotifIds([]);
             setIsNotifSelectMode(false);
             try {
               await Promise.all(
-                allIds.map(id => deleteDoc(doc(db, 'notifications', id)).catch(() => {}))
+                allNotifs.map(notif => deleteDoc(getNotificationDocRef(notif)).catch(() => {}))
               );
             } catch (e) {
               console.log('Firestore clear all permission ignored or failed:', e);

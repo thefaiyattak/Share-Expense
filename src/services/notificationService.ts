@@ -3,6 +3,7 @@ import { db, auth } from './firebase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
+import { getBaseUserId, getRecipientBaseUserIds } from '../utils/notificationHelpers';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
 
@@ -130,18 +131,39 @@ export const notificationService = {
 
     // 1. ALWAYS write to Firestore (ensures in-app menu and unread notification count badge work)
     try {
-      const notifRef = doc(collection(db, 'notifications'));
-      const notifPayload: any = {
-        teamId,
-        title,
-        desc,
-        notifType: typeKey,
-        createdAt: Timestamp.now()
-      };
-      if (targetUserIds && targetUserIds.length > 0) {
-        notifPayload.targetUserIds = targetUserIds;
+      const recipientBaseIds = getRecipientBaseUserIds(targetUserIds);
+      const createdAt = Timestamp.now();
+
+      if (recipientBaseIds.length > 0) {
+        // Store targeted/private notifications strictly per recipient under users/{baseUid}/notifications
+        const results = await Promise.allSettled(
+          recipientBaseIds.map(async (recipientBaseId) => {
+            const notifRef = doc(collection(db, 'users', recipientBaseId, 'notifications'));
+            await setDoc(notifRef, {
+              teamId,
+              title,
+              desc,
+              notifType: typeKey,
+              createdAt,
+            });
+          })
+        );
+        results.forEach((result, idx) => {
+          if (result.status === 'rejected') {
+            console.error(`Failed to save targeted notification for user ${recipientBaseIds[idx]}:`, result.reason);
+          }
+        });
+      } else {
+        // Team-wide notification broadcast
+        const notifRef = doc(collection(db, 'notifications'));
+        await setDoc(notifRef, {
+          teamId,
+          title,
+          desc,
+          notifType: typeKey,
+          createdAt,
+        });
       }
-      await setDoc(notifRef, notifPayload);
     } catch (e) {
       console.error('Failed to save notification to database:', e);
     }
@@ -176,7 +198,7 @@ export const notificationService = {
             if (uSnap.exists()) uData = uSnap.data();
 
             if (!uData?.pushToken && recipientId.includes('_')) {
-              const baseUid = recipientId.split('_')[0];
+              const baseUid = getBaseUserId(recipientId);
               const baseSnap = await getDoc(doc(db, 'users', baseUid));
               if (baseSnap.exists()) uData = baseSnap.data();
             }
