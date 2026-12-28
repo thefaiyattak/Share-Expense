@@ -82,6 +82,38 @@ def enableMinifyInReleaseBuilds = (findProperty('android.enableMinifyInReleaseBu
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+def resolveReleaseSigningProperty = { String name ->
+    def value = System.getenv(name)
+    if (value == null || value.trim().isEmpty()) {
+        value = findProperty(name)?.toString()
+    }
+    return (value != null && !value.trim().isEmpty()) ? value : null
+}
+
+def releaseStoreFile = resolveReleaseSigningProperty('RELEASE_STORE_FILE')
+def releaseStorePassword = resolveReleaseSigningProperty('RELEASE_STORE_PASSWORD')
+def releaseKeyAlias = resolveReleaseSigningProperty('RELEASE_KEY_ALIAS')
+def releaseKeyPassword = resolveReleaseSigningProperty('RELEASE_KEY_PASSWORD')
+
+gradle.taskGraph.whenReady { taskGraph ->
+    def isReleaseBuild = taskGraph.allTasks.any { task ->
+        task.project == project && (task.name ==~ /(?i)(assemble|bundle|package|sign|validateSigning).*Release.*/)
+    }
+    if (isReleaseBuild) {
+        def missingSigningVars = []
+        if (!releaseStoreFile) missingSigningVars << 'RELEASE_STORE_FILE'
+        if (!releaseStorePassword) missingSigningVars << 'RELEASE_STORE_PASSWORD'
+        if (!releaseKeyAlias) missingSigningVars << 'RELEASE_KEY_ALIAS'
+        if (!releaseKeyPassword) missingSigningVars << 'RELEASE_KEY_PASSWORD'
+        if (!missingSigningVars.isEmpty()) {
+            throw new GradleException(
+                "Missing required Android release signing configuration: ${missingSigningVars.join(', ')}. " +
+                "Provide these via environment variables or local untracked Gradle properties (e.g. ~/.gradle/gradle.properties)."
+            )
+        }
+    }
+}
+
 android {
     ndkVersion rootProject.ext.ndkVersion
 
@@ -106,11 +138,11 @@ android {
             keyPassword 'android'
         }
         release {
-            if (project.hasProperty('RELEASE_STORE_FILE')) {
-                storeFile file(RELEASE_STORE_FILE)
-                storePassword RELEASE_STORE_PASSWORD
-                keyAlias RELEASE_KEY_ALIAS
-                keyPassword RELEASE_KEY_PASSWORD
+            if (releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
             }
         }
     }
