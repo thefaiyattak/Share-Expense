@@ -3,7 +3,6 @@ import {
   StyleSheet, 
   View, 
   Text, 
-  Modal, 
   TouchableOpacity, 
   FlatList, 
   ActivityIndicator 
@@ -17,14 +16,16 @@ import { EditHistory } from '../models/types';
 import { expenseService, DEFAULT_EDIT_HISTORY_PAGE_SIZE } from '../services/expenseService';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardVisible } from '../utils/useKeyboardVisible';
+import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from './AccessibleModal';
 
 interface ChangeHistoryModalProps {
   visible: boolean;
   onClose: () => void;
   entityId?: string; // If provided, shows history for specific item; else shows team history
+  triggerRef?: React.RefObject<any>;
 }
 
-export default function ChangeHistoryModal({ visible, onClose, entityId }: ChangeHistoryModalProps) {
+export default function ChangeHistoryModal({ visible, onClose, entityId, triggerRef }: ChangeHistoryModalProps) {
   const insets = useSafeAreaInsets();
   const isKeyboardVisible = useKeyboardVisible();
   const modalBottomPadding = isKeyboardVisible ? 14 : Math.max(insets.bottom + 6, 18);
@@ -221,18 +222,25 @@ export default function ChangeHistoryModal({ visible, onClose, entityId }: Chang
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <AccessibleModal
+      visible={visible}
+      animationType="slide"
+      transparent
+      onRequestClose={onClose}
+      title="Change Audit History"
+      triggerRef={triggerRef}
+    >
       <View style={styles.overlay}>
         <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
           {/* Modal Header */}
           <View style={styles.headerRow}>
             <View style={styles.headerTitleGroup}>
               <Ionicons name="time" size={22} color={colors.primary} />
-              <Text style={styles.modalTitle}>Change Audit History</Text>
+              <AccessibleModalHeading style={styles.modalTitle}>Change Audit History</AccessibleModalHeading>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+            <AccessibleModalCloseButton onPress={onClose} style={styles.closeBtn}>
               <Ionicons name="close" size={22} color={colors.textSecondary} />
-            </TouchableOpacity>
+            </AccessibleModalCloseButton>
           </View>
 
           {loading ? (
@@ -278,7 +286,7 @@ export default function ChangeHistoryModal({ visible, onClose, entityId }: Chang
           </TouchableOpacity>
         </View>
       </View>
-    </Modal>
+    </AccessibleModal>
   );
 }
 

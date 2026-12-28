@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import {
-  Modal,
+  Pressable,
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
-  TouchableWithoutFeedback,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getThemeColors, AppColors } from '../utils/theme';
+import AccessibleModal, { AccessibleModalHeading } from './AccessibleModal';
 
 interface MonthPickerModalProps {
   visible: boolean;
@@ -18,6 +18,7 @@ interface MonthPickerModalProps {
   onSelect: (date: Date) => void;
   onClose: () => void;
   darkMode?: boolean;
+  triggerRef?: React.RefObject<any>;
 }
 
 const MONTH_NAMES = [
@@ -33,6 +34,7 @@ export default function MonthPickerModal({
   onSelect,
   onClose,
   darkMode = false,
+  triggerRef,
 }: MonthPickerModalProps) {
   const colors = getThemeColors(darkMode);
   const [viewYear, setViewYear] = useState<number>(() => selectedDate.getFullYear());
@@ -64,47 +66,58 @@ export default function MonthPickerModal({
   };
 
   return (
-    <Modal
+    <AccessibleModal
       animationType="fade"
       transparent={true}
       visible={visible}
       onRequestClose={onClose}
+      title="Select settlement month"
+      triggerRef={triggerRef}
     >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay}>
-          <TouchableWithoutFeedback>
-            <View style={[styles.dialogCard, { backgroundColor: colors.cardBg, borderColor: colors.border }]}>
-              {/* Header */}
-              <View style={[styles.header, { backgroundColor: AppColors.primaryDark }]}>
-                <Text style={styles.headerSubtitle}>SELECT SETTLEMENT MONTH</Text>
-                <Text style={styles.headerTitle}>
-                  {MONTH_NAMES[selectedDate.getMonth()]} {selectedDate.getFullYear()}
-                </Text>
-              </View>
+      <View style={styles.overlay}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessible={false}
+          importantForAccessibility="no"
+        />
+        <View style={[styles.dialogCard, { backgroundColor: colors.cardBg, borderColor: colors.border }]}>
+          {/* Header */}
+          <View style={[styles.header, { backgroundColor: AppColors.primaryDark }]}>
+            <Text style={styles.headerSubtitle}>SELECT SETTLEMENT MONTH</Text>
+            <AccessibleModalHeading style={styles.headerTitle}>
+              {MONTH_NAMES[selectedDate.getMonth()]} {selectedDate.getFullYear()}
+            </AccessibleModalHeading>
+          </View>
 
-              {/* Year Navigation */}
-              <View style={styles.yearRow}>
-                <TouchableOpacity
-                  onPress={() => setViewYear(prev => prev - 1)}
-                  style={styles.yearNavBtn}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
-                </TouchableOpacity>
-                <Text style={[styles.yearText, { color: colors.textPrimary }]}>{viewYear}</Text>
-                <TouchableOpacity
-                  onPress={() => setViewYear(prev => prev + 1)}
-                  style={styles.yearNavBtn}
-                  disabled={maxDate && viewYear >= maxDate.getFullYear()}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  <Ionicons
-                    name="chevron-forward"
-                    size={20}
-                    color={maxDate && viewYear >= maxDate.getFullYear() ? colors.textTertiary : colors.textPrimary}
-                  />
-                </TouchableOpacity>
-              </View>
+          {/* Year Navigation */}
+          <View style={styles.yearRow}>
+            <TouchableOpacity
+              onPress={() => setViewYear(prev => prev - 1)}
+              style={styles.yearNavBtn}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel="Previous year"
+            >
+              <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
+            </TouchableOpacity>
+            <Text style={[styles.yearText, { color: colors.textPrimary }]}>{viewYear}</Text>
+            <TouchableOpacity
+              onPress={() => setViewYear(prev => prev + 1)}
+              style={styles.yearNavBtn}
+              disabled={maxDate && viewYear >= maxDate.getFullYear()}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel="Next year"
+              accessibilityState={{ disabled: Boolean(maxDate && viewYear >= maxDate.getFullYear()) }}
+            >
+              <Ionicons
+                name="chevron-forward"
+                size={20}
+                color={maxDate && viewYear >= maxDate.getFullYear() ? colors.textTertiary : colors.textPrimary}
+              />
+            </TouchableOpacity>
+          </View>
 
               {/* Months Grid */}
               <View style={styles.monthsGrid}>
@@ -143,15 +156,13 @@ export default function MonthPickerModal({
 
               {/* Footer */}
               <View style={styles.footerRow}>
-                <TouchableOpacity onPress={onClose} style={styles.cancelBtn}>
+                <TouchableOpacity onPress={onClose} style={styles.cancelBtn} accessibilityRole="button">
                   <Text style={[styles.cancelBtnText, { color: AppColors.primaryDark }]}>CANCEL</Text>
                 </TouchableOpacity>
               </View>
-            </View>
-          </TouchableWithoutFeedback>
         </View>
-      </TouchableWithoutFeedback>
-    </Modal>
+      </View>
+    </AccessibleModal>
   );
 }
 

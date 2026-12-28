@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { StyleSheet, View, Animated, Easing, Modal } from 'react-native';
+import { StyleSheet, View, Animated, Easing } from 'react-native';
+import AccessibleModal, { AccessibleModalHeading } from './AccessibleModal';
 import { useStore } from '../store/useStore';
 import { getThemeColors } from '../utils/theme';
 
@@ -15,7 +16,7 @@ interface GlobalLoaderProps {
 
 const BAR_COUNT = 5;
 
-export const GlobalLoader: React.FC<GlobalLoaderProps> = ({ visible = true }) => {
+export const GlobalLoader: React.FC<GlobalLoaderProps> = ({ message, visible = true }) => {
   const darkMode = useStore((s) => s.darkMode);
   const colors = getThemeColors(darkMode);
   const animValues = useRef(Array.from({ length: BAR_COUNT }, () => new Animated.Value(0.3))).current;
@@ -57,15 +58,23 @@ export const GlobalLoader: React.FC<GlobalLoaderProps> = ({ visible = true }) =>
 
   const overlayBg = darkMode ? 'rgba(18, 18, 18, 0.75)' : 'rgba(255, 255, 255, 0.75)';
 
+  const loadingLabel = message || 'Loading, please wait';
+
   return (
-    <Modal
+    <AccessibleModal
       transparent={true}
       visible={visible}
       animationType="fade"
       statusBarTranslucent={true}
       hardwareAccelerated={true}
+      role="progressbar"
+      accessibilityRole="progressbar"
+      accessible={true}
+      accessibilityLabel={loadingLabel}
+      accessibilityLiveRegion="polite"
     >
-      <View style={styles.overlay}>
+      <View style={styles.overlay} accessible={true} accessibilityRole="progressbar" accessibilityLabel={loadingLabel}>
+        <AccessibleModalHeading visuallyHidden>{loadingLabel}</AccessibleModalHeading>
         {BlurView ? (
           <BlurView
             intensity={80}
@@ -101,7 +110,7 @@ export const GlobalLoader: React.FC<GlobalLoaderProps> = ({ visible = true }) =>
           ))}
         </View>
       </View>
-    </Modal>
+    </AccessibleModal>
   );
 };
 

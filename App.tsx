@@ -1,6 +1,6 @@
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, ActivityIndicator, StyleSheet, LogBox, Animated, Image, Text, Alert, Modal, TouchableOpacity } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, LogBox, Animated, Image, Text, Alert, TouchableOpacity } from 'react-native';
 
 LogBox.ignoreLogs([
   'InteractionManager has been deprecated',
@@ -29,6 +29,7 @@ import { createThemedStyles, getThemeColors } from './src/utils/theme';
 import { getLiveExpensesWindowStart } from './src/utils/expenseRange';
 
 import CustomToast from './src/components/CustomToast';
+import AccessibleModal, { AccessibleModalHeading } from './src/components/AccessibleModal';
 
 // Import Screens
 import LoginScreen from './src/screens/auth/LoginScreen';
@@ -376,6 +377,8 @@ export default function App() {
               }
             ]}
             pointerEvents={initializing ? 'auto' : 'none'}
+            accessibilityElementsHidden={!initializing}
+            importantForAccessibility={initializing ? 'yes' : 'no-hide-descendants'}
           >
             <View style={{ width: 140, height: 140, backgroundColor: '#FFFFFF', borderRadius: 28, justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 10, elevation: 4 }}>
               <Image
@@ -409,11 +412,12 @@ export default function App() {
         )}
 
         {/* Global Modern Alert Modal */}
-        <Modal
+        <AccessibleModal
           animationType="fade"
           transparent={true}
           visible={globalAlertVisible}
           onRequestClose={() => setGlobalAlertVisible(false)}
+          title={globalAlertTitle || 'Alert'}
         >
           <View style={styles.modalOverlayCentered}>
             <View style={{ 
@@ -445,9 +449,9 @@ export default function App() {
                 <Ionicons name="information-circle" size={28} color={colors.primary} />
               </View>
 
-              <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginBottom: !!globalAlertMessage ? 6 : 18, textAlign: 'center' }}>
+              <AccessibleModalHeading style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginBottom: !!globalAlertMessage ? 6 : 18, textAlign: 'center' }}>
                 {globalAlertTitle}
-              </Text>
+              </AccessibleModalHeading>
 
               {!!globalAlertMessage && (
                 <Text style={{ fontSize: 13, color: colors.textSecondary, textAlign: 'center', lineHeight: 18, marginBottom: 20 }}>
@@ -503,7 +507,7 @@ export default function App() {
               </View>
             </View>
           </View>
-        </Modal>
+        </AccessibleModal>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

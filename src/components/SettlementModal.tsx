@@ -3,7 +3,6 @@ import {
   StyleSheet,
   View,
   Text,
-  Modal,
   TouchableOpacity,
   ScrollView,
   Share,
@@ -23,6 +22,7 @@ import { Expense, AppUser, PersonalLoan } from '../models/types';
 import MonthPickerModal from './MonthPickerModal';
 import AppDatePickerModal from './AppDatePickerModal';
 import { loanService } from '../services/loanService';
+import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from './AccessibleModal';
 
 interface SettlementModalProps {
   visible: boolean;
@@ -32,6 +32,7 @@ interface SettlementModalProps {
   settlement?: SettlementSummary;
   modalBottomPadding?: number;
   initialMonthDate?: Date;
+  triggerRef?: React.RefObject<any>;
 }
 
 type PeriodType = 'month' | 'custom' | 'all';
@@ -43,6 +44,7 @@ export default function SettlementModal({
   currency,
   modalBottomPadding = 20,
   initialMonthDate,
+  triggerRef,
 }: SettlementModalProps) {
   const { darkMode, activeTeamId, members, currentAppUser } = useStore(
     useShallow((s) => ({
@@ -300,11 +302,13 @@ export default function SettlementModal({
   };
 
   return (
-    <Modal
+    <AccessibleModal
       animationType="slide"
       transparent={true}
       visible={visible}
       onRequestClose={onClose}
+      title="Settlement Plan"
+      triggerRef={triggerRef}
     >
       <View style={styles.modalOverlay}>
         <View style={[styles.modalContent, { height: '94%', paddingBottom: modalBottomPadding }]}>
@@ -318,15 +322,15 @@ export default function SettlementModal({
                 <Ionicons name="git-network-outline" size={20} color="#FFFFFF" />
               </View>
               <View style={{ marginLeft: 10, flex: 1 }}>
-                <Text style={styles.modalTitle}>Settlement Plan</Text>
+                <AccessibleModalHeading style={styles.modalTitle}>Settlement Plan</AccessibleModalHeading>
                 <Text style={styles.modalSubTitle} numberOfLines={1}>
                   {teamName || 'Group'} · {periodLabel}
                 </Text>
               </View>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <AccessibleModalCloseButton onPress={onClose} style={styles.closeBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Ionicons name="close" size={18} color={colors.textSecondary} />
-            </TouchableOpacity>
+            </AccessibleModalCloseButton>
           </View>
 
           {/* Clean Segment Bar: Month & Period Selector */}
@@ -678,7 +682,7 @@ export default function SettlementModal({
         onCancel={() => setDatePickerMode(null)}
         darkMode={darkMode}
       />
-    </Modal>
+    </AccessibleModal>
   );
 }
 

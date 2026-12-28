@@ -6,7 +6,7 @@ import {
   TouchableOpacity, 
   ScrollView, 
   Alert,
-  Modal,
+  Pressable,
   TextInput,
   ActivityIndicator,
   FlatList,
@@ -41,6 +41,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GlobalLoader } from '../../components/GlobalLoader';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
 import AppTutorialModal from '../../components/AppTutorialModal';
+import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from '../../components/AccessibleModal';
 import LoanModal from '../../components/LoanModal';
 import { loanService } from '../../services/loanService';
 import { PersonalLoan, Expense } from '../../models/types';
@@ -1675,18 +1676,19 @@ export default function DashboardTab() {
       </ScrollView>
 
       {/* Create Group Modal */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={createModalVisible}
         onRequestClose={() => setCreateModalVisible(false)}
+        title="Create a new group"
       >
         <KeyboardAvoidingView 
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Create a new group</Text>
+            <AccessibleModalHeading style={styles.modalTitle}>Create a new group</AccessibleModalHeading>
             <Text style={styles.modalSubtitle}>You will be the administrator of this group.</Text>
 
             <TextInput 
@@ -1723,21 +1725,22 @@ export default function DashboardTab() {
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+      </AccessibleModal>
 
       {/* Join Group Modal */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={joinModalVisible}
         onRequestClose={() => setJoinModalVisible(false)}
+        title="Join a group"
       >
         <KeyboardAvoidingView 
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Join a group</Text>
+            <AccessibleModalHeading style={styles.modalTitle}>Join a group</AccessibleModalHeading>
             <Text style={styles.modalSubtitle}>Enter the invite code provided by the group admin.</Text>
 
             <View style={{ position: 'relative', justifyContent: 'center', marginBottom: 16 }}>
@@ -1809,31 +1812,34 @@ export default function DashboardTab() {
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+      </AccessibleModal>
 
       {/* Group Switcher Dropdown Modal */}
-      <Modal
+      <AccessibleModal
         animationType="fade"
         transparent={true}
         visible={groupDropdownVisible}
         onRequestClose={() => setGroupDropdownVisible(false)}
+        title="Switch Group"
       >
-        <TouchableOpacity 
-          style={styles.dropdownOverlay} 
-          activeOpacity={1} 
-          onPress={() => setGroupDropdownVisible(false)}
-        >
-          <View style={styles.groupDropdownCard} onStartShouldSetResponder={() => true}>
+        <View style={styles.dropdownOverlay}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setGroupDropdownVisible(false)}
+            accessible={false}
+            importantForAccessibility="no"
+          />
+          <View style={styles.groupDropdownCard}>
             <View style={styles.dropdownCaret} />
             {/* Header */}
             <View style={styles.dropdownHeader}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Ionicons name="people" size={18} color={colors.primary} style={{ marginRight: 6 }} />
-                <Text style={styles.dropdownTitle}>Switch Group</Text>
+                <AccessibleModalHeading style={styles.dropdownTitle}>Switch Group</AccessibleModalHeading>
               </View>
-              <TouchableOpacity onPress={() => setGroupDropdownVisible(false)} style={{ padding: 4 }}>
+              <AccessibleModalCloseButton onPress={() => setGroupDropdownVisible(false)} style={{ padding: 4 }}>
                 <Ionicons name="close" size={20} color={colors.textSecondary} />
-              </TouchableOpacity>
+              </AccessibleModalCloseButton>
             </View>
 
             <ScrollView style={{ maxHeight: 280 }} showsVerticalScrollIndicator={false}>
@@ -1966,22 +1972,23 @@ export default function DashboardTab() {
               </TouchableOpacity>
             </View>
           </View>
-        </TouchableOpacity>
-      </Modal>
+        </View>
+      </AccessibleModal>
 
       {/* Add Wallet Money Modal */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={walletModalVisible}
         onRequestClose={handleCloseWalletModal}
+        title="Update My Wallet"
       >
         <KeyboardAvoidingView 
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Update My Wallet</Text>
+            <AccessibleModalHeading style={styles.modalTitle}>Update My Wallet</AccessibleModalHeading>
             <Text style={styles.modalSubtitle}>Add or subtract money from your personal wallet balance, or configure your monthly spending target.</Text>
 
             {/* Operation Selector: Add (+) vs Subtract (-) */}
@@ -2058,10 +2065,10 @@ export default function DashboardTab() {
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+      </AccessibleModal>
 
       {/* Notifications Modal (Full Page View) */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={false}
         visible={notificationsModalVisible}
@@ -2070,6 +2077,7 @@ export default function DashboardTab() {
           setSelectedNotifIds([]);
           setNotificationsModalVisible(false);
         }}
+        title="Notifications"
       >
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
           <View style={{
@@ -2082,17 +2090,17 @@ export default function DashboardTab() {
             borderBottomColor: colors.divider,
             backgroundColor: colors.surface
           }}>
-            <TouchableOpacity onPress={() => {
+            <AccessibleModalCloseButton onPress={() => {
               setIsNotifSelectMode(false);
               setSelectedNotifIds([]);
               setNotificationsModalVisible(false);
             }} style={{ padding: 4 }}>
               <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-            </TouchableOpacity>
+            </AccessibleModalCloseButton>
 
-            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>
+            <AccessibleModalHeading style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>
               {isNotifSelectMode ? `${selectedNotifIds.length} Selected` : 'Notifications'}
-            </Text>
+            </AccessibleModalHeading>
 
             {notifications.length > 0 ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -2109,13 +2117,13 @@ export default function DashboardTab() {
                   </>
                 ) : (
                   <>
-                    <TouchableOpacity onPress={handleMarkAllAsRead} style={{ padding: 4 }}>
+                    <TouchableOpacity onPress={handleMarkAllAsRead} style={{ padding: 4 }} accessibilityRole="button" accessibilityLabel="Mark all notifications as read">
                       <Ionicons name="mail-open-outline" size={20} color={colors.primary} />
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => setIsNotifSelectMode(true)} style={{ padding: 4 }}>
                       <Text style={{ fontSize: 13, fontWeight: '600', color: colors.primary }}>Select</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={handleDeleteAllNotifs} style={{ padding: 4 }}>
+                    <TouchableOpacity onPress={handleDeleteAllNotifs} style={{ padding: 4 }} accessibilityRole="button" accessibilityLabel="Delete all notifications">
                       <Ionicons name="trash-outline" size={20} color="#D32F2F" />
                     </TouchableOpacity>
                   </>
@@ -2301,21 +2309,22 @@ export default function DashboardTab() {
             </View>
           )}
         </SafeAreaView>
-      </Modal>
+      </AccessibleModal>
 
       {/* Manage Expense Split Modal */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={splitModalVisible}
         onRequestClose={handleCloseSplitModal}
+        title="Manage Expense Split"
       >
         <KeyboardAvoidingView 
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Manage Expense Split</Text>
+            <AccessibleModalHeading style={styles.modalTitle}>Manage Expense Split</AccessibleModalHeading>
             {selectedExpenseToEdit && (
               <Text style={styles.modalSubtitle}>
                 {selectedExpenseToEdit.itemName} ({formatAmount((Number(selectedExpenseToEdit.price) || 0) * (Number(selectedExpenseToEdit.quantity) || 1))})
@@ -2391,23 +2400,24 @@ export default function DashboardTab() {
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+      </AccessibleModal>
 
       {/* Receipt Image Preview Modal */}
-      <Modal
+      <AccessibleModal
         animationType="fade"
         transparent={true}
         visible={!!receiptPreviewUri}
         onRequestClose={() => setReceiptPreviewUri(null)}
+        title="Receipt Preview"
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center', alignItems: 'center' }}>
-          <TouchableOpacity
+          <AccessibleModalCloseButton
             onPress={() => setReceiptPreviewUri(null)}
             style={{ position: 'absolute', top: 48, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 20, padding: 8 }}
           >
             <Ionicons name="close" size={22} color="#FFFFFF" />
-          </TouchableOpacity>
-          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600', position: 'absolute', top: 54, left: 0, right: 0, textAlign: 'center' }}>Receipt Preview</Text>
+          </AccessibleModalCloseButton>
+          <AccessibleModalHeading style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600', position: 'absolute', top: 54, left: 0, right: 0, textAlign: 'center' }}>Receipt Preview</AccessibleModalHeading>
           {receiptPreviewUri ? (
             <Image
               source={{ uri: receiptPreviewUri }}
@@ -2416,14 +2426,15 @@ export default function DashboardTab() {
             />
           ) : null}
         </View>
-      </Modal>
+      </AccessibleModal>
 
       {/* Welcome & Dashboard Quick Guide Onboarding Modal */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={onboardingVisible}
         onRequestClose={handleDismissOnboarding}
+        title="Welcome to Share Expense!"
       >
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { height: '88%', paddingBottom: modalBottomPadding }]}>
@@ -2431,11 +2442,11 @@ export default function DashboardTab() {
             <View style={styles.modalHeaderRow}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Ionicons name="sparkles" size={22} color={colors.primary} style={{ marginRight: 8 }} />
-                <Text style={styles.modalTitle}>Welcome to Share Expense!</Text>
+                <AccessibleModalHeading style={styles.modalTitle}>Welcome to Share Expense!</AccessibleModalHeading>
               </View>
-              <TouchableOpacity onPress={handleDismissOnboarding}>
+              <AccessibleModalCloseButton onPress={handleDismissOnboarding}>
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
+              </AccessibleModalCloseButton>
             </View>
 
             <ScrollView style={{ width: '100%', flex: 1 }} contentContainerStyle={{ alignItems: 'center', paddingBottom: 16 }} showsVerticalScrollIndicator={false}>
@@ -2492,7 +2503,7 @@ export default function DashboardTab() {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </AccessibleModal>
 
       {/* App Tutorial Modal */}
       <AppTutorialModal

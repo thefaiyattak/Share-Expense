@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from 'react';
 import {
-  Modal,
   View,
   Text,
   TextInput,
@@ -15,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { createThemedStyles, getThemeColors } from '../utils/theme';
 import { AppUser, PersonalLoan } from '../models/types';
 import AppDatePickerModal from './AppDatePickerModal';
+import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from './AccessibleModal';
 
 interface LoanModalProps {
   visible: boolean;
@@ -27,6 +27,7 @@ interface LoanModalProps {
   initialMemberId?: string;
   onSaveLoan: (loan: Omit<PersonalLoan, 'id' | 'createdAt'>) => Promise<void>;
   existingLoans?: PersonalLoan[];
+  triggerRef?: React.RefObject<any>;
 }
 
 export default function LoanModal({
@@ -40,6 +41,7 @@ export default function LoanModal({
   initialMemberId,
   onSaveLoan,
   existingLoans = [],
+  triggerRef,
 }: LoanModalProps) {
   const colors = getThemeColors(darkMode);
   const styles = themedStyles(darkMode);
@@ -147,11 +149,13 @@ export default function LoanModal({
   const activeBorder = isGive ? colors.primary : colors.error;
 
   return (
-    <Modal
+    <AccessibleModal
       animationType="slide"
       transparent={true}
       visible={visible}
       onRequestClose={onClose}
+      title={isGive ? 'Lend Money' : 'Borrow Money'}
+      triggerRef={triggerRef}
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -171,18 +175,18 @@ export default function LoanModal({
                 />
               </View>
               <View style={{ marginLeft: 12 }}>
-                <Text style={styles.modalTitle}>
+                <AccessibleModalHeading style={styles.modalTitle}>
                   {isGive ? 'Lend Money' : 'Borrow Money'}
-                </Text>
+                </AccessibleModalHeading>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
                   <Ionicons name="lock-closed" size={10} color={colors.textSecondary} />
                   <Text style={styles.modalSubtitle}>Private · Visible only to both members</Text>
                 </View>
               </View>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <AccessibleModalCloseButton onPress={onClose} style={styles.closeBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Ionicons name="close" size={18} color={colors.textSecondary} />
-            </TouchableOpacity>
+            </AccessibleModalCloseButton>
           </View>
 
           <ScrollView style={{ width: '100%' }} showsVerticalScrollIndicator={false}>
@@ -364,7 +368,7 @@ export default function LoanModal({
         onCancel={() => setDatePickerVisible(false)}
         darkMode={darkMode}
       />
-    </Modal>
+    </AccessibleModal>
   );
 }
 

@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Modal,
+  Pressable,
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
-  TouchableWithoutFeedback
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getThemeColors, AppColors } from '../utils/theme';
@@ -13,6 +12,8 @@ import {
   calendarDayFormatter as dayFormatter,
   calendarMonthYearFormatter as monthNameFormatter,
 } from '../utils/formatters';
+import { useStore } from '../store/useStore';
+import AccessibleModal, { AccessibleModalHeading } from './AccessibleModal';
 
 interface AppDatePickerModalProps {
   visible: boolean;
@@ -22,6 +23,7 @@ interface AppDatePickerModalProps {
   onConfirm: (date: Date) => void;
   onCancel: () => void;
   darkMode?: boolean;
+  triggerRef?: React.RefObject<any>;
 }
 
 export default function AppDatePickerModal({
@@ -31,7 +33,8 @@ export default function AppDatePickerModal({
   minimumDate,
   onConfirm,
   onCancel,
-  darkMode = false
+  darkMode = false,
+  triggerRef,
 }: AppDatePickerModalProps) {
   const colors = getThemeColors(darkMode);
   const [selectedDate, setSelectedDate] = useState<Date>(initialDate);
@@ -94,36 +97,52 @@ export default function AppDatePickerModal({
   }
 
   return (
-    <Modal
+    <AccessibleModal
       animationType="fade"
       transparent={true}
       visible={visible}
       onRequestClose={onCancel}
+      title="Select date"
+      triggerRef={triggerRef}
     >
-      <TouchableWithoutFeedback onPress={onCancel}>
-        <View style={styles.overlay}>
-          <TouchableWithoutFeedback>
-            <View style={[styles.dialogCard, { backgroundColor: colors.cardBg }]}>
-              {/* Green Header */}
-              <View style={[styles.header, { backgroundColor: AppColors.primaryDark }]}>
-                <Text style={styles.headerYear}>{selectedDate.getFullYear()}</Text>
-                <Text style={styles.headerDateText}>
-                  {dayFormatter.format(selectedDate)}
-                </Text>
-              </View>
+      <View style={styles.overlay}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onCancel}
+          accessible={false}
+          importantForAccessibility="no"
+        />
+        <View style={[styles.dialogCard, { backgroundColor: colors.cardBg }]}>
+          {/* Green Header */}
+          <View style={[styles.header, { backgroundColor: AppColors.primaryDark }]}>
+            <Text style={styles.headerYear}>{selectedDate.getFullYear()}</Text>
+            <AccessibleModalHeading style={styles.headerDateText}>
+              {dayFormatter.format(selectedDate)}
+            </AccessibleModalHeading>
+          </View>
 
-              {/* Month Selector Row */}
-              <View style={styles.monthRow}>
-                <TouchableOpacity onPress={handlePrevMonth} style={styles.navBtn}>
-                  <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
-                </TouchableOpacity>
-                <Text style={[styles.monthTitle, { color: colors.textPrimary }]}>
-                  {monthNameFormatter.format(viewDate)}
-                </Text>
-                <TouchableOpacity onPress={handleNextMonth} style={styles.navBtn}>
-                  <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
-                </TouchableOpacity>
-              </View>
+          {/* Month Selector Row */}
+          <View style={styles.monthRow}>
+            <TouchableOpacity
+              onPress={handlePrevMonth}
+              style={styles.navBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Previous month"
+            >
+              <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
+            </TouchableOpacity>
+            <Text style={[styles.monthTitle, { color: colors.textPrimary }]}>
+              {monthNameFormatter.format(viewDate)}
+            </Text>
+            <TouchableOpacity
+              onPress={handleNextMonth}
+              style={styles.navBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Next month"
+            >
+              <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
+            </TouchableOpacity>
+          </View>
 
               {/* Weekday Labels */}
               <View style={styles.weekRow}>
@@ -178,21 +197,20 @@ export default function AppDatePickerModal({
 
               {/* Footer Actions */}
               <View style={styles.footerRow}>
-                <TouchableOpacity onPress={onCancel} style={styles.actionBtn}>
+                <TouchableOpacity onPress={onCancel} style={styles.actionBtn} accessibilityRole="button">
                   <Text style={[styles.actionBtnText, { color: AppColors.primaryDark }]}>CANCEL</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => onConfirm(selectedDate)}
                   style={styles.actionBtn}
+                  accessibilityRole="button"
                 >
                   <Text style={[styles.actionBtnText, { color: AppColors.primaryDark, fontWeight: 'bold' }]}>OK</Text>
                 </TouchableOpacity>
               </View>
-            </View>
-          </TouchableWithoutFeedback>
         </View>
-      </TouchableWithoutFeedback>
-    </Modal>
+      </View>
+    </AccessibleModal>
   );
 }
 

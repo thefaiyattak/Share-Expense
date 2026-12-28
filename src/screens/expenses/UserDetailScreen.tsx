@@ -6,7 +6,6 @@ import {
   ScrollView, 
   TouchableOpacity, 
   Alert,
-  Modal,
   TextInput,
   ActivityIndicator,
   Image,
@@ -17,6 +16,7 @@ import {
   Keyboard
 } from 'react-native';
 import { GlobalLoader } from '../../components/GlobalLoader';
+import AccessibleModal, { AccessibleModalCloseButton, AccessibleModalHeading } from '../../components/AccessibleModal';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental && !(globalThis as any).nativeFabricUIManager && !(globalThis as any).__turboModuleProxy) {
   try {
@@ -1225,20 +1225,21 @@ export default function UserDetailScreen() {
       </ScrollView>
 
       {/* Receipt Image Preview Modal */}
-      <Modal
+      <AccessibleModal
         animationType="fade"
         transparent={true}
         visible={receiptPreviewVisible}
         onRequestClose={() => setReceiptPreviewVisible(false)}
+        title="Receipt"
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center', alignItems: 'center' }}>
-          <TouchableOpacity
+          <AccessibleModalCloseButton
             onPress={() => setReceiptPreviewVisible(false)}
             style={{ position: 'absolute', top: 48, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 20, padding: 8 }}
           >
             <Ionicons name="close" size={22} color="#FFFFFF" />
-          </TouchableOpacity>
-          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600', position: 'absolute', top: 54, left: 0, right: 0, textAlign: 'center' }}>Receipt</Text>
+          </AccessibleModalCloseButton>
+          <AccessibleModalHeading style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600', position: 'absolute', top: 54, left: 0, right: 0, textAlign: 'center' }}>Receipt</AccessibleModalHeading>
           {receiptPreviewUri ? (
             <Image
               source={{ uri: receiptPreviewUri }}
@@ -1247,14 +1248,15 @@ export default function UserDetailScreen() {
             />
           ) : null}
         </View>
-      </Modal>
+      </AccessibleModal>
 
       {/* Admin Balance Adjustment Modal */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={adjustModalVisible}
         onRequestClose={() => setAdjustModalVisible(false)}
+        title="Adjust Pending Amount"
       >
         <KeyboardAvoidingView 
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -1263,7 +1265,7 @@ export default function UserDetailScreen() {
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
               <Ionicons name="options-outline" size={20} color={colors.primary} style={{ marginRight: 6 }} />
-              <Text style={styles.modalTitle}>Adjust Pending Amount</Text>
+              <AccessibleModalHeading style={styles.modalTitle}>Adjust Pending Amount</AccessibleModalHeading>
             </View>
             <Text style={styles.modalSubtitle}>Credit (+) or Debit (-) pending balance for {userName}.</Text>
 
@@ -1343,21 +1345,22 @@ export default function UserDetailScreen() {
             </View>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+      </AccessibleModal>
 
       {/* Edit Wallet Modal */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={walletModalVisible}
         onRequestClose={() => setWalletModalVisible(false)}
+        title="Update Wallet Deposit"
       >
         <KeyboardAvoidingView 
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Update Wallet Deposit</Text>
+            <AccessibleModalHeading style={styles.modalTitle}>Update Wallet Deposit</AccessibleModalHeading>
             <Text style={styles.modalSubtitle}>Add or subtract funds from {userName}'s wallet balance.</Text>
 
             {/* Add / Subtract Switcher */}
@@ -1446,10 +1449,10 @@ export default function UserDetailScreen() {
             </View>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+      </AccessibleModal>
 
       {/* Edit/Delete Expense Modal */}
-      <Modal
+      <AccessibleModal
         animationType="slide"
         transparent={true}
         visible={expenseModalVisible}
@@ -1457,13 +1460,14 @@ export default function UserDetailScreen() {
           setExpenseModalVisible(false);
           setSelectedExpense(null);
         }}
+        title="Modify Expense"
       >
         <KeyboardAvoidingView 
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
           <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
-            <Text style={styles.modalTitle}>Modify Expense</Text>
+            <AccessibleModalHeading style={styles.modalTitle}>Modify Expense</AccessibleModalHeading>
             <Text style={styles.modalSubtitle}>Edit the details of this logged expense.</Text>
 
             <TextInput 
@@ -1642,7 +1646,7 @@ export default function UserDetailScreen() {
             </View>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+      </AccessibleModal>
 
       {/* Audit History Modal */}
       <ChangeHistoryModal
