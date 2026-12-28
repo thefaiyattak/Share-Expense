@@ -535,11 +535,32 @@ export const authService = {
   },
 
   addMemberByEmail: async (params: { email: string; name: string; teamId: string }) => {
-    const docId = `${Math.abs(params.email.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0))}_${params.teamId}`;
+    const normalizedEmail = params.email.trim().toLowerCase();
+    const trimmedName = params.name.trim();
+    if (!normalizedEmail) {
+      throw new Error('Please enter a valid email address.');
+    }
+
+    const teamMembersQuery = query(
+      collection(db, 'users'),
+      where('teamId', '==', params.teamId)
+    );
+    const existingMembersSnap = await getDocs(teamMembersQuery);
+    const duplicateMember = existingMembersSnap.docs.find((memberDoc) => {
+      const existingEmail = memberDoc.data()?.email;
+      return typeof existingEmail === 'string' && existingEmail.trim().toLowerCase() === normalizedEmail;
+    });
+
+    if (duplicateMember) {
+      throw new Error('A member with this email already exists in this team.');
+    }
+
+    const userDocRef = doc(collection(db, 'users'));
+    const docId = userDocRef.id;
     const user: AppUser = {
       id: docId,
-      name: params.name,
-      email: params.email,
+      name: trimmedName,
+      email: normalizedEmail,
       phone: '',
       role: 'user',
       teamId: params.teamId,
@@ -547,7 +568,7 @@ export const authService = {
       currency: 'Rs.',
       createdAt: new Date()
     };
-    await setDoc(doc(db, 'users', docId), user);
+    await setDoc(userDocRef, user);
     await updateDoc(doc(db, 'teams', params.teamId), {
       memberIds: arrayUnion(docId)
     });
