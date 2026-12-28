@@ -211,7 +211,8 @@ export default function ExpensesScreen() {
 
     if (hasErr || !activeTeamId) return;
 
-    setModalVisible(false);
+    setNameError('');
+    setEmailError('');
     setAdding(true);
     try {
       await authService.addMemberByEmail({
@@ -219,11 +220,10 @@ export default function ExpensesScreen() {
         name: newMemberName.trim(),
         teamId: activeTeamId,
       });
+      setModalVisible(false);
       Alert.alert('Success', `${newMemberName} has been added!`);
       setNewMemberName('');
       setNewMemberEmail('');
-      setNameError('');
-      setEmailError('');
     } catch (e: any) {
       setEmailError(e.message || 'Failed to add member.');
     } finally {

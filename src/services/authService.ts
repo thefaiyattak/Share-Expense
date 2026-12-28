@@ -760,18 +760,38 @@ export const authService = {
     if (!currentUser) throw new Error('Not logged in');
 
     const normalizedEmail = normalizeEmail(params.email);
-    const inviteId = `${params.teamId}_${normalizedEmail.replace(/\//g, '_')}`;
+    const trimmedName = params.name.trim();
+    if (!normalizedEmail) {
+      throw new Error('Please enter a valid email address.');
+    }
+
+    const teamMembersQuery = query(
+      collection(db, 'users'),
+      where('teamId', '==', params.teamId)
+    );
+    const existingMembersSnap = await getDocs(teamMembersQuery);
+    const duplicateMember = existingMembersSnap.docs.find((memberDoc) => {
+      const existingEmail = memberDoc.data()?.email;
+      return typeof existingEmail === 'string' && existingEmail.trim().toLowerCase() === normalizedEmail;
+    });
+
+    if (duplicateMember) {
+      throw new Error('A member with this email already exists in this team.');
+    }
+
+    const inviteRef = doc(collection(db, 'teamInvites'));
+    const inviteId = inviteRef.id;
     const invite: TeamInvite = {
       id: inviteId,
       email: normalizedEmail,
-      name: params.name.trim(),
+      name: trimmedName,
       teamId: params.teamId,
       invitedBy: currentUser.uid,
       role: 'user',
       status: 'pending',
       createdAt: new Date()
     };
-    await setDoc(doc(db, 'teamInvites', inviteId), invite);
+    await setDoc(inviteRef, invite);
     return invite;
   },
 
