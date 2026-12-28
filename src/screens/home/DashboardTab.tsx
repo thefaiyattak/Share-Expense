@@ -5,7 +5,6 @@ import {
   Text, 
   TouchableOpacity, 
   ScrollView, 
-  Alert,
   Modal,
   TextInput,
   ActivityIndicator,
@@ -26,6 +25,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { authService } from '../../services/authService';
 import { notificationService } from '../../services/notificationService';
+import { feedbackService } from '../../services/feedbackService';
 import { db } from '../../services/firebase';
 import { doc, updateDoc, deleteDoc, collection, query, where, onSnapshot } from 'firebase/firestore';
 import Svg, { Circle } from 'react-native-svg';
@@ -397,7 +397,7 @@ export default function DashboardTab() {
       const switchedUser = await authService.switchActiveTeam(team.userDocId);
       setCurrentAppUser(switchedUser);
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to switch group');
+      feedbackService.showError('Error', e.message || 'Failed to switch group');
     } finally {
       setLoading(false);
     }
@@ -421,7 +421,7 @@ export default function DashboardTab() {
       );
       setCurrentAppUser(personalUser);
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to switch to Personal Workspace');
+      feedbackService.showError('Error', e.message || 'Failed to switch to Personal Workspace');
     } finally {
       setLoading(false);
     }
@@ -499,7 +499,7 @@ export default function DashboardTab() {
   };
 
   const handleDeleteSingleNotification = (notifId: string) => {
-    Alert.alert(
+    feedbackService.showDialog(
       'Delete Notification',
       'Are you sure you want to delete this notification?',
       [
@@ -537,7 +537,7 @@ export default function DashboardTab() {
 
   const handleDeleteSelectedNotifs = async () => {
     if (selectedNotifIds.length === 0) return;
-    Alert.alert(
+    feedbackService.showDialog(
       'Delete Selected',
       `Are you sure you want to delete ${selectedNotifIds.length} notification(s)?`,
       [
@@ -565,7 +565,7 @@ export default function DashboardTab() {
 
   const handleDeleteAllNotifs = async () => {
     if (notifications.length === 0) return;
-    Alert.alert(
+    feedbackService.showDialog(
       'Clear All Notifications',
       'Are you sure you want to delete all notifications?',
       [
@@ -655,7 +655,7 @@ export default function DashboardTab() {
     const isTargetChanged = monthlyTargetInput.trim() !== originalTarget.trim();
 
     if (isAmountEntered || isTargetChanged) {
-      Alert.alert(
+      feedbackService.showDialog(
         'Unsaved Changes',
         'You have unsaved wallet changes. What would you like to do?',
         [
@@ -692,7 +692,7 @@ export default function DashboardTab() {
     const isChanged = JSON.stringify([...editSplitUserIds].sort()) !== JSON.stringify([...originalUserIds].sort());
 
     if (isChanged) {
-      Alert.alert(
+      feedbackService.showDialog(
         'Unsaved Changes',
         'You have modified member split selections. What would you like to do?',
         [
@@ -718,7 +718,7 @@ export default function DashboardTab() {
 
   const handleCloseCreateModal = () => {
     if (newGroupName.trim()) {
-      Alert.alert(
+      feedbackService.showDialog(
         'Unsaved Changes',
         'You have entered a group name. What would you like to do?',
         [
@@ -744,7 +744,7 @@ export default function DashboardTab() {
 
   const handleCloseJoinModal = () => {
     if (inviteCodeInput.trim()) {
-      Alert.alert(
+      feedbackService.showDialog(
         'Unsaved Changes',
         'You have entered an invite code. What would you like to do?',
         [
@@ -771,7 +771,7 @@ export default function DashboardTab() {
   const handleSaveExpenseSplit = async () => {
     if (!selectedExpenseToEdit || !currentAppUser) return;
     if (editSplitUserIds.length === 0) {
-      Alert.alert('Validation Error', 'At least one member must be selected for the expense split.');
+      feedbackService.showError('Validation Error', 'At least one member must be selected for the expense split.');
       return;
     }
     setSplitModalVisible(false);
@@ -792,9 +792,9 @@ export default function DashboardTab() {
         previousState
       );
       setSelectedExpenseToEdit(null);
-      Alert.alert('Success', 'Expense split updated successfully.');
+      feedbackService.showStatus('Success', 'Expense split updated successfully.', { type: 'success' });
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to update expense split');
+      feedbackService.showError('Error', e.message || 'Failed to update expense split');
     } finally {
       setSavingSplit(false);
     }
@@ -833,7 +833,7 @@ export default function DashboardTab() {
       }
       setNewGroupName('');
       setCreateError('');
-      Alert.alert('Success', 'Group created successfully!');
+      feedbackService.showStatus('Success', 'Group created successfully!', { type: 'success' });
     } catch (e: any) {
       setCreateError(e.message || 'Failed to create group');
       setCreateModalVisible(true);
@@ -866,7 +866,7 @@ export default function DashboardTab() {
       setInviteCodeInput('');
       setJoinError('');
       setJoinModalVisible(false);
-      Alert.alert('Success', 'Joined group successfully!');
+      feedbackService.showStatus('Success', 'Joined group successfully!', { type: 'success' });
     } catch (e: any) {
       setJoinError(e.message || 'Failed to join group');
     } finally {
@@ -954,9 +954,9 @@ export default function DashboardTab() {
       setWalletModalVisible(false);
 
       if (addedVal > 0) {
-        Alert.alert('Success', `Successfully ${walletOperation === 'add' ? 'added' : 'subtracted'} ${formatAmount(addedVal)} ${walletOperation === 'add' ? 'to' : 'from'} your wallet.`);
+        feedbackService.showStatus('Success', `Successfully ${walletOperation === 'add' ? 'added' : 'subtracted'} ${formatAmount(addedVal)} ${walletOperation === 'add' ? 'to' : 'from'} your wallet.`, { type: 'success' });
       } else {
-        Alert.alert('Success', `Monthly target updated to ${formatAmount(targetVal)}.`);
+        feedbackService.showStatus('Success', `Monthly target updated to ${formatAmount(targetVal)}.`, { type: 'success' });
       }
     } catch (e: any) {
       setWalletError(e.message || 'Failed to update wallet details');
@@ -1103,7 +1103,7 @@ export default function DashboardTab() {
       teamId: teamIdToUse,
       prevMeals
     }).catch((e: any) => {
-      Alert.alert('Error', e?.message || 'Failed to update attendance');
+      feedbackService.showError('Error', e?.message || 'Failed to update attendance');
     });
   };
 
@@ -1737,10 +1737,10 @@ export default function DashboardTab() {
                         setInviteCodeInput(extracted);
                         if (joinError) setJoinError('');
                       } else {
-                        Alert.alert('Clipboard', 'No valid invite code found in clipboard.');
+                        feedbackService.showError('Clipboard', 'No valid invite code found in clipboard.', { type: 'warning' });
                       }
                     } else {
-                      Alert.alert('Clipboard', 'Clipboard is empty.');
+                      feedbackService.showError('Clipboard', 'Clipboard is empty.', { type: 'warning' });
                     }
                   } catch (_) {}
                 }}
@@ -2322,7 +2322,7 @@ export default function DashboardTab() {
                         onPress={() => {
                           if (isSelected) {
                             if (editSplitUserIds.length === 1) {
-                              Alert.alert('Validation Error', 'At least one member must be included in the expense split.');
+                              feedbackService.showError('Validation Error', 'At least one member must be included in the expense split.');
                               return;
                             }
                             setEditSplitUserIds(prev => prev.filter(id => id !== m.id));
@@ -2488,11 +2488,12 @@ export default function DashboardTab() {
         onSaveLoan={async (loanData) => {
           const newL = await loanService.addLoan(loanData);
           setPersonalLoans(prev => [newL, ...prev]);
-          Alert.alert(
+          feedbackService.showStatus(
             'Recorded Successfully',
             loanData.lenderId === currentAppUser?.id
               ? `Personal loan of ${currency} ${loanData.amount.toLocaleString()} given to ${loanData.borrowerName}.`
-              : `Personal loan of ${currency} ${loanData.amount.toLocaleString()} borrowed from ${loanData.lenderName}.`
+              : `Personal loan of ${currency} ${loanData.amount.toLocaleString()} borrowed from ${loanData.lenderName}.`,
+            { type: 'success' }
           );
         }}
         existingLoans={personalLoans}

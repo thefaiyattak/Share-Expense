@@ -1,8 +1,9 @@
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
-import { Platform, Alert } from 'react-native';
+import { Platform } from 'react-native';
 import { AppUser, Expense } from '../models/types';
+import { feedbackService } from './feedbackService';
 
 export const pdfService = {
   generatePdf: async (params: {
@@ -338,7 +339,7 @@ export const pdfService = {
       await Sharing.shareAsync(uri, { mimeType, dialogTitle: dialogTitle || 'Share Report' });
       return true;
     } else {
-      Alert.alert('Error', 'Sharing is not available on this device.');
+      feedbackService.showError('Error', 'Sharing is not available on this device.');
       return false;
     }
   },
@@ -348,7 +349,7 @@ export const pdfService = {
       if (Platform.OS === 'android') {
         const permissions = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
         if (!permissions.granted) {
-          Alert.alert('Permission Denied', 'Storage directory permission is required to save reports.');
+          feedbackService.showError('Permission Denied', 'Storage directory permission is required to save reports.');
           return false;
         }
 
@@ -375,7 +376,7 @@ export const pdfService = {
         );
 
         await FileSystem.writeAsStringAsync(createdUri, fileContent, { encoding });
-        Alert.alert('Success', 'Report saved directly to your selected folder!');
+        feedbackService.showStatus('Success', 'Report saved directly to your selected folder!', { type: 'success' });
         return true;
       } else {
         // iOS provides native save to file options directly through the Sharing Sheet
@@ -383,12 +384,12 @@ export const pdfService = {
           await Sharing.shareAsync(localUri, { mimeType, dialogTitle: 'Save Report' });
           return true;
         } else {
-          Alert.alert('Error', 'Saving is not available on this device.');
+          feedbackService.showError('Error', 'Saving is not available on this device.');
           return false;
         }
       }
     } catch (error: any) {
-      Alert.alert('Error', `Failed to save file: ${error.message || error}`);
+      feedbackService.showError('Error', `Failed to save file: ${error.message || error}`);
       return false;
     }
   }

@@ -5,7 +5,6 @@ import {
   Text, 
   ScrollView, 
   TouchableOpacity, 
-  Alert,
   Modal,
   TextInput,
   ActivityIndicator,
@@ -33,6 +32,7 @@ import { db } from '../../services/firebase';
 import { doc, updateDoc } from 'firebase/firestore';
 import { expenseService } from '../../services/expenseService';
 import { authService } from '../../services/authService';
+import { feedbackService } from '../../services/feedbackService';
 import { pdfService } from '../../services/pdfService';
 import { notificationService } from '../../services/notificationService';
 import { AppUser, UserRole } from '../../models/types';
@@ -335,9 +335,9 @@ export default function UserDetailScreen() {
       }
 
       setWalletInput('');
-      Alert.alert('Success', `Wallet deposit for ${selectedMonthDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })} ${walletOperation === 'add' ? 'increased' : 'decreased'} successfully.`);
+      feedbackService.showStatus('Success', `Wallet deposit for ${selectedMonthDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })} ${walletOperation === 'add' ? 'increased' : 'decreased'} successfully.`, { type: 'success' });
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to update wallet balance');
+      feedbackService.showError('Error', e.message || 'Failed to update wallet balance');
     } finally {
       setLoading(false);
     }
@@ -346,7 +346,7 @@ export default function UserDetailScreen() {
   // Handle Admin Manual Adjustment (+ / -)
   const handleAdminAdjustBalance = async () => {
     if (currentAppUser?.role !== 'admin') {
-      Alert.alert('Access Denied', 'Only the group admin can adjust member amounts or carry them to next month.');
+      feedbackService.showError('Access Denied', 'Only the group admin can adjust member amounts or carry them to next month.');
       return;
     }
     const val = Number(adjustAmountInput);
@@ -412,13 +412,14 @@ export default function UserDetailScreen() {
 
       setAdjustAmountInput('');
       setAdjustReasonInput('');
-      Alert.alert(
+      feedbackService.showStatus(
         'Balance Adjusted',
-        `Successfully ${adjustType === 'credit' ? 'credited' : 'debited'} ${formatAmount(val)} for ${userName}. New ${selectedMonthDate.toLocaleDateString('en-US', { month: 'short' })} wallet deposit: ${formatAmount(newWalletAmount)}.`
+        `Successfully ${adjustType === 'credit' ? 'credited' : 'debited'} ${formatAmount(val)} for ${userName}. New ${selectedMonthDate.toLocaleDateString('en-US', { month: 'short' })} wallet deposit: ${formatAmount(newWalletAmount)}.`,
+        { type: 'success' }
       );
       navigation.goBack();
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to adjust balance');
+      feedbackService.showError('Error', e.message || 'Failed to adjust balance');
     } finally {
       setLoading(false);
     }
@@ -427,12 +428,12 @@ export default function UserDetailScreen() {
   // Handle Carrying Outstanding Balance (+ / -) to Next Month
   const handleTransferToNextMonth = () => {
     if (currentAppUser?.role !== 'admin') {
-      Alert.alert('Access Denied', 'Only team admins can carry over balances.');
+      feedbackService.showError('Access Denied', 'Only team admins can carry over balances.');
       return;
     }
 
     if (monthDisplayBalance === 0) {
-      Alert.alert('No Balance', 'There is no remaining positive or negative balance for this month to transfer.');
+      feedbackService.showError('No Balance', 'There is no remaining positive or negative balance for this month to transfer.', { type: 'warning' });
       return;
     }
 
@@ -445,7 +446,7 @@ export default function UserDetailScreen() {
     const amountFormatted = formatAmount(monthDisplayBalance);
     const selectedMonthName = selectedMonthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
-    Alert.alert(
+    feedbackService.showDialog(
       'Carry Over to Next Month',
       `Are you sure you want to transfer the ${directionLabel} of ${amountFormatted} from ${selectedMonthName} into ${userName}'s ${nextMonthName} wallet?`,
       [
@@ -511,13 +512,14 @@ export default function UserDetailScreen() {
                 } as AppUser);
               }
 
-              Alert.alert(
+              feedbackService.showStatus(
                 'Transfer Complete',
-                `Transferred ${isMonthPositive ? '+' : '-'}${amountFormatted} from ${selectedMonthName} into ${nextMonthName} wallet (New Balance: ${formatAmount(nextMonthNewWallet)}).`
+                `Transferred ${isMonthPositive ? '+' : '-'}${amountFormatted} from ${selectedMonthName} into ${nextMonthName} wallet (New Balance: ${formatAmount(nextMonthNewWallet)}).`,
+                { type: 'success' }
               );
               navigation.goBack();
             } catch (e: any) {
-              Alert.alert('Error', e.message || 'Failed to transfer balance');
+              feedbackService.showError('Error', e.message || 'Failed to transfer balance');
             } finally {
               setLoading(false);
             }
@@ -530,11 +532,11 @@ export default function UserDetailScreen() {
   // Handle Expense Editing
   const handleEditExpense = async () => {
     if (!editItemName.trim()) {
-      Alert.alert('Error', 'Please enter an item name.');
+      feedbackService.showError('Error', 'Please enter an item name.');
       return;
     }
     if (!editPrice.trim() || isNaN(Number(editPrice))) {
-      Alert.alert('Error', 'Please enter a valid price.');
+      feedbackService.showError('Error', 'Please enter a valid price.');
       return;
     }
     setExpenseModalVisible(false);
@@ -563,9 +565,9 @@ export default function UserDetailScreen() {
       );
 
       setSelectedExpense(null);
-      Alert.alert('Success', 'Expense updated successfully.');
+      feedbackService.showStatus('Success', 'Expense updated successfully.', { type: 'success' });
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to update expense');
+      feedbackService.showError('Error', e.message || 'Failed to update expense');
     } finally {
       setLoading(false);
     }
@@ -573,7 +575,7 @@ export default function UserDetailScreen() {
 
   // Handle Expense Deletion
   const handleDeleteExpense = () => {
-    Alert.alert(
+    feedbackService.showDialog(
       'Delete Expense',
       'Are you sure you want to delete this expense?',
       [
@@ -599,9 +601,9 @@ export default function UserDetailScreen() {
                 currentAppUser?.name || 'Unknown'
               );
               setSelectedExpense(null);
-              Alert.alert('Success', 'Expense deleted.');
+              feedbackService.showStatus('Success', 'Expense deleted.', { type: 'success' });
             } catch (e: any) {
-              Alert.alert('Error', e.message || 'Failed to delete expense');
+              feedbackService.showError('Error', e.message || 'Failed to delete expense');
             } finally {
               setLoading(false);
             }
@@ -621,7 +623,7 @@ export default function UserDetailScreen() {
       ? `Are you sure you want to demote ${userName} to a regular Member? They will no longer have admin privileges.`
       : `Are you sure you want to promote ${userName} to Admin? They will have full administrative permissions for this group.`;
 
-    Alert.alert(
+    feedbackService.showDialog(
       actionLabel,
       confirmMessage,
       [
@@ -639,9 +641,9 @@ export default function UserDetailScreen() {
               }
               // Update members array in store
               setMembers(members.map(m => m.id === userId ? { ...m, role: newRole } : m));
-              Alert.alert('Success', `${userName} is now ${newRole === 'admin' ? 'an Admin' : 'a Member'}.`);
+              feedbackService.showStatus('Success', `${userName} is now ${newRole === 'admin' ? 'an Admin' : 'a Member'}.`, { type: 'success' });
             } catch (e: any) {
-              Alert.alert('Error', e.message || 'Failed to update member role');
+              feedbackService.showError('Error', e.message || 'Failed to update member role');
             } finally {
               setLoading(false);
             }
@@ -1063,7 +1065,7 @@ export default function UserDetailScreen() {
                     <TouchableOpacity
                       onPress={(e) => {
                         e.stopPropagation();
-                        Alert.alert(
+                        feedbackService.showDialog(
                           'Receipt',
                           'View attached receipt?',
                           [
@@ -1103,17 +1105,17 @@ export default function UserDetailScreen() {
           style={styles.statementBtn}
           onPress={async () => {
             if (currentAppUser?.role !== 'admin' && currentAppUser?.id !== userId) {
-              Alert.alert('Access Denied', 'Standard members can only generate their own statement.');
+              feedbackService.showError('Access Denied', 'Standard members can only generate their own statement.');
               return;
             }
             
             const userObj: any = members.find(m => m.id === userId) || (currentAppUser?.id === userId ? currentAppUser : null);
             if (!userObj) {
-              Alert.alert('Error', 'Member details not found.');
+              feedbackService.showError('Error', 'Member details not found.');
               return;
             }
 
-            Alert.alert(
+            feedbackService.showDialog(
               'Generate Statement',
               'Choose format to download/share:',
               [
@@ -1133,7 +1135,7 @@ export default function UserDetailScreen() {
                         skipShare: true
                       });
                       setTimeout(() => {
-                        Alert.alert(
+                        feedbackService.showDialog(
                           'PDF Statement Ready',
                           'What would you like to do?',
                           [
@@ -1150,7 +1152,7 @@ export default function UserDetailScreen() {
                         );
                       }, 100);
                     } catch (err: any) {
-                      Alert.alert('Error', err.message || 'Failed to generate PDF');
+                      feedbackService.showError('Error', err.message || 'Failed to generate PDF');
                     } finally {
                       setLoading(false);
                     }
@@ -1168,7 +1170,7 @@ export default function UserDetailScreen() {
                         skipShare: true
                       });
                       setTimeout(() => {
-                        Alert.alert(
+                        feedbackService.showDialog(
                           'CSV Statement Ready',
                           'What would you like to do?',
                           [
@@ -1185,7 +1187,7 @@ export default function UserDetailScreen() {
                         );
                       }, 100);
                     } catch (err: any) {
-                      Alert.alert('Error', err.message || 'Failed to generate CSV');
+                      feedbackService.showError('Error', err.message || 'Failed to generate CSV');
                     } finally {
                       setLoading(false);
                     }
@@ -1495,7 +1497,7 @@ export default function UserDetailScreen() {
                           onPress={() => {
                             if (isSelected) {
                               if (editSplitUserIds.length === 1) {
-                                Alert.alert('Validation Error', 'At least one member must be selected for the expense split.');
+                                feedbackService.showError('Validation Error', 'At least one member must be selected for the expense split.');
                                 return;
                               }
                               setEditSplitUserIds(prev => prev.filter(id => id !== m.id));

@@ -7,11 +7,11 @@ import {
   ScrollView,
   Modal,
   Image,
-  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useStore } from '../store/useStore';
+import { feedbackService } from '../services/feedbackService';
 import { getThemeColors } from '../utils/theme';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
@@ -148,7 +148,7 @@ export default function AppTutorialModal({
   }, [customTutorials]);
 
   const handleDeleteCustomTutorial = (id: string) => {
-    Alert.alert(
+    feedbackService.showDialog(
       'Delete Tutorial Image',
       'Are you sure you want to remove this tutorial image?',
       [

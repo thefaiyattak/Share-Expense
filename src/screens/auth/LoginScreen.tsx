@@ -14,6 +14,7 @@ import {
   Image
 } from 'react-native';
 import { authService } from '../../services/authService';
+import { feedbackService } from '../../services/feedbackService';
 import { useStore } from '../../store/useStore';
 import { getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
@@ -199,7 +200,7 @@ export default function LoginScreen() {
           }
         }
       } else {
-        Alert.alert('Google Sign-In', 'Google Sign-In native module is not available in Expo Go. Please build a native APK/AAB or use Email & Password sign-in.');
+        feedbackService.showError('Google Sign-In', 'Google Sign-In native module is not available in Expo Go. Please build a native APK/AAB or use Email & Password sign-in.');
       }
     } catch (error: any) {
       console.log('Native Google Sign-In Error:', error);
@@ -208,9 +209,9 @@ export default function LoginScreen() {
       } else if (error.code === statusCodes.IN_PROGRESS) {
         // Operation in progress
       } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-        Alert.alert('Error', 'Google Play Services are not available or outdated on this device.');
+        feedbackService.showError('Error', 'Google Play Services are not available or outdated on this device.');
       } else {
-        Alert.alert('Google Sign-In Error', error.message || 'Unable to connect to Google account picker.');
+        feedbackService.showError('Google Sign-In Error', error.message || 'Unable to connect to Google account picker.');
       }
     } finally {
       setLoading(false);

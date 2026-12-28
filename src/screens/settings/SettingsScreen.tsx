@@ -5,7 +5,6 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  Alert,
   Switch,
   Share,
   Modal,
@@ -26,6 +25,7 @@ import { db } from '../../services/firebase';
 import { useStore } from '../../store/useStore';
 import { authService } from '../../services/authService';
 import { notificationService } from '../../services/notificationService';
+import { feedbackService, AUTO_DISMISS_PREF_KEY } from '../../services/feedbackService';
 import { getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { AppUser, UserRole } from '../../models/types';
@@ -43,10 +43,12 @@ export default function SettingsScreen() {
     currentAppUser,
     currency,
     darkMode,
+    autoDismissNotices,
     activeTeamId,
     userTeams,
     setCurrency,
     setDarkMode,
+    setAutoDismissNotices,
     setCurrentAppUser,
     setUserTeams
   } = useStore();
@@ -119,7 +121,7 @@ export default function SettingsScreen() {
   const handlePickTutorialImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permission needed', 'Media library access is required to pick a tutorial image.');
+      feedbackService.showError('Permission needed', 'Media library access is required to pick a tutorial image.', { type: 'warning' });
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -133,7 +135,7 @@ export default function SettingsScreen() {
 
   const handleAddCustomTutorial = async () => {
     if (!newTutorialImageUri) {
-      Alert.alert('Image Required', 'Please select a tutorial image from your gallery.');
+      feedbackService.showError('Image Required', 'Please select a tutorial image from your gallery.');
       return;
     }
     const newSlide = {
@@ -159,11 +161,11 @@ export default function SettingsScreen() {
     setNewTutorialImageUri('');
     setAddTutorialModalVisible(false);
     setActiveTutorialIndex(newIndex);
-    Alert.alert('Success', 'Tutorial image added successfully!');
+    feedbackService.showStatus('Success', 'Tutorial image added successfully!', { type: 'success' });
   };
 
   const handleDeleteCustomTutorial = (id: string) => {
-    Alert.alert(
+    feedbackService.showDialog(
       'Delete Tutorial Image',
       'Are you sure you want to remove this tutorial image?',
       [
@@ -281,7 +283,7 @@ export default function SettingsScreen() {
     : 'U';
 
   const handleSignOut = () => {
-    Alert.alert(
+    feedbackService.showDialog(
       'Sign Out',
       'Are you sure you want to sign out?',
       [
@@ -301,7 +303,7 @@ export default function SettingsScreen() {
 
   const handleCopyTeamId = async (teamId: string) => {
     await Clipboard.setStringAsync(teamId);
-    Alert.alert('Copied', 'Invite code copied to clipboard!');
+    feedbackService.showStatus('Copied', 'Invite code copied to clipboard!', { type: 'success' });
   };
 
   const handleShareTeamId = (teamId: string) => {
@@ -313,7 +315,7 @@ export default function SettingsScreen() {
   const selectCurrency = (symbol: string) => {
     setCurrency(symbol);
     setCurrencyModalVisible(false);
-    Alert.alert('Currency Updated', `Default currency set to: ${symbol}`);
+    feedbackService.showStatus('Currency Updated', `Default currency set to: ${symbol}`, { type: 'success' });
   };
 
   const handleSwitchGroup = async (team: any) => {
@@ -326,9 +328,9 @@ export default function SettingsScreen() {
     try {
       const switchedUser = await authService.switchActiveTeam(team.userDocId);
       setCurrentAppUser(switchedUser);
-      Alert.alert('Group Switched', `Active group set to: ${team.teamName}`);
+      feedbackService.showStatus('Group Switched', `Active group set to: ${team.teamName}`, { type: 'success' });
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to switch group');
+      feedbackService.showError('Error', e.message || 'Failed to switch group');
     } finally {
       setLoading(false);
     }
@@ -336,7 +338,7 @@ export default function SettingsScreen() {
 
   const handleCreateGroup = async () => {
     if (!newGroupName.trim()) {
-      Alert.alert('Error', 'Please enter a group name.');
+      feedbackService.showError('Error', 'Please enter a group name.');
       return;
     }
     setCreateModalVisible(false);
@@ -355,9 +357,9 @@ export default function SettingsScreen() {
         }
       }
       setNewGroupName('');
-      Alert.alert('Success', 'Group created successfully!');
+      feedbackService.showStatus('Success', 'Group created successfully!', { type: 'success' });
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to create group');
+      feedbackService.showError('Error', e.message || 'Failed to create group');
     } finally {
       setLoading(false);
     }
@@ -366,7 +368,7 @@ export default function SettingsScreen() {
   const handleJoinGroup = async () => {
     const cleanCode = authService.extractInviteCode(inviteCodeInput);
     if (!cleanCode) {
-      Alert.alert('Error', 'Please enter an invite code.');
+      feedbackService.showError('Error', 'Please enter an invite code.');
       return;
     }
     setJoinModalVisible(false);
@@ -385,9 +387,9 @@ export default function SettingsScreen() {
         }
       }
       setInviteCodeInput('');
-      Alert.alert('Success', 'Joined group successfully!');
+      feedbackService.showStatus('Success', 'Joined group successfully!', { type: 'success' });
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to join group');
+      feedbackService.showError('Error', e.message || 'Failed to join group');
     } finally {
       setLoading(false);
     }
@@ -397,7 +399,7 @@ export default function SettingsScreen() {
   const handlePickProfileImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permission needed', 'Media library access is required to choose a profile image.');
+      feedbackService.showError('Permission needed', 'Media library access is required to choose a profile image.', { type: 'warning' });
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -415,9 +417,9 @@ export default function SettingsScreen() {
           ...currentAppUser,
           profileImageUrl: url
         });
-        Alert.alert('Success', 'Profile image updated!');
+        feedbackService.showStatus('Success', 'Profile image updated!', { type: 'success' });
       } catch (e: any) {
-        Alert.alert('Error', e.message || 'Failed to upload profile image');
+        feedbackService.showError('Error', e.message || 'Failed to upload profile image');
       } finally {
         setLoading(false);
       }
@@ -436,9 +438,9 @@ export default function SettingsScreen() {
         ...currentAppUser,
         profileImageUrl: ''
       });
-      Alert.alert('Success', 'Profile picture removed.');
+      feedbackService.showStatus('Success', 'Profile picture removed.', { type: 'success' });
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to remove image');
+      feedbackService.showError('Error', e.message || 'Failed to remove image');
     } finally {
       setLoading(false);
     }
@@ -450,7 +452,7 @@ export default function SettingsScreen() {
       return;
     }
 
-    Alert.alert(
+    feedbackService.showDialog(
       'Profile Picture',
       'Choose an action:',
       [
@@ -467,7 +469,7 @@ export default function SettingsScreen() {
 
   const handleSaveProfile = async () => {
     if (!editName.trim()) {
-      Alert.alert('Error', 'Name cannot be empty.');
+      feedbackService.showError('Error', 'Name cannot be empty.');
       return;
     }
     if (!currentAppUser) return;
@@ -487,9 +489,9 @@ export default function SettingsScreen() {
         bio: editBio.trim(),
         avatarColor: editAvatarColor,
       } as any);
-      Alert.alert('Success', 'Profile updated successfully!');
+      feedbackService.showStatus('Success', 'Profile updated successfully!', { type: 'success' });
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to update profile');
+      feedbackService.showError('Error', e.message || 'Failed to update profile');
     } finally {
       setLoading(false);
     }
@@ -500,9 +502,9 @@ export default function SettingsScreen() {
     setLoading(true);
     try {
       await authService.sendPasswordReset(currentAppUser.email);
-      Alert.alert('Password Reset Email Sent', `We sent a security password confirmation link to ${currentAppUser.email}. Please check your inbox to proceed.`);
+      feedbackService.showStatus('Password Reset Email Sent', `We sent a security password confirmation link to ${currentAppUser.email}. Please check your inbox to proceed.`, { type: 'success' });
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to send password reset email');
+      feedbackService.showError('Error', e.message || 'Failed to send password reset email');
     } finally {
       setLoading(false);
     }
@@ -510,15 +512,15 @@ export default function SettingsScreen() {
 
   const handleSecurityPasswordSubmit = async () => {
     if (!newPasswordInput.trim() || newPasswordInput.length < 6) {
-      Alert.alert('Validation Error', 'New password must be at least 6 characters long.');
+      feedbackService.showError('Validation Error', 'New password must be at least 6 characters long.');
       return;
     }
     if (newPasswordInput !== confirmPasswordInput) {
-      Alert.alert('Validation Error', 'New password and confirm password do not match.');
+      feedbackService.showError('Validation Error', 'New password and confirm password do not match.');
       return;
     }
     if (hasPasswordSet && !currentPasswordInput.trim()) {
-      Alert.alert('Validation Error', 'Please enter your current password.');
+      feedbackService.showError('Validation Error', 'Please enter your current password.');
       return;
     }
     if (!currentAppUser) return;
@@ -528,17 +530,17 @@ export default function SettingsScreen() {
     try {
       if (hasPasswordSet) {
         await authService.changeUserPassword(currentPasswordInput, newPasswordInput, currentAppUser.id);
-        Alert.alert('Password Updated', 'Your password has been successfully updated! A verification email has been sent to your inbox to confirm the change.');
+        feedbackService.showStatus('Password Updated', 'Your password has been successfully updated! A verification email has been sent to your inbox to confirm the change.', { type: 'success' });
       } else {
         await authService.setUserPassword(newPasswordInput, currentAppUser.id);
         setCurrentAppUser({ ...currentAppUser, hasPasswordSet: true });
-        Alert.alert('Password Set', 'Your account password has been set successfully! A verification email has been sent to your inbox.');
+        feedbackService.showStatus('Password Set', 'Your account password has been set successfully! A verification email has been sent to your inbox.', { type: 'success' });
       }
       setCurrentPasswordInput('');
       setNewPasswordInput('');
       setConfirmPasswordInput('');
     } catch (e: any) {
-      Alert.alert('Security Error', e.message || 'Failed to update password. Please check your current password.');
+      feedbackService.showError('Security Error', e.message || 'Failed to update password. Please check your current password.');
     } finally {
       setLoading(false);
     }
@@ -548,7 +550,7 @@ export default function SettingsScreen() {
   const handlePickGroupImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permission needed', 'Media library access is required to choose a group image.');
+      feedbackService.showError('Permission needed', 'Media library access is required to choose a group image.', { type: 'warning' });
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -575,9 +577,9 @@ export default function SettingsScreen() {
           const teams = await authService.getUserTeams(email);
           setUserTeams(teams);
         }
-        Alert.alert('Success', 'Group image updated successfully!');
+        feedbackService.showStatus('Success', 'Group image updated successfully!', { type: 'success' });
       } catch (e: any) {
-        Alert.alert('Error', e.message || 'Failed to update group image');
+        feedbackService.showError('Error', e.message || 'Failed to update group image');
       } finally {
         setLoading(false);
       }
@@ -600,9 +602,9 @@ export default function SettingsScreen() {
         const teams = await authService.getUserTeams(email);
         setUserTeams(teams);
       }
-      Alert.alert('Success', 'Group image removed.');
+      feedbackService.showStatus('Success', 'Group image removed.', { type: 'success' });
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to remove group image');
+      feedbackService.showError('Error', e.message || 'Failed to remove group image');
     } finally {
       setLoading(false);
     }
@@ -614,7 +616,7 @@ export default function SettingsScreen() {
       return;
     }
 
-    Alert.alert(
+    feedbackService.showDialog(
       'Group Picture',
       'Choose an action:',
       [
@@ -631,7 +633,7 @@ export default function SettingsScreen() {
 
   const handleRenameGroup = async () => {
     if (!editGroupName.trim()) {
-      Alert.alert('Error', 'Group name cannot be empty.');
+      feedbackService.showError('Error', 'Group name cannot be empty.');
       return;
     }
     setLoading(true);
@@ -648,9 +650,9 @@ export default function SettingsScreen() {
         ...selectedGroup,
         teamName: editGroupName.trim()
       });
-      Alert.alert('Success', 'Group renamed successfully!');
+      feedbackService.showStatus('Success', 'Group renamed successfully!', { type: 'success' });
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to rename group');
+      feedbackService.showError('Error', e.message || 'Failed to rename group');
     } finally {
       setLoading(false);
     }
@@ -658,7 +660,7 @@ export default function SettingsScreen() {
 
   const handleAddMemberToGroup = async () => {
     if (!newMemName.trim() || !newMemEmail.trim()) {
-      Alert.alert('Error', 'Please fill in both name and email.');
+      feedbackService.showError('Error', 'Please fill in both name and email.');
       return;
     }
     setLoading(true);
@@ -670,9 +672,9 @@ export default function SettingsScreen() {
       });
       setNewMemName('');
       setNewMemEmail('');
-      Alert.alert('Success', 'Member added successfully!');
+      feedbackService.showStatus('Success', 'Member added successfully!', { type: 'success' });
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to add member');
+      feedbackService.showError('Error', e.message || 'Failed to add member');
     } finally {
       setLoading(false);
     }
@@ -686,7 +688,7 @@ export default function SettingsScreen() {
       ? `Are you sure you want to demote ${member.name} to a regular Member? They will no longer have admin privileges.`
       : `Are you sure you want to promote ${member.name} to Admin? They will have full administrative permissions for this group.`;
 
-    Alert.alert(
+    feedbackService.showDialog(
       actionLabel,
       confirmMessage,
       [
@@ -702,9 +704,9 @@ export default function SettingsScreen() {
               if (currentAppUser && currentAppUser.id === member.id) {
                 setCurrentAppUser({ ...currentAppUser, role: newRole });
               }
-              Alert.alert('Success', `${member.name} is now ${newRole === 'admin' ? 'an Admin' : 'a Member'}.`);
+              feedbackService.showStatus('Success', `${member.name} is now ${newRole === 'admin' ? 'an Admin' : 'a Member'}.`, { type: 'success' });
             } catch (e: any) {
-              Alert.alert('Error', e.message || 'Failed to update member role');
+              feedbackService.showError('Error', e.message || 'Failed to update member role');
             } finally {
               setLoading(false);
             }
@@ -715,7 +717,7 @@ export default function SettingsScreen() {
   };
 
   const handleRemoveMemberFromGroup = async (memberDocId: string) => {
-    Alert.alert(
+    feedbackService.showDialog(
       'Remove Member',
       'Are you sure you want to remove this member from the group?',
       [
@@ -727,9 +729,9 @@ export default function SettingsScreen() {
             setLoading(true);
             try {
               await authService.removeMember(memberDocId, selectedGroup.teamId);
-              Alert.alert('Success', 'Member removed.');
+              feedbackService.showStatus('Success', 'Member removed.', { type: 'success' });
             } catch (e: any) {
-              Alert.alert('Error', e.message || 'Failed to remove member');
+              feedbackService.showError('Error', e.message || 'Failed to remove member');
             } finally {
               setLoading(false);
             }
@@ -740,7 +742,7 @@ export default function SettingsScreen() {
   };
 
   const handleDeleteGroup = () => {
-    Alert.alert(
+    feedbackService.showDialog(
       'Delete Group',
       'Are you sure you want to permanently delete this group? All members will be removed and their workspaces cleared.',
       [
@@ -780,9 +782,9 @@ export default function SettingsScreen() {
               }
 
               setSelectedGroup(null);
-              Alert.alert('Deleted', 'Group has been successfully deleted.');
+              feedbackService.showStatus('Deleted', 'Group has been successfully deleted.', { type: 'success' });
             } catch (e: any) {
-              Alert.alert('Error', e.message || 'Failed to delete group');
+              feedbackService.showError('Error', e.message || 'Failed to delete group');
             } finally {
               setLoading(false);
             }
@@ -805,7 +807,7 @@ export default function SettingsScreen() {
     const isBioChanged = editBio.trim() !== ((currentAppUser as any)?.bio || '').trim();
 
     if (isNameChanged || isPhoneChanged || isBioChanged) {
-      Alert.alert(
+      feedbackService.showDialog(
         'Unsaved Changes',
         'You have unsaved changes in your profile. What would you like to do?',
         [
@@ -835,7 +837,7 @@ export default function SettingsScreen() {
 
   const handleCloseSecurityModal = () => {
     if (currentPasswordInput.trim() || newPasswordInput.trim() || confirmPasswordInput.trim()) {
-      Alert.alert(
+      feedbackService.showDialog(
         'Unsaved Changes',
         'You have unsaved changes in password fields. What would you like to do?',
         [
@@ -863,7 +865,7 @@ export default function SettingsScreen() {
 
   const handleCloseCreateModal = () => {
     if (newGroupName.trim()) {
-      Alert.alert(
+      feedbackService.showDialog(
         'Unsaved Changes',
         'You have entered a group name. What would you like to do?',
         [
@@ -889,7 +891,7 @@ export default function SettingsScreen() {
 
   const handleCloseJoinModal = () => {
     if (inviteCodeInput.trim()) {
-      Alert.alert(
+      feedbackService.showDialog(
         'Unsaved Changes',
         'You have entered an invite code. What would you like to do?',
         [
@@ -919,7 +921,7 @@ export default function SettingsScreen() {
     const isNewMemberEntered = newMemName.trim() !== '' || newMemEmail.trim() !== '';
 
     if (isNameChanged || isNewMemberEntered) {
-      Alert.alert(
+      feedbackService.showDialog(
         'Unsaved Changes',
         'You have unsaved changes. What would you like to do?',
         [
@@ -1105,6 +1107,22 @@ export default function SettingsScreen() {
               trackColor={{ false: '#EEEEEE', true: colors.primary }}
             />
           ))}
+          {renderItem('timer-outline', 'Auto-Dismiss Notices', () => {
+            const nextVal = !autoDismissNotices;
+            setAutoDismissNotices(nextVal);
+            appStorage.setItem(AUTO_DISMISS_PREF_KEY, String(nextVal)).catch(() => {});
+          }, (
+            <Switch
+              value={autoDismissNotices}
+              onValueChange={(val) => {
+                setAutoDismissNotices(val);
+                appStorage.setItem(AUTO_DISMISS_PREF_KEY, String(val)).catch(() => {});
+              }}
+              accessibilityRole="switch"
+              accessibilityLabel="Auto-dismiss status notices"
+              trackColor={{ false: '#EEEEEE', true: colors.primary }}
+            />
+          ))}
           {renderItem('notifications-outline', 'Notifications Settings', () => {
             setNotifModalVisible(true);
           })}
@@ -1148,7 +1166,7 @@ export default function SettingsScreen() {
           <TouchableOpacity
             style={[styles.accountActionBtn, { backgroundColor: '#F57C00' }]}
             onPress={() => {
-              Alert.alert(
+              feedbackService.showDialog(
                 'Deactivate Account',
                 'Are you sure you want to deactivate your account? It will pause your account until your next login, and your profile will be hidden from groups.',
                 [
@@ -1164,7 +1182,7 @@ export default function SettingsScreen() {
                           setCurrentAppUser(null);
                           setUserTeams([]);
                         } catch (e: any) {
-                          Alert.alert('Error', e.message || 'Failed to deactivate account');
+                          feedbackService.showError('Error', e.message || 'Failed to deactivate account');
                         } finally {
                           setLoading(false);
                         }
@@ -1182,7 +1200,7 @@ export default function SettingsScreen() {
           <TouchableOpacity
             style={[styles.accountActionBtn, { backgroundColor: '#C62828' }]}
             onPress={() => {
-              Alert.alert(
+              feedbackService.showDialog(
                 'Delete Account',
                 'Are you sure you want to permanently delete your account? All your data will be permanently deleted after 30 days. Your expenses will remain visible to other group members with a countdown timer.',
                 [
@@ -1198,7 +1216,7 @@ export default function SettingsScreen() {
                           setCurrentAppUser(null);
                           setUserTeams([]);
                         } catch (e: any) {
-                          Alert.alert('Error', e.message || 'Failed to delete account');
+                          feedbackService.showError('Error', e.message || 'Failed to delete account');
                         } finally {
                           setLoading(false);
                         }
@@ -2051,10 +2069,10 @@ export default function SettingsScreen() {
                       if (extracted) {
                         setInviteCodeInput(extracted);
                       } else {
-                        Alert.alert('Clipboard', 'No valid invite code found in clipboard.');
+                        feedbackService.showError('Clipboard', 'No valid invite code found in clipboard.', { type: 'warning' });
                       }
                     } else {
-                      Alert.alert('Clipboard', 'Clipboard is empty.');
+                      feedbackService.showError('Clipboard', 'Clipboard is empty.', { type: 'warning' });
                     }
                   } catch (_) {}
                 }}
@@ -2256,9 +2274,9 @@ export default function SettingsScreen() {
                 if (!currentAppUser?.id) return;
                 const result = await notificationService.sendTestPushNotification(currentAppUser.id);
                 if (result.success) {
-                  Alert.alert('Push Test Sent', `Push token registered:\n${(result.token || '').substring(0, 30)}...\n\nTest notification sent! Check device notification bar.`);
+                  feedbackService.showStatus('Push Test Sent', `Push token registered:\n${(result.token || '').substring(0, 30)}...\n\nTest notification sent! Check device notification bar.`, { type: 'success' });
                 } else {
-                  Alert.alert('Push Test Failed', result.message || 'Could not register push token.');
+                  feedbackService.showError('Push Test Failed', result.message || 'Could not register push token.');
                 }
               }}
             >

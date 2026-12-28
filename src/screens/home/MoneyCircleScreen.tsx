@@ -5,7 +5,6 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  Alert,
   RefreshControl,
   Platform,
   Image,
@@ -16,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../../store/useStore';
 import { getThemeColors } from '../../utils/theme';
 import { loanService } from '../../services/loanService';
+import { feedbackService } from '../../services/feedbackService';
 import { PersonalLoan } from '../../models/types';
 import LoanModal from '../../components/LoanModal';
 
@@ -90,7 +90,7 @@ export default function MoneyCircleScreen() {
   // Settle or Delete loan
   const handleToggleSettle = (loan: PersonalLoan) => {
     const nextStatus = loan.status === 'SETTLED' ? 'PENDING' : 'SETTLED';
-    Alert.alert(
+    feedbackService.showDialog(
       nextStatus === 'SETTLED' ? 'Mark as Settled' : 'Mark as Pending',
       `Are you sure you want to mark this transaction of ${currency} ${loan.amount.toLocaleString()} as ${nextStatus.toLowerCase()}?`,
       [
@@ -107,7 +107,7 @@ export default function MoneyCircleScreen() {
   };
 
   const handleDeleteLoan = (loan: PersonalLoan) => {
-    Alert.alert(
+    feedbackService.showDialog(
       'Delete Transaction',
       `Are you sure you want to delete this ${currency} ${loan.amount.toLocaleString()} entry?`,
       [
@@ -422,11 +422,12 @@ export default function MoneyCircleScreen() {
         onSaveLoan={async (loanData) => {
           const newL = await loanService.addLoan(loanData);
           setLoans(prev => [newL, ...prev]);
-          Alert.alert(
+          feedbackService.showStatus(
             'Recorded Successfully',
             loanData.lenderId === currentAppUser?.id
               ? `Transaction of ${currency} ${loanData.amount.toLocaleString()} given to ${loanData.borrowerName}.`
-              : `Transaction of ${currency} ${loanData.amount.toLocaleString()} borrowed from ${loanData.lenderName}.`
+              : `Transaction of ${currency} ${loanData.amount.toLocaleString()} borrowed from ${loanData.lenderName}.`,
+            { type: 'success' }
           );
         }}
         existingLoans={loans}
