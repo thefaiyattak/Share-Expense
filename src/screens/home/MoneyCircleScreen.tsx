@@ -18,6 +18,7 @@ import { getThemeColors } from '../../utils/theme';
 import { loanService } from '../../services/loanService';
 import { PersonalLoan } from '../../models/types';
 import LoanModal from '../../components/LoanModal';
+import { IconButton, AccessibleTabBar } from '../../components/ui';
 
 export default function MoneyCircleScreen() {
   const navigation = useNavigation<any>();
@@ -132,9 +133,15 @@ export default function MoneyCircleScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
-        </TouchableOpacity>
+        <IconButton
+          accessibilityLabel="Go back"
+          iconName="arrow-back"
+          iconSize={22}
+          iconColor={colors.textPrimary}
+          onPress={() => navigation.goBack()}
+          style={styles.backBtn}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        />
         <View style={styles.headerTitleCol}>
           <Text style={styles.headerTitle}>Money Circle</Text>
           <View style={styles.privateTag}>
@@ -216,6 +223,8 @@ export default function MoneyCircleScreen() {
         {/* Action Buttons (Lent (Give) in Green, Borrow (Take) in Red) */}
         <View style={styles.actionRow}>
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Lent (Give): Record money you gave"
             style={styles.giveBtn}
             onPress={() => {
               setLoanModalType('give');
@@ -224,17 +233,19 @@ export default function MoneyCircleScreen() {
             }}
             activeOpacity={0.85}
           >
-            <View style={styles.actionIconCircleGreen}>
-              <Ionicons name="arrow-up" size={16} color="#FFFFFF" />
+            <View style={styles.actionIconCircleGreen} accessible={false} importantForAccessibility="no-hide-descendants">
+              <Ionicons name="arrow-up" size={16} color="#FFFFFF" accessible={false} importantForAccessibility="no-hide-descendants" />
             </View>
             <View style={{ flex: 1, marginLeft: 10 }}>
               <Text style={styles.giveBtnTitle}>Lent (Give)</Text>
               <Text style={styles.actionBtnSub}>You gave money</Text>
             </View>
-            <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+            <Ionicons name="chevron-forward" size={16} color={colors.primary} accessible={false} importantForAccessibility="no-hide-descendants" />
           </TouchableOpacity>
 
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Borrow (Take): Record money you took"
             style={styles.borrowBtn}
             onPress={() => {
               setLoanModalType('borrow');
@@ -243,14 +254,14 @@ export default function MoneyCircleScreen() {
             }}
             activeOpacity={0.85}
           >
-            <View style={styles.actionIconCircleRed}>
-              <Ionicons name="arrow-down" size={16} color="#FFFFFF" />
+            <View style={styles.actionIconCircleRed} accessible={false} importantForAccessibility="no-hide-descendants">
+              <Ionicons name="arrow-down" size={16} color="#FFFFFF" accessible={false} importantForAccessibility="no-hide-descendants" />
             </View>
             <View style={{ flex: 1, marginLeft: 10 }}>
               <Text style={styles.borrowBtnTitle}>Borrow (Take)</Text>
               <Text style={styles.actionBtnSub}>You took money</Text>
             </View>
-            <Ionicons name="chevron-forward" size={16} color={colors.error} />
+            <Ionicons name="chevron-forward" size={16} color={colors.error} accessible={false} importantForAccessibility="no-hide-descendants" />
           </TouchableOpacity>
         </View>
 
@@ -291,6 +302,8 @@ export default function MoneyCircleScreen() {
 
                   <View style={styles.memberCardActions}>
                     <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={`Record money lent to ${member.name}`}
                       style={styles.memberActionChip}
                       onPress={() => {
                         setSelectedMemberForLoan(member.id);
@@ -299,11 +312,13 @@ export default function MoneyCircleScreen() {
                       }}
                       activeOpacity={0.8}
                     >
-                      <Ionicons name="arrow-up" size={12} color={colors.financial.walletDeposit} />
+                      <Ionicons name="arrow-up" size={12} color={colors.financial.walletDeposit} accessible={false} importantForAccessibility="no-hide-descendants" />
                       <Text style={[styles.memberActionChipText, { color: colors.financial.walletDeposit }]}>Lent (Give)</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={`Record money borrowed from ${member.name}`}
                       style={styles.memberActionChip}
                       onPress={() => {
                         setSelectedMemberForLoan(member.id);
@@ -312,7 +327,7 @@ export default function MoneyCircleScreen() {
                       }}
                       activeOpacity={0.8}
                     >
-                      <Ionicons name="arrow-down" size={12} color={colors.financial.spent} />
+                      <Ionicons name="arrow-down" size={12} color={colors.financial.spent} accessible={false} importantForAccessibility="no-hide-descendants" />
                       <Text style={[styles.memberActionChipText, { color: colors.financial.spent }]}>Borrow (Take)</Text>
                     </TouchableOpacity>
                   </View>
@@ -325,19 +340,21 @@ export default function MoneyCircleScreen() {
         {/* Transaction History Filter Tabs */}
         <View style={styles.historySectionHeader}>
           <Text style={styles.sectionTitle}>Transaction History</Text>
-          <View style={styles.filterPills}>
-            {(['all', 'given', 'borrowed'] as const).map(f => (
-              <TouchableOpacity
-                key={f}
-                style={[styles.filterPill, filterType === f && styles.filterPillActive]}
-                onPress={() => setFilterType(f)}
-              >
-                <Text style={[styles.filterPillText, filterType === f && styles.filterPillTextActive]}>
-                  {f === 'all' ? 'All' : f === 'given' ? 'Given' : 'Borrowed'}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <AccessibleTabBar<'all' | 'given' | 'borrowed'>
+            accessibilityLabel="Filter transaction history"
+            activeKey={filterType}
+            onSelect={setFilterType}
+            containerStyle={styles.filterPills}
+            tabStyle={styles.filterPill}
+            activeTabStyle={styles.filterPillActive}
+            textStyle={styles.filterPillText}
+            activeTextStyle={styles.filterPillTextActive}
+            tabs={[
+              { key: 'all', label: 'All', accessibilityLabel: 'All transactions' },
+              { key: 'given', label: 'Given', accessibilityLabel: 'Given transactions' },
+              { key: 'borrowed', label: 'Borrowed', accessibilityLabel: 'Borrowed transactions' },
+            ]}
+          />
         </View>
 
         {/* Transactions List */}
@@ -391,16 +408,22 @@ export default function MoneyCircleScreen() {
                     {isGiven ? `+${formatAmt(loan.amount)}` : `-${formatAmt(loan.amount)}`}
                   </Text>
                   <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
-                    <TouchableOpacity onPress={() => handleToggleSettle(loan)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                      <Ionicons
-                        name={isSettled ? 'refresh-circle-outline' : 'checkmark-circle-outline'}
-                        size={18}
-                        color={colors.textSecondary}
-                      />
-                    </TouchableOpacity>
-                    <TouchableOpacity onPress={() => handleDeleteLoan(loan)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                      <Ionicons name="trash-outline" size={17} color={colors.textTertiary} />
-                    </TouchableOpacity>
+                    <IconButton
+                      accessibilityLabel={isSettled ? `Mark transaction with ${otherName} as pending` : `Mark transaction with ${otherName} as settled`}
+                      iconName={isSettled ? 'refresh-circle-outline' : 'checkmark-circle-outline'}
+                      iconSize={18}
+                      iconColor={colors.textSecondary}
+                      onPress={() => handleToggleSettle(loan)}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    />
+                    <IconButton
+                      accessibilityLabel={`Delete transaction with ${otherName}`}
+                      iconName="trash-outline"
+                      iconSize={17}
+                      iconColor={colors.textTertiary}
+                      onPress={() => handleDeleteLoan(loan)}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    />
                   </View>
                 </View>
               </View>

@@ -23,6 +23,7 @@ import { authService } from './src/services/authService';
 import { expenseService } from './src/services/expenseService';
 import { notificationService } from './src/services/notificationService';
 import { useStore } from './src/store/useStore';
+import { AppUser } from './src/models/types';
 import { getThemeColors } from './src/utils/theme';
 
 import CustomToast from './src/components/CustomToast';
@@ -391,7 +392,7 @@ export default function App() {
                 borderWidth: 1,
                 borderColor: colors.primary + '30'
               }}>
-                <Ionicons name="information-circle" size={28} color={colors.primary} />
+                <Ionicons name="information-circle" size={28} color={colors.primary} accessible={false} importantForAccessibility="no-hide-descendants" />
               </View>
 
               <Text style={{ fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginBottom: !!globalAlertMessage ? 6 : 18, textAlign: 'center' }}>
@@ -422,6 +423,8 @@ export default function App() {
                   return (
                     <TouchableOpacity 
                       key={index}
+                      accessibilityRole="button"
+                      accessibilityLabel={btn.text || 'OK'}
                       style={{ 
                         backgroundColor: btnBg, 
                         paddingVertical: 12, 

@@ -17,6 +17,7 @@ import { getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { G, Circle, Rect, Line, Text as SvgText, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 import AppDatePickerModal from '../../components/AppDatePickerModal';
+import { AccessibleTabBar } from '../../components/ui';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental && !(globalThis as any).nativeFabricUIManager && !(globalThis as any).__turboModuleProxy) {
   try {
@@ -184,6 +185,10 @@ export default function StatisticsScreen() {
 
     return (
       <TouchableOpacity 
+        accessible={true}
+        accessibilityRole="button"
+        accessibilityLabel={`${title}: ${formatAmount(amt)}, ${pct} percent`}
+        accessibilityState={{ selected: isSelected }}
         style={[
           styles.catCard, 
           { borderLeftColor: color },
@@ -193,8 +198,8 @@ export default function StatisticsScreen() {
         activeOpacity={0.7}
       >
         <View style={styles.catCardTopRow}>
-          <View style={[styles.catIconCircle, { backgroundColor: color + '1F' }]}>
-            <Ionicons name={icon as any} size={18} color={color} />
+          <View style={[styles.catIconCircle, { backgroundColor: color + '1F' }]} accessible={false} importantForAccessibility="no-hide-descendants">
+            <Ionicons name={icon as any} size={18} color={color} accessible={false} importantForAccessibility="no-hide-descendants" />
           </View>
           <View style={[styles.pctBadge, { backgroundColor: color + '1A' }]}>
             <Text style={[styles.pctBadgeText, { color }]}>{pct}%</Text>
@@ -279,6 +284,10 @@ export default function StatisticsScreen() {
             return (
               <TouchableOpacity 
                 key={cat} 
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel={`${cat}: ${formatAmount(amount)}, ${pct} percent`}
+                accessibilityState={{ selected: isSelected }}
                 style={[styles.legendCardRow, isSelected && { backgroundColor: color + '14', borderColor: color }]}
                 onPress={() => togglePieCat(cat)}
               >
@@ -485,6 +494,10 @@ export default function StatisticsScreen() {
             return (
               <TouchableOpacity
                 key={c.key}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel={`Filter line chart by ${c.label}`}
+                accessibilityState={{ selected: isCatSelected }}
                 style={[
                   styles.calloutSubChip,
                   { backgroundColor: c.color + '15', borderColor: c.color, borderWidth: isCatSelected ? 1.5 : 1 }
@@ -703,33 +716,35 @@ export default function StatisticsScreen() {
         </View>
 
         {/* Tab Filters Pill */}
-        <View style={styles.filtersRow}>
-          {['Daily', 'Weekly', 'Monthly', 'Custom'].map((f) => {
-            const isSelected = filter === f;
-            return (
-              <TouchableOpacity 
-                key={f} 
-                style={[styles.filterBtn, isSelected && styles.filterBtnSelected]}
-                onPress={() => setFilter(f)}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.filterText, isSelected && styles.filterTextSelected]}>
-                  {f}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+        <AccessibleTabBar<string>
+          accessibilityLabel="Statistics time range"
+          activeKey={filter}
+          onSelect={setFilter}
+          containerStyle={styles.filtersRow}
+          tabStyle={styles.filterBtn}
+          activeTabStyle={styles.filterBtnSelected}
+          textStyle={styles.filterText}
+          activeTextStyle={styles.filterTextSelected}
+          activeOpacity={0.8}
+          tabs={[
+            { key: 'Daily', label: 'Daily', accessibilityLabel: 'Daily statistics' },
+            { key: 'Weekly', label: 'Weekly', accessibilityLabel: 'Weekly statistics' },
+            { key: 'Monthly', label: 'Monthly', accessibilityLabel: 'Monthly statistics' },
+            { key: 'Custom', label: 'Custom', accessibilityLabel: 'Custom date range statistics' },
+          ]}
+        />
 
         {/* Custom Date Range Picker */}
         {filter === 'Custom' && (
           <View style={{ marginBottom: 16 }}>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <TouchableOpacity 
+                accessibilityRole="button"
+                accessibilityLabel={`From date: ${customStart || 'Select Start Date'}`}
                 style={[styles.datePickerCard, customStart ? { borderColor: colors.primary } : null]}
                 onPress={() => setDatePickerMode('start')}
               >
-                <Ionicons name="calendar-outline" size={18} color={colors.primary} style={{ marginRight: 8 }} />
+                <Ionicons name="calendar-outline" size={18} color={colors.primary} style={{ marginRight: 8 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <View>
                   <Text style={styles.dateLabelSmall}>FROM DATE</Text>
                   <Text style={styles.dateValText}>
@@ -739,10 +754,12 @@ export default function StatisticsScreen() {
               </TouchableOpacity>
 
               <TouchableOpacity 
+                accessibilityRole="button"
+                accessibilityLabel={`To date: ${customEnd || 'Select End Date'}`}
                 style={[styles.datePickerCard, customEnd ? { borderColor: colors.primary } : null]}
                 onPress={() => setDatePickerMode('end')}
               >
-                <Ionicons name="calendar-outline" size={18} color={colors.primary} style={{ marginRight: 8 }} />
+                <Ionicons name="calendar-outline" size={18} color={colors.primary} style={{ marginRight: 8 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <View>
                   <Text style={styles.dateLabelSmall}>TO DATE</Text>
                   <Text style={styles.dateValText}>

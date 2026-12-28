@@ -39,6 +39,7 @@ import { AppUser, UserRole } from '../../models/types';
 import { calculateIntegerPercentages } from '../../utils/math';
 import ChangeHistoryModal from '../../components/ChangeHistoryModal';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
+import { IconButton, AccessibleTabBar, AccessibleCheckRow } from '../../components/ui';
 
 export default function UserDetailScreen() {
   const insets = useSafeAreaInsets();
@@ -656,9 +657,14 @@ export default function UserDetailScreen() {
       <GlobalLoader message="Updating..." visible={loading} />
 
       <View style={[styles.header, { backgroundColor: avatarText }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
-        </TouchableOpacity>
+        <IconButton
+          iconName="arrow-back"
+          iconSize={22}
+          iconColor="#FFFFFF"
+          accessibilityLabel="Go back"
+          onPress={() => navigation.goBack()}
+          style={styles.backBtn}
+        />
         <View style={styles.headerContentHorizontal}>
           <View style={styles.avatarCompact}>
             {profileImageUrl ? (
@@ -687,24 +693,36 @@ export default function UserDetailScreen() {
 
           {/* Month Selector Pill */}
           <View style={styles.monthPillContainer}>
-            <TouchableOpacity onPress={handlePrevMonth} style={styles.monthPillBtn}>
-              <Ionicons name="chevron-back" size={14} color="#FFFFFF" />
-            </TouchableOpacity>
+            <IconButton
+              iconName="chevron-back"
+              iconSize={14}
+              iconColor="#FFFFFF"
+              accessibilityLabel="Previous month"
+              onPress={handlePrevMonth}
+              style={styles.monthPillBtn}
+            />
             <Text style={styles.monthPillText}>
               {selectedMonthDate.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })}
             </Text>
-            <TouchableOpacity onPress={handleNextMonth} style={styles.monthPillBtn}>
-              <Ionicons name="chevron-forward" size={14} color="#FFFFFF" />
-            </TouchableOpacity>
+            <IconButton
+              iconName="chevron-forward"
+              iconSize={14}
+              iconColor="#FFFFFF"
+              accessibilityLabel="Next month"
+              onPress={handleNextMonth}
+              style={styles.monthPillBtn}
+            />
           </View>
 
           {/* History Icon Button */}
-          <TouchableOpacity 
+          <IconButton
+            iconName="time-outline"
+            iconSize={20}
+            iconColor="#FFFFFF"
+            accessibilityLabel="View change history"
             onPress={() => setHistoryModalVisible(true)}
             style={{ marginLeft: 8, padding: 4 }}
-          >
-            <Ionicons name="time-outline" size={20} color="#FFFFFF" />
-          </TouchableOpacity>
+          />
         </View>
       </View>
 
@@ -715,12 +733,16 @@ export default function UserDetailScreen() {
             {/* Wallet Balance Card */}
             <TouchableOpacity 
               disabled={!isAuthorized}
+              accessibilityRole="button"
+              accessibilityLabel={`Wallet deposit ${formatAmount(userWallet)}`}
+              accessibilityHint={isAuthorized ? 'Double tap to update wallet deposit' : undefined}
+              accessibilityState={{ disabled: !isAuthorized }}
               style={[styles.fCard2x2, { backgroundColor: colors.financial.walletDepositLight }]}
               onPress={() => setWalletModalVisible(true)}
             >
               <View style={styles.cardHeaderRow}>
-                <Ionicons name="wallet" size={18} color={colors.financial.walletDeposit} />
-                {isAuthorized && <Ionicons name="create-outline" size={13} color={colors.financial.walletDeposit} style={{ marginLeft: 'auto' }} />}
+                <Ionicons name="wallet" size={18} color={colors.financial.walletDeposit} accessible={false} importantForAccessibility="no-hide-descendants" />
+                {isAuthorized && <Ionicons name="create-outline" size={13} color={colors.financial.walletDeposit} style={{ marginLeft: 'auto' }} accessible={false} importantForAccessibility="no-hide-descendants" />}
               </View>
               <Text style={[styles.fValue, { color: colors.financial.walletDeposit }]} numberOfLines={1}>{formatAmount(userWallet)}</Text>
               <Text style={[styles.fLabel, { color: colors.financial.walletDeposit }]}>Wallet Deposit</Text>
@@ -751,12 +773,14 @@ export default function UserDetailScreen() {
               <View style={styles.cardHeaderRow}>
                 <Ionicons name={isMonthPositive ? "arrow-up-circle" : "arrow-down-circle"} size={18} color={isMonthPositive ? colors.financial.walletDeposit : colors.financial.deficit} />
                 {currentAppUser?.role === 'admin' && (
-                  <TouchableOpacity
+                  <IconButton
+                    iconName="options-outline"
+                    iconSize={14}
+                    iconColor={isMonthPositive ? colors.financial.walletDeposit : colors.financial.deficit}
+                    accessibilityLabel="Adjust pending balance"
                     onPress={() => setAdjustModalVisible(true)}
                     style={{ marginLeft: 'auto' }}
-                  >
-                    <Ionicons name="options-outline" size={14} color={isMonthPositive ? colors.financial.walletDeposit : colors.financial.deficit} />
-                  </TouchableOpacity>
+                  />
                 )}
               </View>
               <Text style={[styles.fValue, { color: isMonthPositive ? colors.financial.walletDeposit : colors.financial.deficit }]} numberOfLines={1}>
@@ -780,6 +804,8 @@ export default function UserDetailScreen() {
           {currentAppUser?.role === 'admin' && (
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Adjust pending balance"
                 style={{
                   flex: 1,
                   flexDirection: 'row',
@@ -798,13 +824,15 @@ export default function UserDetailScreen() {
                   setAdjustModalVisible(true);
                 }}
               >
-                <Ionicons name="create-outline" size={15} color={colors.primary} style={{ marginRight: 5 }} />
+                <Ionicons name="create-outline" size={15} color={colors.primary} style={{ marginRight: 5 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
                   Adjust Pending (+/-)
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Carry balance to next month"
                 style={{
                   flex: 1,
                   flexDirection: 'row',
@@ -818,7 +846,7 @@ export default function UserDetailScreen() {
                 }}
                 onPress={handleTransferToNextMonth}
               >
-                <Ionicons name="arrow-forward-circle-outline" size={16} color="#FFFFFF" style={{ marginRight: 5 }} />
+                <Ionicons name="arrow-forward-circle-outline" size={16} color="#FFFFFF" style={{ marginRight: 5 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <Text style={{ fontSize: 12, fontWeight: '700', color: '#FFFFFF' }}>
                   Carry to Next Month
                 </Text>
@@ -829,6 +857,8 @@ export default function UserDetailScreen() {
           {/* Admin Member Role Management Button */}
           {currentAppUser?.role === 'admin' && currentAppUser?.id !== userId && userMemberObj && (
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={userMemberObj.role === 'admin' ? 'Demote Admin to Member' : 'Promote Member to Admin'}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -852,6 +882,8 @@ export default function UserDetailScreen() {
                 size={16} 
                 color={userMemberObj.role === 'admin' ? colors.error : colors.primary} 
                 style={{ marginRight: 6 }} 
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
               />
               <Text style={{ 
                 fontSize: 12, 
@@ -944,17 +976,35 @@ export default function UserDetailScreen() {
             </View>
             
             <View style={styles.gaugeDetails}>
-              <TouchableOpacity style={[styles.gaugeRow, selectedGaugeSegment === 'added' && { backgroundColor: colors.financial.walletDepositLight, borderRadius: 6, paddingHorizontal: 4 }]} onPress={() => toggleGaugeSegment('added')}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`Added 100%, ${formatAmount(userWallet)}`}
+                accessibilityState={{ selected: selectedGaugeSegment === 'added' }}
+                style={[styles.gaugeRow, selectedGaugeSegment === 'added' && { backgroundColor: colors.financial.walletDepositLight, borderRadius: 6, paddingHorizontal: 4 }]}
+                onPress={() => toggleGaugeSegment('added')}
+              >
                 <View style={[styles.gaugeDot, { backgroundColor: colors.financial.walletDeposit }]} />
                 <Text style={styles.gaugeLabel}>Added (100%)</Text>
                 <Text style={styles.gaugeValue}>{formatAmount(userWallet)}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.gaugeRow, selectedGaugeSegment === 'spent' && { backgroundColor: colors.financial.spentLight, borderRadius: 6, paddingHorizontal: 4 }]} onPress={() => toggleGaugeSegment('spent')}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`Spent ${Math.round(spentPct * 100)}%, ${formatAmount(monthUserSpent)}`}
+                accessibilityState={{ selected: selectedGaugeSegment === 'spent' }}
+                style={[styles.gaugeRow, selectedGaugeSegment === 'spent' && { backgroundColor: colors.financial.spentLight, borderRadius: 6, paddingHorizontal: 4 }]}
+                onPress={() => toggleGaugeSegment('spent')}
+              >
                 <View style={[styles.gaugeDot, { backgroundColor: colors.financial.spent }]} />
                 <Text style={styles.gaugeLabel}>Spent ({Math.round(spentPct * 100)}%)</Text>
                 <Text style={styles.gaugeValue}>{formatAmount(monthUserSpent)}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.gaugeRow, styles.gaugeRowTotal, selectedGaugeSegment === 'left' && { backgroundColor: colors.financial.walletLeftLight, borderRadius: 6, paddingHorizontal: 4 }]} onPress={() => toggleGaugeSegment('left')}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`Left ${Math.round(leftPct * 100)}%, ${formatAmount(left)}`}
+                accessibilityState={{ selected: selectedGaugeSegment === 'left' }}
+                style={[styles.gaugeRow, styles.gaugeRowTotal, selectedGaugeSegment === 'left' && { backgroundColor: colors.financial.walletLeftLight, borderRadius: 6, paddingHorizontal: 4 }]}
+                onPress={() => toggleGaugeSegment('left')}
+              >
                 <View style={[styles.gaugeDot, { backgroundColor: left >= 0 ? colors.financial.walletLeft : colors.financial.deficit }]} />
                 <Text style={styles.gaugeLabel}>Left ({Math.round(leftPct * 100)}%)</Text>
                 <Text style={[styles.gaugeValue, { fontWeight: 'bold', color: left >= 0 ? colors.financial.walletLeft : colors.financial.deficit }]}>{formatAmount(left)}</Text>
@@ -989,37 +1039,37 @@ export default function UserDetailScreen() {
           <Text style={styles.sectionTitle}>Expense History</Text>
 
           {/* Segmented Switch Menu */}
-          <View style={styles.historySegmentContainer}>
-            <TouchableOpacity 
-              style={[styles.historySegmentBtn, historyTab === 'user' && styles.historySegmentBtnActive]}
-              onPress={() => handleSwitchHistoryTab('user')}
-            >
-              <Ionicons 
-                name="person" 
-                size={13} 
-                color={historyTab === 'user' ? '#FFFFFF' : colors.textSecondary} 
-                style={{ marginRight: 4 }}
-              />
-              <Text style={[styles.historySegmentText, historyTab === 'user' && styles.historySegmentTextActive]}>
-                {(userName || 'User').split(' ')[0]}'s ({userExpenses.length})
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              style={[styles.historySegmentBtn, historyTab === 'team' && styles.historySegmentBtnActive]}
-              onPress={() => handleSwitchHistoryTab('team')}
-            >
-              <Ionicons 
-                name="people" 
-                size={13} 
-                color={historyTab === 'team' ? '#FFFFFF' : colors.textSecondary} 
-                style={{ marginRight: 4 }}
-              />
-              <Text style={[styles.historySegmentText, historyTab === 'team' && styles.historySegmentTextActive]}>
-                Team Expenses ({monthTeamExpenses.length})
-              </Text>
-            </TouchableOpacity>
-          </View>
+          <AccessibleTabBar
+            accessibilityLabel="Expense history filter"
+            activeKey={historyTab}
+            onSelect={handleSwitchHistoryTab}
+            containerStyle={styles.historySegmentContainer}
+            tabStyle={styles.historySegmentBtn}
+            activeTabStyle={styles.historySegmentBtnActive}
+            textStyle={styles.historySegmentText}
+            activeTextStyle={styles.historySegmentTextActive}
+            iconStyle={{ marginRight: 4 }}
+            tabs={[
+              {
+                key: 'user',
+                label: `${(userName || 'User').split(' ')[0]}'s (${userExpenses.length})`,
+                accessibilityLabel: `${(userName || 'User').split(' ')[0]}'s expenses, ${userExpenses.length} items`,
+                iconName: 'person',
+                iconSize: 13,
+                activeIconColor: '#FFFFFF',
+                inactiveIconColor: colors.textSecondary,
+              },
+              {
+                key: 'team',
+                label: `Team Expenses (${monthTeamExpenses.length})`,
+                accessibilityLabel: `Team expenses, ${monthTeamExpenses.length} items`,
+                iconName: 'people',
+                iconSize: 13,
+                activeIconColor: '#FFFFFF',
+                inactiveIconColor: colors.textSecondary,
+              },
+            ]}
+          />
 
           {/* Render List based on Active Tab */}
           {(() => {
@@ -1037,6 +1087,9 @@ export default function UserDetailScreen() {
             return listToRender.map((exp) => (
               <TouchableOpacity
                 key={exp.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${exp.itemName}, ${formatAmount((Number(exp.price) || 0) * (parseFloat(exp.quantity) || 1))}, paid by ${exp.userName}`}
+                accessibilityState={{ disabled: !isAuthorized }}
                 style={styles.expenseRow}
                 disabled={!isAuthorized}
                 onPress={() => {
@@ -1061,6 +1114,8 @@ export default function UserDetailScreen() {
                   )}
                   {exp.receiptImageUrl ? (
                     <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={`View receipt for ${exp.itemName}`}
                       onPress={(e) => {
                         e.stopPropagation();
                         Alert.alert(
@@ -1080,7 +1135,7 @@ export default function UserDetailScreen() {
                       }}
                       style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}
                     >
-                      <Ionicons name="camera" size={11} color={colors.primary} />
+                      <Ionicons name="camera" size={11} color={colors.primary} accessible={false} importantForAccessibility="no-hide-descendants" />
                       <Text style={{ fontSize: 10, color: colors.primary, marginLeft: 3, fontWeight: '600' }}>Receipt attached</Text>
                     </TouchableOpacity>
                   ) : null}
@@ -1090,7 +1145,7 @@ export default function UserDetailScreen() {
                     {formatAmount((Number(exp.price) || 0) * (parseFloat(exp.quantity) || 1))}
                   </Text>
                   {isAuthorized && (
-                    <Ionicons name="chevron-forward" size={14} color={colors.textTertiary} style={{ marginLeft: 8 }} />
+                    <Ionicons name="chevron-forward" size={14} color={colors.textTertiary} style={{ marginLeft: 8 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                   )}
                 </View>
               </TouchableOpacity>
@@ -1100,6 +1155,8 @@ export default function UserDetailScreen() {
 
         {/* Generate Statement */}
         <TouchableOpacity 
+          accessibilityRole="button"
+          accessibilityLabel="Generate statement"
           style={styles.statementBtn}
           onPress={async () => {
             if (currentAppUser?.role !== 'admin' && currentAppUser?.id !== userId) {
@@ -1195,7 +1252,7 @@ export default function UserDetailScreen() {
             );
           }}
         >
-          <Ionicons name="document-text" size={20} color="#FFFFFF" style={{ marginRight: 8 }} />
+          <Ionicons name="document-text" size={20} color="#FFFFFF" style={{ marginRight: 8 }} accessible={false} importantForAccessibility="no-hide-descendants" />
           <Text style={styles.statementBtnText}>Generate Statement</Text>
         </TouchableOpacity>
       </ScrollView>
@@ -1208,12 +1265,14 @@ export default function UserDetailScreen() {
         onRequestClose={() => setReceiptPreviewVisible(false)}
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center', alignItems: 'center' }}>
-          <TouchableOpacity
+          <IconButton
+            iconName="close"
+            iconSize={22}
+            iconColor="#FFFFFF"
+            accessibilityLabel="Close receipt preview"
             onPress={() => setReceiptPreviewVisible(false)}
             style={{ position: 'absolute', top: 48, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 20, padding: 8 }}
-          >
-            <Ionicons name="close" size={22} color="#FFFFFF" />
-          </TouchableOpacity>
+          />
           <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600', position: 'absolute', top: 54, left: 0, right: 0, textAlign: 'center' }}>Receipt</Text>
           {receiptPreviewUri ? (
             <Image
@@ -1244,37 +1303,29 @@ export default function UserDetailScreen() {
             <Text style={styles.modalSubtitle}>Credit (+) or Debit (-) pending balance for {userName}.</Text>
 
             {/* Adjustment Type Switcher */}
-            <View style={{ flexDirection: 'row', backgroundColor: colors.inputBg, borderRadius: 10, padding: 3, marginBottom: 16, width: '100%' }}>
-              <TouchableOpacity
-                style={{
-                  flex: 1,
-                  paddingVertical: 8,
-                  borderRadius: 8,
-                  alignItems: 'center',
-                  backgroundColor: adjustType === 'credit' ? colors.financial.walletDeposit : 'transparent'
-                }}
-                onPress={() => setAdjustType('credit')}
-              >
-                <Text style={{ fontSize: 13, fontWeight: '700', color: adjustType === 'credit' ? '#FFFFFF' : colors.textSecondary }}>
-                  + Credit (Add)
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={{
-                  flex: 1,
-                  paddingVertical: 8,
-                  borderRadius: 8,
-                  alignItems: 'center',
-                  backgroundColor: adjustType === 'debit' ? colors.financial.deficit : 'transparent'
-                }}
-                onPress={() => setAdjustType('debit')}
-              >
-                <Text style={{ fontSize: 13, fontWeight: '700', color: adjustType === 'debit' ? '#FFFFFF' : colors.textSecondary }}>
-                  - Debit (Deduct)
-                </Text>
-              </TouchableOpacity>
-            </View>
+            <AccessibleTabBar
+              accessibilityLabel="Adjustment type"
+              activeKey={adjustType}
+              onSelect={setAdjustType}
+              containerStyle={{ flexDirection: 'row', backgroundColor: colors.inputBg, borderRadius: 10, padding: 3, marginBottom: 16, width: '100%' }}
+              tabStyle={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center', backgroundColor: 'transparent' }}
+              textStyle={{ fontSize: 13, fontWeight: '700', color: colors.textSecondary }}
+              activeTextStyle={{ color: '#FFFFFF' }}
+              tabs={[
+                {
+                  key: 'credit',
+                  label: '+ Credit (Add)',
+                  accessibilityLabel: 'Credit, add to pending balance',
+                  activeTabStyle: { backgroundColor: colors.financial.walletDeposit },
+                },
+                {
+                  key: 'debit',
+                  label: '- Debit (Deduct)',
+                  accessibilityLabel: 'Debit, deduct from pending balance',
+                  activeTabStyle: { backgroundColor: colors.financial.deficit },
+                },
+              ]}
+            />
 
             <TextInput 
               style={[styles.modalInput, adjustError ? { borderColor: colors.error, borderWidth: 1.5 } : null]}
@@ -1304,6 +1355,8 @@ export default function UserDetailScreen() {
 
             <View style={styles.modalBtnRow}>
               <TouchableOpacity 
+                accessibilityRole="button"
+                accessibilityLabel="Cancel"
                 style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
                 onPress={() => setAdjustModalVisible(false)}
               >
@@ -1311,6 +1364,8 @@ export default function UserDetailScreen() {
               </TouchableOpacity>
 
               <TouchableOpacity 
+                accessibilityRole="button"
+                accessibilityLabel="Apply adjustment"
                 style={[styles.modalSubmitBtnSmall, { backgroundColor: adjustType === 'credit' ? colors.financial.walletDeposit : colors.financial.deficit }]}
                 onPress={handleAdminAdjustBalance}
               >
@@ -1337,37 +1392,29 @@ export default function UserDetailScreen() {
             <Text style={styles.modalSubtitle}>Add or subtract funds from {userName}'s wallet balance.</Text>
 
             {/* Add / Subtract Switcher */}
-            <View style={{ flexDirection: 'row', backgroundColor: colors.inputBg, borderRadius: 10, padding: 3, marginBottom: 14, width: '100%' }}>
-              <TouchableOpacity
-                style={{
-                  flex: 1,
-                  paddingVertical: 8,
-                  borderRadius: 8,
-                  alignItems: 'center',
-                  backgroundColor: walletOperation === 'add' ? colors.financial.walletDeposit : 'transparent'
-                }}
-                onPress={() => setWalletOperation('add')}
-              >
-                <Text style={{ fontSize: 13, fontWeight: '700', color: walletOperation === 'add' ? '#FFFFFF' : colors.textSecondary }}>
-                  + Add Funds
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={{
-                  flex: 1,
-                  paddingVertical: 8,
-                  borderRadius: 8,
-                  alignItems: 'center',
-                  backgroundColor: walletOperation === 'subtract' ? colors.financial.deficit : 'transparent'
-                }}
-                onPress={() => setWalletOperation('subtract')}
-              >
-                <Text style={{ fontSize: 13, fontWeight: '700', color: walletOperation === 'subtract' ? '#FFFFFF' : colors.textSecondary }}>
-                  - Deduct Funds
-                </Text>
-              </TouchableOpacity>
-            </View>
+            <AccessibleTabBar
+              accessibilityLabel="Wallet update operation"
+              activeKey={walletOperation}
+              onSelect={setWalletOperation}
+              containerStyle={{ flexDirection: 'row', backgroundColor: colors.inputBg, borderRadius: 10, padding: 3, marginBottom: 14, width: '100%' }}
+              tabStyle={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center', backgroundColor: 'transparent' }}
+              textStyle={{ fontSize: 13, fontWeight: '700', color: colors.textSecondary }}
+              activeTextStyle={{ color: '#FFFFFF' }}
+              tabs={[
+                {
+                  key: 'add',
+                  label: '+ Add Funds',
+                  accessibilityLabel: 'Add funds to wallet',
+                  activeTabStyle: { backgroundColor: colors.financial.walletDeposit },
+                },
+                {
+                  key: 'subtract',
+                  label: '- Deduct Funds',
+                  accessibilityLabel: 'Deduct funds from wallet',
+                  activeTabStyle: { backgroundColor: colors.financial.deficit },
+                },
+              ]}
+            />
 
             <TextInput 
               style={[styles.modalInput, walletError ? { borderColor: colors.error, borderWidth: 1.5 } : null]}
@@ -1404,6 +1451,8 @@ export default function UserDetailScreen() {
 
             <View style={styles.modalBtnRow}>
               <TouchableOpacity 
+                accessibilityRole="button"
+                accessibilityLabel="Cancel"
                 style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
                 onPress={() => {
                   setWalletInput('');
@@ -1414,6 +1463,8 @@ export default function UserDetailScreen() {
               </TouchableOpacity>
 
               <TouchableOpacity 
+                accessibilityRole="button"
+                accessibilityLabel="Confirm wallet update"
                 style={[styles.modalSubmitBtnSmall, { backgroundColor: walletOperation === 'add' ? colors.financial.walletDeposit : colors.financial.deficit }]}
                 onPress={handleUpdateWallet}
               >
@@ -1479,19 +1530,31 @@ export default function UserDetailScreen() {
                     {members.map((m) => {
                       const isSelected = editSplitUserIds.includes(m.id);
                       return (
-                        <TouchableOpacity
+                        <AccessibleCheckRow
                           key={m.id}
+                          accessibilityLabel={`Include ${m.name} in expense split`}
+                          label={m.name}
+                          checked={isSelected}
+                          checkedIconColor={colors.primary}
+                          uncheckedIconColor={colors.textTertiary}
+                          checkboxSize={16}
                           style={{
                             flexDirection: 'row',
                             alignItems: 'center',
-                            backgroundColor: isSelected ? colors.primary + '18' : colors.inputBg,
+                            backgroundColor: colors.inputBg,
                             paddingHorizontal: 10,
                             paddingVertical: 6,
                             borderRadius: 8,
                             borderWidth: 1,
-                            borderColor: isSelected ? colors.primary : colors.border,
+                            borderColor: colors.border,
                             marginBottom: 4
                           }}
+                          checkedStyle={{
+                            backgroundColor: colors.primary + '18',
+                            borderColor: colors.primary,
+                          }}
+                          labelStyle={{ flex: 1, fontSize: 12, color: colors.textPrimary, fontWeight: 'normal' }}
+                          checkedLabelStyle={{ fontWeight: 'bold' }}
                           onPress={() => {
                             if (isSelected) {
                               if (editSplitUserIds.length === 1) {
@@ -1503,16 +1566,7 @@ export default function UserDetailScreen() {
                               setEditSplitUserIds(prev => [...prev, m.id]);
                             }
                           }}
-                        >
-                          <Text style={{ flex: 1, fontSize: 12, color: colors.textPrimary, fontWeight: isSelected ? 'bold' : 'normal' }}>
-                            {m.name}
-                          </Text>
-                          <Ionicons 
-                            name={isSelected ? "checkbox" : "square-outline"} 
-                            size={16} 
-                            color={isSelected ? colors.primary : colors.textTertiary} 
-                          />
-                        </TouchableOpacity>
+                        />
                       );
                     })}
                   </ScrollView>
@@ -1591,14 +1645,18 @@ export default function UserDetailScreen() {
             {/* Action Buttons Row */}
             <View style={styles.modalBtnRow}>
               <TouchableOpacity 
+                accessibilityRole="button"
+                accessibilityLabel="Delete expense"
                 style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.error }]}
                 onPress={handleDeleteExpense}
               >
-                <Ionicons name="trash-bin-outline" size={15} color="#FFFFFF" style={{ marginRight: 4 }} />
+                <Ionicons name="trash-bin-outline" size={15} color="#FFFFFF" style={{ marginRight: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Delete</Text>
               </TouchableOpacity>
 
               <TouchableOpacity 
+                accessibilityRole="button"
+                accessibilityLabel="Cancel"
                 style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]}
                 onPress={() => {
                   setExpenseModalVisible(false);
@@ -1609,10 +1667,12 @@ export default function UserDetailScreen() {
               </TouchableOpacity>
 
               <TouchableOpacity 
+                accessibilityRole="button"
+                accessibilityLabel="Save expense changes"
                 style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.primary }]}
                 onPress={handleEditExpense}
               >
-                <Ionicons name="checkmark" size={16} color="#FFFFFF" style={{ marginRight: 4 }} />
+                <Ionicons name="checkmark" size={16} color="#FFFFFF" style={{ marginRight: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <Text style={[styles.modalSubmitBtnTextSmall, { color: '#FFFFFF' }]}>Save</Text>
               </TouchableOpacity>
             </View>

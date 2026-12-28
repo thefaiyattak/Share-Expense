@@ -37,6 +37,7 @@ import LoanModal from '../../components/LoanModal';
 import { loanService } from '../../services/loanService';
 import { PersonalLoan, Expense } from '../../models/types';
 import * as Clipboard from 'expo-clipboard';
+import { IconButton, AccessibleTabBar, AccessibleCheckRow } from '../../components/ui';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
 
@@ -1135,17 +1136,27 @@ export default function DashboardTab() {
     return (
       <View style={styles.calendarContainer}>
         <View style={styles.calendarHeaderRow}>
-          <TouchableOpacity onPress={handlePrevMonth} style={styles.monthNavBtn}>
-            <Ionicons name="chevron-back" size={18} color={colors.primary} />
-          </TouchableOpacity>
+          <IconButton
+            iconName="chevron-back"
+            iconSize={18}
+            iconColor={colors.primary}
+            accessibilityLabel="Previous month"
+            onPress={handlePrevMonth}
+            style={styles.monthNavBtn}
+          />
 
           <Text style={styles.calendarTitle}>
             {selectedDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
           </Text>
 
-          <TouchableOpacity onPress={handleNextMonth} style={styles.monthNavBtn}>
-            <Ionicons name="chevron-forward" size={18} color={colors.primary} />
-          </TouchableOpacity>
+          <IconButton
+            iconName="chevron-forward"
+            iconSize={18}
+            iconColor={colors.primary}
+            accessibilityLabel="Next month"
+            onPress={handleNextMonth}
+            style={styles.monthNavBtn}
+          />
         </View>
         <FlatList
           ref={flatListRef}
@@ -1175,6 +1186,9 @@ export default function DashboardTab() {
             return (
               <TouchableOpacity 
                 disabled={isDisabled}
+                accessibilityRole="button"
+                accessibilityLabel={item.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+                accessibilityState={{ selected: isSelected, disabled: isDisabled }}
                 style={[styles.dayCol, { width: 44, opacity: isDisabled ? 0.35 : 1 }]} 
                 onPress={() => {
                   if (!isDisabled) {
@@ -1283,11 +1297,14 @@ export default function DashboardTab() {
             
             {/* Active Group Name & Role below name (Clickable Dropdown Trigger) */}
             <TouchableOpacity 
+              accessibilityRole="button"
+              accessibilityLabel={`Active group: ${currentGroupInfo.name}, ${currentGroupInfo.role || 'Member'}`}
+              accessibilityHint="Double tap to switch group"
               style={styles.activeGroupRowBtn} 
               onPress={() => setGroupDropdownVisible(true)}
               activeOpacity={0.7}
             >
-              <Ionicons name="people-outline" size={13} color={colors.primary} style={{ marginRight: 4 }} />
+              <Ionicons name="people-outline" size={13} color={colors.primary} style={{ marginRight: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
               <Text style={styles.activeGroupName} numberOfLines={1}>
                 {currentGroupInfo.name}
               </Text>
@@ -1303,27 +1320,36 @@ export default function DashboardTab() {
                   {currentGroupInfo.role || 'Member'}
                 </Text>
               </View>
-              <Ionicons name="chevron-down-outline" size={13} color={colors.primary} style={{ marginLeft: 4 }} />
+              <Ionicons name="chevron-down-outline" size={13} color={colors.primary} style={{ marginLeft: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
             </TouchableOpacity>
           </View>
           <View style={styles.headerActions}>
-            <TouchableOpacity 
-              style={[styles.iconBtn, { marginRight: 8 }]} 
-              onPress={() => setTutorialModalVisible(true)} 
+            <IconButton
+              iconName="book-outline"
+              iconSize={20}
+              iconColor={colors.textPrimary}
+              accessibilityLabel="Open app tutorial"
+              style={[styles.iconBtn, { marginRight: 8 }]}
+              onPress={() => setTutorialModalVisible(true)}
+              activeOpacity={0.75}
+            />
+            <IconButton
+              iconName="notifications-outline"
+              iconSize={21}
+              iconColor={colors.textPrimary}
+              accessibilityLabel={unreadNotifCount > 0 ? `Notifications, ${unreadNotifCount} unread` : 'Notifications'}
+              style={styles.iconBtn}
+              onPress={handleOpenNotifications}
               activeOpacity={0.75}
             >
-              <Ionicons name="book-outline" size={20} color={colors.textPrimary} />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.iconBtn} onPress={handleOpenNotifications} activeOpacity={0.75}>
-              <Ionicons name="notifications-outline" size={21} color={colors.textPrimary} />
               {unreadNotifCount > 0 && (
-                <View style={styles.unreadBadge}>
+                <View style={styles.unreadBadge} accessible={false} importantForAccessibility="no-hide-descendants">
                   <Text style={styles.unreadBadgeText}>
                     {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
                   </Text>
                 </View>
               )}
-            </TouchableOpacity>
+            </IconButton>
           </View>
         </View>
 
@@ -1335,10 +1361,10 @@ export default function DashboardTab() {
               <Text style={styles.bannerDesc}>You are currently tracking personal expenses. Create or join a group to share splits.</Text>
             </View>
             <View style={styles.bannerActionsCol}>
-              <TouchableOpacity style={styles.bannerBtn} onPress={() => setCreateModalVisible(true)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Create group" style={styles.bannerBtn} onPress={() => setCreateModalVisible(true)}>
                 <Text style={styles.bannerBtnText}>Create</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.bannerBtn, styles.bannerBtnSec]} onPress={() => setJoinModalVisible(true)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Join group" style={[styles.bannerBtn, styles.bannerBtnSec]} onPress={() => setJoinModalVisible(true)}>
                 <Text style={[styles.bannerBtnText, styles.bannerBtnTextSec]}>Join</Text>
               </TouchableOpacity>
             </View>
@@ -1397,6 +1423,9 @@ export default function DashboardTab() {
         <View style={styles.statsRow}>
           {/* My Wallet Card (Green Background) */}
           <TouchableOpacity 
+            accessibilityRole="button"
+            accessibilityLabel={`My Wallet, ${formatAmount(myWallet)}, spent ${formatAmount(myShare)}, left ${formatAmount(myWallet - myShare)}`}
+            accessibilityHint="Double tap to update wallet"
             style={[
               styles.statCard, 
               { 
@@ -1408,9 +1437,9 @@ export default function DashboardTab() {
             activeOpacity={0.8}
           >
             <View style={styles.statHeader}>
-              <Ionicons name="wallet-outline" size={18} color={darkMode ? '#81C784' : '#2E7D32'} />
+              <Ionicons name="wallet-outline" size={18} color={darkMode ? '#81C784' : '#2E7D32'} accessible={false} importantForAccessibility="no-hide-descendants" />
               <Text style={[styles.statLabel, { color: darkMode ? '#81C784' : '#2E7D32', fontWeight: '700' }]}>My Wallet</Text>
-              <Ionicons name="add-circle" size={16} color={darkMode ? '#81C784' : '#2E7D32'} style={{ marginLeft: 'auto' }} />
+              <Ionicons name="add-circle" size={16} color={darkMode ? '#81C784' : '#2E7D32'} style={{ marginLeft: 'auto' }} accessible={false} importantForAccessibility="no-hide-descendants" />
             </View>
             <Text style={[styles.statValue, { color: darkMode ? '#FFFFFF' : '#2E7D32' }]}>
               {formatAmount(myWallet)}
@@ -1456,19 +1485,21 @@ export default function DashboardTab() {
         {/* Money Circle Button Card */}
         {currentAppUser?.teamId && members.length > 1 && (
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Open Money Circle private ledger"
             style={styles.moneyCircleBtnCard}
             onPress={() => navigation.navigate('MoneyCircle')}
             activeOpacity={0.82}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
               <View style={styles.moneyCircleIconBadge}>
-                <Ionicons name="repeat" size={18} color={colors.primary} />
+                <Ionicons name="repeat" size={18} color={colors.primary} accessible={false} importantForAccessibility="no-hide-descendants" />
               </View>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <Text style={styles.loanQuickTitle}>Money Circle</Text>
                   <View style={styles.loanPrivateTag}>
-                    <Ionicons name="lock-closed" size={9} color={colors.textSecondary} />
+                    <Ionicons name="lock-closed" size={9} color={colors.textSecondary} accessible={false} importantForAccessibility="no-hide-descendants" />
                     <Text style={styles.loanPrivateTagText}>Private</Text>
                   </View>
                 </View>
@@ -1493,7 +1524,7 @@ export default function DashboardTab() {
                 </View>
               )}
               <View style={styles.openCircleBtnCircle}>
-                <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+                <Ionicons name="chevron-forward" size={16} color={colors.primary} accessible={false} importantForAccessibility="no-hide-descendants" />
               </View>
             </View>
           </TouchableOpacity>
@@ -1519,62 +1550,67 @@ export default function DashboardTab() {
 
           return (
             <View key={m.key} style={styles.categoryCard}>
-              <TouchableOpacity 
-                style={styles.categoryRow}
-                activeOpacity={0.7}
-                onPress={() => toggleCategory(m.key)}
-              >
-                <View style={styles.catIconBox}>
-                  <Ionicons name={m.icon as any} size={20} color={colors.primary} />
-                </View>
-                <View style={styles.catInfo}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Text style={styles.catName}>{m.name}</Text>
-                    {catExpenses.length > 0 && (
-                      <View style={styles.itemCountBadge}>
-                        <Text style={styles.itemCountBadgeText}>
-                          {catExpenses.length} {catExpenses.length === 1 ? 'item' : 'items'}
-                        </Text>
-                      </View>
-                    )}
+              <View style={styles.categoryRow}>
+                <TouchableOpacity
+                  style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}
+                  activeOpacity={0.7}
+                  onPress={() => toggleCategory(m.key)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${m.name}, ${formatAmount(categoryTotal)}, ${catExpenses.length} ${catExpenses.length === 1 ? 'item' : 'items'}`}
+                  accessibilityState={{ expanded: isExpanded }}
+                >
+                  <View style={styles.catIconBox}>
+                    <Ionicons name={m.icon as any} size={20} color={colors.primary} accessible={false} importantForAccessibility="no-hide-descendants" />
                   </View>
-                  <Text style={styles.catSpent}>{formatAmount(categoryTotal)}</Text>
-                </View>
+                  <View style={styles.catInfo}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      <Text style={styles.catName}>{m.name}</Text>
+                      {catExpenses.length > 0 && (
+                        <View style={styles.itemCountBadge}>
+                          <Text style={styles.itemCountBadgeText}>
+                            {catExpenses.length} {catExpenses.length === 1 ? 'item' : 'items'}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                    <Text style={styles.catSpent}>{formatAmount(categoryTotal)}</Text>
+                  </View>
+                </TouchableOpacity>
 
                 {/* Actions: Add Expense (+) & Dropdown Button */}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <TouchableOpacity 
+                  <IconButton
+                    iconName="add"
+                    iconSize={18}
+                    iconColor="#FFFFFF"
+                    accessibilityLabel={`Add ${m.name} expense`}
                     style={styles.addBtn}
-                    onPress={(e) => {
-                      e.stopPropagation();
-                      navigation.navigate('AddExpense', { 
+                    onPress={() => {
+                      navigation.navigate('AddExpense', {
                         defaultCategory: m.key,
-                        selectedDate: selectedDate.toISOString()
+                        selectedDate: selectedDate.toISOString(),
                       });
                     }}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     activeOpacity={0.7}
-                  >
-                    <Ionicons name="add" size={18} color="#FFFFFF" />
-                  </TouchableOpacity>
+                  />
 
-                  <TouchableOpacity 
+                  <IconButton
+                    iconName={isExpanded ? 'chevron-up' : 'chevron-down'}
+                    iconSize={16}
+                    iconColor={isExpanded ? colors.primaryDark : colors.textSecondary}
+                    accessibilityLabel={`${isExpanded ? 'Collapse' : 'Expand'} ${m.name} expenses`}
+                    accessibilityState={{ expanded: isExpanded }}
                     style={[
-                      styles.dropdownBtn, 
-                      isExpanded && styles.dropdownBtnActive
+                      styles.dropdownBtn,
+                      isExpanded && styles.dropdownBtnActive,
                     ]}
                     onPress={() => toggleCategory(m.key)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     activeOpacity={0.7}
-                  >
-                    <Ionicons 
-                      name={isExpanded ? "chevron-up" : "chevron-down"} 
-                      size={16} 
-                      color={isExpanded ? colors.primaryDark : colors.textSecondary} 
-                    />
-                  </TouchableOpacity>
+                  />
                 </View>
-              </TouchableOpacity>
+              </View>
 
               {/* Items List for this category on selectedDate when expanded */}
               {isExpanded && (
@@ -1585,6 +1621,9 @@ export default function DashboardTab() {
                       return (
                         <TouchableOpacity
                           key={exp.id || `exp-${idx}`}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${exp.itemName}, ${formatAmount(itemTotal)}, paid by ${exp.userName || 'Member'}`}
+                          accessibilityHint="Double tap to manage expense split"
                           style={[styles.dailyBreakdownItemRow, idx > 0 && styles.dailyBreakdownItemRowBorder]}
                           activeOpacity={0.7}
                           onPress={() => openEditSplitModal(exp)}
@@ -1602,19 +1641,21 @@ export default function DashboardTab() {
                             </View>
 
                             <View style={styles.dailyItemMetaRow}>
-                              <Ionicons name="person-circle-outline" size={13} color={colors.primary} style={{ marginRight: 4 }} />
+                              <Ionicons name="person-circle-outline" size={13} color={colors.primary} style={{ marginRight: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                               <Text style={styles.dailyItemBuyer} numberOfLines={1}>
                                 {exp.userName || 'Member'}
                               </Text>
                               {exp.receiptImageUrl && (
                                 <TouchableOpacity
+                                  accessibilityRole="button"
+                                  accessibilityLabel={`View receipt for ${exp.itemName}`}
                                   onPress={(e) => {
                                     e.stopPropagation();
                                     setReceiptPreviewUri(exp.receiptImageUrl!);
                                   }}
                                   style={styles.dailyItemReceiptTag}
                                 >
-                                  <Ionicons name="receipt-outline" size={10} color={colors.primary} style={{ marginRight: 2 }} />
+                                  <Ionicons name="receipt-outline" size={10} color={colors.primary} style={{ marginRight: 2 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                                   <Text style={styles.dailyItemReceiptText}>Receipt</Text>
                                 </TouchableOpacity>
                               )}
@@ -1627,7 +1668,7 @@ export default function DashboardTab() {
                           <View style={styles.dailyItemRightCol}>
                             <Text style={styles.dailyItemPrice}>{formatAmount(itemTotal)}</Text>
                             <View style={styles.dailyItemSplitInfo}>
-                              <Ionicons name="people-outline" size={11} color={colors.textTertiary} style={{ marginRight: 3 }} />
+                              <Ionicons name="people-outline" size={11} color={colors.textTertiary} style={{ marginRight: 3 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                               <Text style={styles.dailyItemSplitText}>
                                 {exp.splitUserIds && exp.splitUserIds.length > 0 ? `${exp.splitUserIds.length} split` : 'All'}
                               </Text>
@@ -1681,6 +1722,8 @@ export default function DashboardTab() {
             ) : null}
 
             <TouchableOpacity 
+              accessibilityRole="button"
+              accessibilityLabel="Create group"
               style={styles.modalSubmitBtn}
               onPress={handleCreateGroup}
             >
@@ -1688,6 +1731,8 @@ export default function DashboardTab() {
             </TouchableOpacity>
 
             <TouchableOpacity 
+              accessibilityRole="button"
+              accessibilityLabel="Cancel"
               style={styles.modalCancelBtn}
               onPress={() => {
                 setCreateError('');
@@ -1728,6 +1773,8 @@ export default function DashboardTab() {
                 autoCapitalize="characters"
               />
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Paste invite code from clipboard"
                 onPress={async () => {
                   try {
                     const text = await Clipboard.getStringAsync();
@@ -1756,7 +1803,7 @@ export default function DashboardTab() {
                 }}
                 activeOpacity={0.7}
               >
-                <Ionicons name="clipboard-outline" size={13} color={colors.primaryDark} style={{ marginRight: 3 }} />
+                <Ionicons name="clipboard-outline" size={13} color={colors.primaryDark} style={{ marginRight: 3 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primaryDark }}>Paste</Text>
               </TouchableOpacity>
             </View>
@@ -1767,6 +1814,8 @@ export default function DashboardTab() {
             ) : null}
 
             <TouchableOpacity 
+              accessibilityRole="button"
+              accessibilityLabel="Join group"
               style={[styles.modalSubmitBtn, { backgroundColor: '#2E7D32' }]}
               onPress={handleJoinGroup}
             >
@@ -1774,6 +1823,8 @@ export default function DashboardTab() {
             </TouchableOpacity>
 
             <TouchableOpacity 
+              accessibilityRole="button"
+              accessibilityLabel="Cancel"
               style={styles.modalCancelBtn}
               onPress={() => {
                 setJoinError('');
@@ -1793,9 +1844,10 @@ export default function DashboardTab() {
         visible={groupDropdownVisible}
         onRequestClose={() => setGroupDropdownVisible(false)}
       >
-        <TouchableOpacity 
-          style={styles.dropdownOverlay} 
-          activeOpacity={1} 
+        <TouchableOpacity
+          style={styles.dropdownOverlay}
+          activeOpacity={1}
+          accessible={false}
           onPress={() => setGroupDropdownVisible(false)}
         >
           <View style={styles.groupDropdownCard} onStartShouldSetResponder={() => true}>
@@ -1803,17 +1855,25 @@ export default function DashboardTab() {
             {/* Header */}
             <View style={styles.dropdownHeader}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Ionicons name="people" size={18} color={colors.primary} style={{ marginRight: 6 }} />
+                <Ionicons name="people" size={18} color={colors.primary} style={{ marginRight: 6 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <Text style={styles.dropdownTitle}>Switch Group</Text>
               </View>
-              <TouchableOpacity onPress={() => setGroupDropdownVisible(false)} style={{ padding: 4 }}>
-                <Ionicons name="close" size={20} color={colors.textSecondary} />
-              </TouchableOpacity>
+              <IconButton
+                iconName="close"
+                iconSize={20}
+                iconColor={colors.textSecondary}
+                accessibilityLabel="Close switch group menu"
+                onPress={() => setGroupDropdownVisible(false)}
+                style={{ padding: 4 }}
+              />
             </View>
 
             <ScrollView style={{ maxHeight: 280 }} showsVerticalScrollIndicator={false}>
               {/* Personal Workspace Option */}
               <TouchableOpacity
+                accessibilityRole="radio"
+                accessibilityLabel="Personal Workspace, Individual tracking"
+                accessibilityState={{ selected: !currentAppUser?.teamId }}
                 style={[
                   styles.dropdownGroupItem,
                   !currentAppUser?.teamId && styles.dropdownGroupItemSelected
@@ -1825,6 +1885,8 @@ export default function DashboardTab() {
                     name="person" 
                     size={18} 
                     color={!currentAppUser?.teamId ? colors.primary : colors.textSecondary} 
+                    accessible={false}
+                    importantForAccessibility="no-hide-descendants"
                   />
                 </View>
                 <View style={{ flex: 1, marginLeft: 10 }}>
@@ -1850,9 +1912,9 @@ export default function DashboardTab() {
                 </View>
 
                 {!currentAppUser?.teamId ? (
-                  <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+                  <Ionicons name="checkmark-circle" size={20} color={colors.primary} accessible={false} importantForAccessibility="no-hide-descendants" />
                 ) : (
-                  <Ionicons name="ellipse-outline" size={20} color={colors.textTertiary} />
+                  <Ionicons name="ellipse-outline" size={20} color={colors.textTertiary} accessible={false} importantForAccessibility="no-hide-descendants" />
                 )}
               </TouchableOpacity>
 
@@ -1863,6 +1925,9 @@ export default function DashboardTab() {
                   return (
                     <TouchableOpacity
                       key={team.teamId}
+                      accessibilityRole="radio"
+                      accessibilityLabel={`${team.teamName}, ${team.role || 'Member'}`}
+                      accessibilityState={{ selected: isSelected }}
                       style={[
                         styles.dropdownGroupItem,
                         isSelected && styles.dropdownGroupItemSelected
@@ -1874,6 +1939,8 @@ export default function DashboardTab() {
                           name="people" 
                           size={18} 
                           color={isSelected ? colors.primary : colors.textSecondary} 
+                          accessible={false}
+                          importantForAccessibility="no-hide-descendants"
                         />
                       </View>
                       <View style={{ flex: 1, marginLeft: 10 }}>
@@ -1902,9 +1969,9 @@ export default function DashboardTab() {
                       </View>
 
                       {isSelected ? (
-                        <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+                        <Ionicons name="checkmark-circle" size={20} color={colors.primary} accessible={false} importantForAccessibility="no-hide-descendants" />
                       ) : (
-                        <Ionicons name="ellipse-outline" size={20} color={colors.textTertiary} />
+                        <Ionicons name="ellipse-outline" size={20} color={colors.textTertiary} accessible={false} importantForAccessibility="no-hide-descendants" />
                       )}
                     </TouchableOpacity>
                   );
@@ -1919,24 +1986,28 @@ export default function DashboardTab() {
             {/* Quick Actions Footer */}
             <View style={styles.dropdownFooter}>
               <TouchableOpacity 
+                accessibilityRole="button"
+                accessibilityLabel="Create group"
                 style={styles.dropdownFooterBtn}
                 onPress={() => {
                   setGroupDropdownVisible(false);
                   setCreateModalVisible(true);
                 }}
               >
-                <Ionicons name="add-circle-outline" size={16} color={colors.primary} style={{ marginRight: 4 }} />
+                <Ionicons name="add-circle-outline" size={16} color={colors.primary} style={{ marginRight: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <Text style={styles.dropdownFooterBtnText}>Create Group</Text>
               </TouchableOpacity>
 
               <TouchableOpacity 
+                accessibilityRole="button"
+                accessibilityLabel="Join group"
                 style={[styles.dropdownFooterBtn, { borderColor: colors.primary }]}
                 onPress={() => {
                   setGroupDropdownVisible(false);
                   setJoinModalVisible(true);
                 }}
               >
-                <Ionicons name="key-outline" size={16} color={colors.primary} style={{ marginRight: 4 }} />
+                <Ionicons name="key-outline" size={16} color={colors.primary} style={{ marginRight: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <Text style={styles.dropdownFooterBtnText}>Join Group</Text>
               </TouchableOpacity>
             </View>
@@ -1960,37 +2031,29 @@ export default function DashboardTab() {
             <Text style={styles.modalSubtitle}>Add or subtract money from your personal wallet balance, or configure your monthly spending target.</Text>
 
             {/* Operation Selector: Add (+) vs Subtract (-) */}
-            <View style={{ flexDirection: 'row', width: '100%', marginBottom: 14, backgroundColor: colors.inputBg, borderRadius: 10, padding: 4 }}>
-              <TouchableOpacity 
-                style={{
-                  flex: 1,
-                  paddingVertical: 8,
-                  alignItems: 'center',
-                  borderRadius: 8,
-                  backgroundColor: walletOperation === 'add' ? '#2E7D32' : 'transparent'
-                }}
-                onPress={() => setWalletOperation('add')}
-              >
-                <Text style={{ fontSize: 13, fontWeight: '700', color: walletOperation === 'add' ? '#FFFFFF' : colors.textSecondary }}>
-                  + Add Funds
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity 
-                style={{
-                  flex: 1,
-                  paddingVertical: 8,
-                  alignItems: 'center',
-                  borderRadius: 8,
-                  backgroundColor: walletOperation === 'subtract' ? '#D32F2F' : 'transparent'
-                }}
-                onPress={() => setWalletOperation('subtract')}
-              >
-                <Text style={{ fontSize: 13, fontWeight: '700', color: walletOperation === 'subtract' ? '#FFFFFF' : colors.textSecondary }}>
-                  - Subtract Funds
-                </Text>
-              </TouchableOpacity>
-            </View>
+            <AccessibleTabBar
+              accessibilityLabel="Wallet update operation"
+              activeKey={walletOperation}
+              onSelect={setWalletOperation}
+              containerStyle={{ flexDirection: 'row', width: '100%', marginBottom: 14, backgroundColor: colors.inputBg, borderRadius: 10, padding: 4 }}
+              tabStyle={{ flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 8, backgroundColor: 'transparent' }}
+              textStyle={{ fontSize: 13, fontWeight: '700', color: colors.textSecondary }}
+              activeTextStyle={{ color: '#FFFFFF' }}
+              tabs={[
+                {
+                  key: 'add',
+                  label: '+ Add Funds',
+                  accessibilityLabel: 'Add funds to wallet',
+                  activeTabStyle: { backgroundColor: '#2E7D32' },
+                },
+                {
+                  key: 'subtract',
+                  label: '- Subtract Funds',
+                  accessibilityLabel: 'Subtract funds from wallet',
+                  activeTabStyle: { backgroundColor: '#D32F2F' },
+                },
+              ]}
+            />
 
             <TextInput 
               style={[styles.modalInput, walletError ? { borderColor: colors.error, borderWidth: 1.5 } : null]}
@@ -2019,6 +2082,8 @@ export default function DashboardTab() {
             />
 
             <TouchableOpacity 
+              accessibilityRole="button"
+              accessibilityLabel="Save wallet update"
               style={styles.modalSubmitBtn}
               onPress={handleAddWalletMoney}
             >
@@ -2026,6 +2091,8 @@ export default function DashboardTab() {
             </TouchableOpacity>
 
             <TouchableOpacity 
+              accessibilityRole="button"
+              accessibilityLabel="Cancel"
               style={styles.modalCancelBtn}
               onPress={handleCloseWalletModal}
             >
@@ -2057,13 +2124,18 @@ export default function DashboardTab() {
             borderBottomColor: colors.divider,
             backgroundColor: colors.surface
           }}>
-            <TouchableOpacity onPress={() => {
-              setIsNotifSelectMode(false);
-              setSelectedNotifIds([]);
-              setNotificationsModalVisible(false);
-            }} style={{ padding: 4 }}>
-              <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-            </TouchableOpacity>
+            <IconButton
+              iconName="chevron-back"
+              iconSize={24}
+              iconColor={colors.textPrimary}
+              accessibilityLabel="Close notifications"
+              onPress={() => {
+                setIsNotifSelectMode(false);
+                setSelectedNotifIds([]);
+                setNotificationsModalVisible(false);
+              }}
+              style={{ padding: 4 }}
+            />
 
             <Text style={{ fontSize: 18, fontWeight: '700', color: colors.textPrimary }}>
               {isNotifSelectMode ? `${selectedNotifIds.length} Selected` : 'Notifications'}
@@ -2073,26 +2145,51 @@ export default function DashboardTab() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 {isNotifSelectMode ? (
                   <>
-                    <TouchableOpacity onPress={handleSelectAllNotifs} style={{ padding: 4 }}>
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={selectedNotifIds.length === notifications.length ? 'Deselect all notifications' : 'Select all notifications'}
+                      onPress={handleSelectAllNotifs}
+                      style={{ padding: 4 }}
+                    >
                       <Text style={{ fontSize: 13, fontWeight: '600', color: colors.primary }}>
                         {selectedNotifIds.length === notifications.length ? 'Deselect All' : 'Select All'}
                       </Text>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={() => { setIsNotifSelectMode(false); setSelectedNotifIds([]); }} style={{ padding: 4 }}>
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel="Cancel selection"
+                      onPress={() => { setIsNotifSelectMode(false); setSelectedNotifIds([]); }}
+                      style={{ padding: 4 }}
+                    >
                       <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary }}>Cancel</Text>
                     </TouchableOpacity>
                   </>
                 ) : (
                   <>
-                    <TouchableOpacity onPress={handleMarkAllAsRead} style={{ padding: 4 }}>
-                      <Ionicons name="mail-open-outline" size={20} color={colors.primary} />
-                    </TouchableOpacity>
-                    <TouchableOpacity onPress={() => setIsNotifSelectMode(true)} style={{ padding: 4 }}>
+                    <IconButton
+                      iconName="mail-open-outline"
+                      iconSize={20}
+                      iconColor={colors.primary}
+                      accessibilityLabel="Mark all notifications as read"
+                      onPress={handleMarkAllAsRead}
+                      style={{ padding: 4 }}
+                    />
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel="Select notifications"
+                      onPress={() => setIsNotifSelectMode(true)}
+                      style={{ padding: 4 }}
+                    >
                       <Text style={{ fontSize: 13, fontWeight: '600', color: colors.primary }}>Select</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={handleDeleteAllNotifs} style={{ padding: 4 }}>
-                      <Ionicons name="trash-outline" size={20} color="#D32F2F" />
-                    </TouchableOpacity>
+                    <IconButton
+                      iconName="trash-outline"
+                      iconSize={20}
+                      iconColor="#D32F2F"
+                      accessibilityLabel="Delete all notifications"
+                      onPress={handleDeleteAllNotifs}
+                      style={{ padding: 4 }}
+                    />
                   </>
                 )}
               </View>
@@ -2120,6 +2217,9 @@ export default function DashboardTab() {
                 return (
                   <TouchableOpacity
                     key={notif.id}
+                    accessibilityRole={isNotifSelectMode ? 'checkbox' : 'button'}
+                    accessibilityLabel={`${notif.title}. ${notif.desc}`}
+                    accessibilityState={isNotifSelectMode ? { checked: isSelected } : undefined}
                     activeOpacity={0.7}
                     onPress={() => {
                       if (isNotifSelectMode) {
@@ -2150,6 +2250,8 @@ export default function DashboardTab() {
                           name={isSelected ? "checkbox" : "square-outline"} 
                           size={22} 
                           color={isSelected ? colors.primary : colors.textTertiary} 
+                          accessible={false}
+                          importantForAccessibility="no-hide-descendants"
                         />
                       </View>
                     )}
@@ -2164,7 +2266,7 @@ export default function DashboardTab() {
                       marginRight: 12,
                       marginTop: 2
                     }}>
-                      <Ionicons name={notif.icon as any} size={20} color={notif.badgeColor} />
+                      <Ionicons name={notif.icon as any} size={20} color={notif.badgeColor} accessible={false} importantForAccessibility="no-hide-descendants" />
                     </View>
 
                     <View style={{ flex: 1 }}>
@@ -2196,26 +2298,30 @@ export default function DashboardTab() {
                         {!isNotifSelectMode && (
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                             {notif.isNew && (
-                              <TouchableOpacity 
+                              <IconButton
+                                iconName="mail-open-outline"
+                                iconSize={16}
+                                iconColor={colors.primary}
+                                accessibilityLabel={`Mark ${notif.title} as read`}
                                 onPress={() => handleMarkSingleAsRead(notif.id)}
                                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                                 style={{ padding: 2 }}
-                              >
-                                <Ionicons name="mail-open-outline" size={16} color={colors.primary} />
-                              </TouchableOpacity>
+                              />
                             )}
 
-                            <TouchableOpacity 
+                            <IconButton
+                              iconName="trash-outline"
+                              iconSize={16}
+                              iconColor={colors.textTertiary}
+                              accessibilityLabel={`Delete ${notif.title}`}
                               onPress={() => handleDeleteSingleNotification(notif.id)}
                               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                               style={{ padding: 2 }}
-                            >
-                              <Ionicons name="trash-outline" size={16} color={colors.textTertiary} />
-                            </TouchableOpacity>
+                            />
 
                             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                               <Text style={{ fontSize: 11, fontWeight: '600', color: colors.primary, marginRight: 2 }}>Open</Text>
-                              <Ionicons name="chevron-forward" size={12} color={colors.primary} />
+                              <Ionicons name="chevron-forward" size={12} color={colors.primary} accessible={false} importantForAccessibility="no-hide-descendants" />
                             </View>
                           </View>
                         )}
@@ -2237,6 +2343,8 @@ export default function DashboardTab() {
               gap: 10
             }}>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`Mark ${selectedNotifIds.length} notifications as read`}
                 onPress={handleMarkSelectedAsRead}
                 style={{
                   flex: 1,
@@ -2250,13 +2358,15 @@ export default function DashboardTab() {
                   flexDirection: 'row'
                 }}
               >
-                <Ionicons name="mail-open-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} />
+                <Ionicons name="mail-open-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 14 }}>
                   Mark Read ({selectedNotifIds.length})
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`Delete ${selectedNotifIds.length} notifications`}
                 onPress={handleDeleteSelectedNotifs}
                 style={{
                   flex: 1,
@@ -2268,7 +2378,7 @@ export default function DashboardTab() {
                   flexDirection: 'row'
                 }}
               >
-                <Ionicons name="trash-outline" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
+                <Ionicons name="trash-outline" size={18} color="#FFFFFF" style={{ marginRight: 6 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>
                   Delete ({selectedNotifIds.length})
                 </Text>
@@ -2306,19 +2416,31 @@ export default function DashboardTab() {
                   {members.map((m) => {
                     const isSelected = editSplitUserIds.includes(m.id);
                     return (
-                      <TouchableOpacity
+                      <AccessibleCheckRow
                         key={m.id}
+                        accessibilityLabel={`Include ${m.name} in expense split`}
+                        label={m.name}
+                        checked={isSelected}
+                        checkedIconColor={colors.primary}
+                        uncheckedIconColor={colors.textTertiary}
+                        checkboxSize={18}
                         style={{
                           flexDirection: 'row',
                           alignItems: 'center',
-                          backgroundColor: isSelected ? colors.primary + '18' : colors.inputBg,
+                          backgroundColor: colors.inputBg,
                           paddingHorizontal: 12,
                           paddingVertical: 10,
                           borderRadius: 10,
                           borderWidth: 1,
-                          borderColor: isSelected ? colors.primary : colors.border,
+                          borderColor: colors.border,
                           marginBottom: 6
                         }}
+                        checkedStyle={{
+                          backgroundColor: colors.primary + '18',
+                          borderColor: colors.primary,
+                        }}
+                        labelStyle={{ flex: 1, fontSize: 13, color: colors.textPrimary, fontWeight: 'normal' }}
+                        checkedLabelStyle={{ fontWeight: 'bold' }}
                         onPress={() => {
                           if (isSelected) {
                             if (editSplitUserIds.length === 1) {
@@ -2330,16 +2452,7 @@ export default function DashboardTab() {
                             setEditSplitUserIds(prev => [...prev, m.id]);
                           }
                         }}
-                      >
-                        <Text style={{ flex: 1, fontSize: 13, color: colors.textPrimary, fontWeight: isSelected ? 'bold' : 'normal' }}>
-                          {m.name}
-                        </Text>
-                        <Ionicons 
-                          name={isSelected ? "checkbox" : "square-outline"} 
-                          size={18} 
-                          color={isSelected ? colors.primary : colors.textTertiary} 
-                        />
-                      </TouchableOpacity>
+                      />
                     );
                   })}
                 </ScrollView>
@@ -2347,6 +2460,9 @@ export default function DashboardTab() {
             )}
 
             <TouchableOpacity 
+              accessibilityRole="button"
+              accessibilityLabel="Save expense split"
+              accessibilityState={{ disabled: savingSplit }}
               style={styles.modalSubmitBtn}
               onPress={handleSaveExpenseSplit}
               disabled={savingSplit}
@@ -2359,6 +2475,8 @@ export default function DashboardTab() {
             </TouchableOpacity>
 
             <TouchableOpacity 
+              accessibilityRole="button"
+              accessibilityLabel="Cancel"
               style={styles.modalCancelBtn}
               onPress={handleCloseSplitModal}
             >
@@ -2376,12 +2494,14 @@ export default function DashboardTab() {
         onRequestClose={() => setReceiptPreviewUri(null)}
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center', alignItems: 'center' }}>
-          <TouchableOpacity
+          <IconButton
+            iconName="close"
+            iconSize={22}
+            iconColor="#FFFFFF"
+            accessibilityLabel="Close receipt preview"
             onPress={() => setReceiptPreviewUri(null)}
             style={{ position: 'absolute', top: 48, right: 20, zIndex: 10, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 20, padding: 8 }}
-          >
-            <Ionicons name="close" size={22} color="#FFFFFF" />
-          </TouchableOpacity>
+          />
           <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600', position: 'absolute', top: 54, left: 0, right: 0, textAlign: 'center' }}>Receipt Preview</Text>
           {receiptPreviewUri ? (
             <Image
@@ -2405,12 +2525,16 @@ export default function DashboardTab() {
             {/* Header */}
             <View style={styles.modalHeaderRow}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Ionicons name="sparkles" size={22} color={colors.primary} style={{ marginRight: 8 }} />
+                <Ionicons name="sparkles" size={22} color={colors.primary} style={{ marginRight: 8 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <Text style={styles.modalTitle}>Welcome to Share Expense!</Text>
               </View>
-              <TouchableOpacity onPress={handleDismissOnboarding}>
-                <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
+              <IconButton
+                iconName="close"
+                iconSize={24}
+                iconColor={colors.textPrimary}
+                accessibilityLabel="Close welcome guide"
+                onPress={handleDismissOnboarding}
+              />
             </View>
 
             <ScrollView style={{ width: '100%', flex: 1 }} contentContainerStyle={{ alignItems: 'center', paddingBottom: 16 }} showsVerticalScrollIndicator={false}>
@@ -2460,6 +2584,8 @@ export default function DashboardTab() {
 
             {/* Action Button */}
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Get started"
               style={[styles.modalSubmitBtn, { backgroundColor: colors.primary, marginTop: 12, width: '100%' }]}
               onPress={handleDismissOnboarding}
             >

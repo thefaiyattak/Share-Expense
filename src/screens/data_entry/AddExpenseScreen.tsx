@@ -23,6 +23,7 @@ import { getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { MealCategory } from '../../models/types';
+import { IconButton, AccessibleCheckRow } from '../../components/ui';
 
 interface ItemEntry {
   name: string;
@@ -218,9 +219,14 @@ export default function AddExpenseScreen() {
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
         <View style={styles.appBar}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-          </TouchableOpacity>
+          <IconButton
+            accessibilityLabel="Go back"
+            iconName="chevron-back"
+            iconSize={24}
+            iconColor={colors.textPrimary}
+            onPress={() => navigation.goBack()}
+            style={styles.backBtn}
+          />
           <Text style={styles.appBarTitle}>
             Add {category.charAt(0).toUpperCase() + category.slice(1)} Expense
           </Text>
@@ -247,9 +253,13 @@ export default function AddExpenseScreen() {
             <View style={styles.itemHeader}>
               <Text style={styles.itemTitle}>Item {i + 1}</Text>
               {items.length > 1 && (
-                <TouchableOpacity onPress={() => removeItemRow(i)}>
-                  <Ionicons name="close-circle-outline" size={20} color={colors.error} />
-                </TouchableOpacity>
+                <IconButton
+                  accessibilityLabel={`Remove item ${i + 1}`}
+                  iconName="close-circle-outline"
+                  iconSize={20}
+                  iconColor={colors.error}
+                  onPress={() => removeItemRow(i)}
+                />
               )}
             </View>
 
@@ -293,6 +303,8 @@ export default function AddExpenseScreen() {
 
             {/* Receipt uploader */}
             <TouchableOpacity 
+              accessibilityRole="button"
+              accessibilityLabel={item.receiptUri ? `Change receipt for item ${i + 1}` : `Add receipt for item ${i + 1}`}
               style={styles.receiptBox}
               onPress={() => handlePickReceipt(i)}
             >
@@ -300,7 +312,7 @@ export default function AddExpenseScreen() {
                 <Image source={{ uri: item.receiptUri }} style={styles.receiptImage} />
               ) : (
                 <View style={styles.receiptPlaceholder}>
-                  <Ionicons name="camera-outline" size={20} color={colors.textTertiary} />
+                  <Ionicons name="camera-outline" size={20} color={colors.textTertiary} accessible={false} importantForAccessibility="no-hide-descendants" />
                   <Text style={styles.receiptText}>Add receipt (optional)</Text>
                 </View>
               )}
@@ -309,8 +321,13 @@ export default function AddExpenseScreen() {
         ))}
 
         {/* Add Row Button */}
-        <TouchableOpacity style={styles.addItemRowBtn} onPress={addItemRow}>
-          <Ionicons name="add" size={20} color={colors.primary} />
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Add item"
+          style={styles.addItemRowBtn}
+          onPress={addItemRow}
+        >
+          <Ionicons name="add" size={20} color={colors.primary} accessible={false} importantForAccessibility="no-hide-descendants" />
           <Text style={styles.addItemRowText}>Add item</Text>
         </TouchableOpacity>
 
@@ -319,10 +336,15 @@ export default function AddExpenseScreen() {
           <View style={styles.splitSectionCard}>
             <View style={styles.splitSectionHeader}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Ionicons name="people-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} />
+                <Ionicons name="people-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <Text style={styles.splitSectionTitle}>Split Expense Among</Text>
               </View>
-              <TouchableOpacity onPress={toggleAllMembers} style={styles.selectAllBtn}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={selectedSplitUserIds.length === members.length ? 'Clear selected members' : 'Select all members'}
+                onPress={toggleAllMembers}
+                style={styles.selectAllBtn}
+              >
                 <Text style={styles.selectAllText}>
                   {selectedSplitUserIds.length === members.length ? 'Clear' : 'Select All'}
                 </Text>
@@ -338,31 +360,30 @@ export default function AddExpenseScreen() {
                 const initials = m.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
 
                 return (
-                  <TouchableOpacity
+                  <AccessibleCheckRow
                     key={m.id}
-                    style={[
-                      styles.memberChip,
-                      isSelected && { backgroundColor: colors.primary + '18', borderColor: colors.primary }
-                    ]}
+                    accessibilityLabel={m.name}
+                    label={m.name}
+                    checked={isSelected}
                     onPress={() => toggleSplitUser(m.id)}
-                  >
-                    <View style={[
-                      styles.chipAvatar,
-                      isSelected ? { backgroundColor: colors.primary } : { backgroundColor: colors.divider }
-                    ]}>
-                      <Text style={[styles.chipAvatarText, isSelected && { color: '#FFFFFF' }]}>
-                        {initials}
-                      </Text>
-                    </View>
-                    <Text style={[styles.chipName, isSelected && { fontWeight: 'bold', color: colors.primary }]} numberOfLines={1}>
-                      {m.name}
-                    </Text>
-                    <Ionicons 
-                      name={isSelected ? "checkbox" : "square-outline"} 
-                      size={18} 
-                      color={isSelected ? colors.primary : colors.textTertiary} 
-                    />
-                  </TouchableOpacity>
+                    style={styles.memberChip}
+                    checkedStyle={{ backgroundColor: colors.primary + '18', borderColor: colors.primary }}
+                    labelStyle={styles.chipName}
+                    checkedLabelStyle={{ fontWeight: 'bold', color: colors.primary }}
+                    checkedIconColor={colors.primary}
+                    uncheckedIconColor={colors.textTertiary}
+                    checkboxSize={18}
+                    leadingElement={
+                      <View style={[
+                        styles.chipAvatar,
+                        isSelected ? { backgroundColor: colors.primary } : { backgroundColor: colors.divider }
+                      ]}>
+                        <Text style={[styles.chipAvatarText, isSelected && { color: '#FFFFFF' }]}>
+                          {initials}
+                        </Text>
+                      </View>
+                    }
+                  />
                 );
               })}
             </View>
@@ -371,6 +392,9 @@ export default function AddExpenseScreen() {
 
         {/* Save Button */}
         <TouchableOpacity 
+          accessibilityRole="button"
+          accessibilityLabel="Save expenses"
+          accessibilityState={{ disabled: saving }}
           style={styles.saveBtn} 
           onPress={handleSave}
           disabled={saving}

@@ -10,6 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { getThemeColors, AppColors } from '../utils/theme';
 import { useStore } from '../store/useStore';
+import { IconButton } from './ui';
 
 interface AppDatePickerModalProps {
   visible: boolean;
@@ -114,15 +115,25 @@ export default function AppDatePickerModal({
 
               {/* Month Selector Row */}
               <View style={styles.monthRow}>
-                <TouchableOpacity onPress={handlePrevMonth} style={styles.navBtn}>
-                  <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
-                </TouchableOpacity>
+                <IconButton
+                  accessibilityLabel="Previous month"
+                  iconName="chevron-back"
+                  iconSize={20}
+                  iconColor={colors.textPrimary}
+                  onPress={handlePrevMonth}
+                  style={styles.navBtn}
+                />
                 <Text style={[styles.monthTitle, { color: colors.textPrimary }]}>
                   {monthNameFormatter.format(viewDate)}
                 </Text>
-                <TouchableOpacity onPress={handleNextMonth} style={styles.navBtn}>
-                  <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
-                </TouchableOpacity>
+                <IconButton
+                  accessibilityLabel="Next month"
+                  iconName="chevron-forward"
+                  iconSize={20}
+                  iconColor={colors.textPrimary}
+                  onPress={handleNextMonth}
+                  style={styles.navBtn}
+                />
               </View>
 
               {/* Weekday Labels */}
@@ -149,6 +160,15 @@ export default function AppDatePickerModal({
                   return (
                     <TouchableOpacity
                       key={idx}
+                      accessible={true}
+                      accessibilityRole="button"
+                      accessibilityLabel={slotDate.toLocaleDateString('en-US', {
+                        weekday: 'long',
+                        month: 'long',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })}
+                      accessibilityState={{ selected, disabled }}
                       disabled={disabled}
                       style={styles.daySlot}
                       onPress={() => setSelectedDate(slotDate)}
@@ -178,10 +198,17 @@ export default function AppDatePickerModal({
 
               {/* Footer Actions */}
               <View style={styles.footerRow}>
-                <TouchableOpacity onPress={onCancel} style={styles.actionBtn}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel date selection"
+                  onPress={onCancel}
+                  style={styles.actionBtn}
+                >
                   <Text style={[styles.actionBtnText, { color: AppColors.primaryDark }]}>CANCEL</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Confirm selected date"
                   onPress={() => onConfirm(selectedDate)}
                   style={styles.actionBtn}
                 >

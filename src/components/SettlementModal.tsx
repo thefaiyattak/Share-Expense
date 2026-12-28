@@ -18,6 +18,7 @@ import { Expense, AppUser, PersonalLoan } from '../models/types';
 import MonthPickerModal from './MonthPickerModal';
 import AppDatePickerModal from './AppDatePickerModal';
 import { loanService } from '../services/loanService';
+import { IconButton, AccessibleTabBar } from './ui';
 
 interface SettlementModalProps {
   visible: boolean;
@@ -301,19 +302,27 @@ export default function SettlementModal({
                 </Text>
               </View>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <Ionicons name="close" size={18} color={colors.textSecondary} />
-            </TouchableOpacity>
+            <IconButton
+              accessibilityLabel="Close settlement plan"
+              iconName="close"
+              iconSize={18}
+              iconColor={colors.textSecondary}
+              onPress={onClose}
+              style={styles.closeBtn}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            />
           </View>
 
           {/* Clean Segment Bar: Month & Period Selector */}
           <View style={styles.periodCompactBar}>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={`Settlement period: ${periodType === 'month' ? selectedMonthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'All-Time'}. Switch period`}
               style={styles.periodPillModern}
               onPress={() => setPeriodType(periodType === 'month' ? 'all' : 'month')}
               activeOpacity={0.8}
             >
-              <Ionicons name="calendar-outline" size={13} color={colors.primary} style={{ marginRight: 4 }} />
+              <Ionicons name="calendar-outline" size={13} color={colors.primary} style={{ marginRight: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
               <Text style={styles.periodPillModernText}>
                 {periodType === 'month' ? selectedMonthDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : 'All-Time'}
               </Text>
@@ -321,57 +330,57 @@ export default function SettlementModal({
 
             {periodType === 'month' && (
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Change settlement month"
                 style={styles.changeMonthChip}
                 onPress={() => setMonthPickerVisible(true)}
                 activeOpacity={0.8}
               >
                 <Text style={styles.changeMonthChipText}>Change Month</Text>
-                <Ionicons name="chevron-down" size={12} color={colors.primary} />
+                <Ionicons name="chevron-down" size={12} color={colors.primary} accessible={false} importantForAccessibility="no-hide-descendants" />
               </TouchableOpacity>
             )}
 
             <View style={{ flex: 1 }} />
 
             <View style={styles.auditBadge}>
-              <Ionicons name="receipt-outline" size={12} color={colors.textSecondary} style={{ marginRight: 4 }} />
+              <Ionicons name="receipt-outline" size={12} color={colors.textSecondary} style={{ marginRight: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
               <Text style={styles.auditBadgeText}>{filteredExpenses.length} expenses</Text>
             </View>
           </View>
 
           {/* Mode Switcher: Pool vs Direct P2P */}
-          <View style={styles.modeSwitcherContainer}>
-            <TouchableOpacity
-              style={[styles.modeTab, activeTab === 'pool' && styles.modeTabActive]}
-              onPress={() => setActiveTab('pool')}
-              activeOpacity={0.85}
-            >
-              <Ionicons
-                name="wallet"
-                size={14}
-                color={activeTab === 'pool' ? colors.primary : colors.textSecondary}
-                style={{ marginRight: 6 }}
-              />
-              <Text style={[styles.modeTabText, activeTab === 'pool' && styles.modeTabTextActive]}>
-                Wallet Pool Refund
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.modeTab, activeTab === 'p2p' && styles.modeTabActive]}
-              onPress={() => setActiveTab('p2p')}
-              activeOpacity={0.85}
-            >
-              <Ionicons
-                name="swap-horizontal"
-                size={15}
-                color={activeTab === 'p2p' ? colors.primary : colors.textSecondary}
-                style={{ marginRight: 6 }}
-              />
-              <Text style={[styles.modeTabText, activeTab === 'p2p' && styles.modeTabTextActive]}>
-                Direct Peer-to-Peer
-              </Text>
-            </TouchableOpacity>
-          </View>
+          <AccessibleTabBar<'pool' | 'p2p'>
+            accessibilityLabel="Settlement mode"
+            activeKey={activeTab}
+            onSelect={setActiveTab}
+            containerStyle={styles.modeSwitcherContainer}
+            tabStyle={styles.modeTab}
+            activeTabStyle={styles.modeTabActive}
+            textStyle={styles.modeTabText}
+            activeTextStyle={styles.modeTabTextActive}
+            iconStyle={{ marginRight: 6 }}
+            tabs={[
+              {
+                key: 'pool',
+                label: 'Wallet Pool Refund',
+                accessibilityLabel: 'Wallet Pool Refund',
+                iconName: 'wallet',
+                iconSize: 14,
+                activeIconColor: colors.primary,
+                inactiveIconColor: colors.textSecondary,
+              },
+              {
+                key: 'p2p',
+                label: 'Direct Peer-to-Peer',
+                accessibilityLabel: 'Direct Peer-to-Peer',
+                iconName: 'swap-horizontal',
+                iconSize: 15,
+                activeIconColor: colors.primary,
+                inactiveIconColor: colors.textSecondary,
+              },
+            ]}
+          />
 
           {/* Scrollable Body */}
           <ScrollView
@@ -531,11 +540,19 @@ export default function SettlementModal({
                       </View>
                     </View>
                     <TouchableOpacity
+                      accessible={true}
+                      accessibilityRole="switch"
+                      accessibilityLabel="Include Money Circle in peer-to-peer transfers"
+                      accessibilityState={{ checked: includeLoans }}
                       style={[styles.loanSwitchPill, includeLoans && styles.loanSwitchPillActive]}
                       onPress={() => setIncludeLoans(!includeLoans)}
                       activeOpacity={0.8}
                     >
-                      <Text style={[styles.loanSwitchPillText, includeLoans && styles.loanSwitchPillTextActive]}>
+                      <Text
+                        style={[styles.loanSwitchPillText, includeLoans && styles.loanSwitchPillTextActive]}
+                        accessible={false}
+                        importantForAccessibility="no"
+                      >
                         {includeLoans ? 'ON' : 'OFF'}
                       </Text>
                     </TouchableOpacity>
@@ -608,15 +625,19 @@ export default function SettlementModal({
           {/* Action Footer */}
           <View style={styles.modernFooter}>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Share Plan via WhatsApp"
               style={styles.whatsAppButton}
               onPress={handleShareSummary}
               activeOpacity={0.85}
             >
-              <Ionicons name="logo-whatsapp" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
+              <Ionicons name="logo-whatsapp" size={18} color="#FFFFFF" style={{ marginRight: 8 }} accessible={false} importantForAccessibility="no-hide-descendants" />
               <Text style={styles.whatsAppButtonText}>Share Plan (WhatsApp)</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Done"
               style={styles.doneActionButton}
               onPress={onClose}
               activeOpacity={0.85}

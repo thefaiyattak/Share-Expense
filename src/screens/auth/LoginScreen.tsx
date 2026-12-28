@@ -17,6 +17,7 @@ import { authService } from '../../services/authService';
 import { useStore } from '../../store/useStore';
 import { getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
+import { IconButton } from '../../components/ui';
 let GoogleSignin: any = null;
 let statusCodes: any = { SIGN_IN_CANCELLED: '12501', IN_PROGRESS: '12502', PLAY_SERVICES_NOT_AVAILABLE: '12500' };
 try {
@@ -245,10 +246,12 @@ export default function LoginScreen() {
             <>
               {/* Primary: Google Sign In */}
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Sign in with Google"
                 style={styles.googleBtn}
                 onPress={handleGoogleSignInNative}
               >
-                <Ionicons name="logo-google" size={20} color="#FFFFFF" style={{ marginRight: 10 }} />
+                <Ionicons name="logo-google" size={20} color="#FFFFFF" style={{ marginRight: 10 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <Text style={styles.googleBtnText}>Sign in with Google</Text>
               </TouchableOpacity>
 
@@ -262,19 +265,25 @@ export default function LoginScreen() {
               {/* Secondary: Email + Password (collapsed by default) */}
               {loginTab !== 'email' ? (
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Sign in with Email and Password"
                   style={styles.emailSignInLink}
                   onPress={() => setLoginTab('email')}
                 >
-                  <Ionicons name="mail-outline" size={15} color={colors.textSecondary} style={{ marginRight: 6 }} />
+                  <Ionicons name="mail-outline" size={15} color={colors.textSecondary} style={{ marginRight: 6 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                   <Text style={styles.emailSignInLinkText}>Sign in with Email & Password</Text>
                 </TouchableOpacity>
               ) : (
                 <View style={{ width: '100%' }}>
                   <View style={styles.emailPanelHeader}>
                     <Text style={styles.emailPanelTitle}>Email & Password</Text>
-                    <TouchableOpacity onPress={() => setLoginTab('google')}>
-                      <Ionicons name="close-circle-outline" size={20} color={colors.textTertiary} />
-                    </TouchableOpacity>
+                    <IconButton
+                      accessibilityLabel="Close email sign in"
+                      iconName="close-circle-outline"
+                      iconSize={20}
+                      iconColor={colors.textTertiary}
+                      onPress={() => setLoginTab('google')}
+                    />
                   </View>
 
                   <TextInput
@@ -297,15 +306,20 @@ export default function LoginScreen() {
                       secureTextEntry={!showPassword}
                       autoCapitalize="none"
                     />
-                    <TouchableOpacity
+                    <IconButton
+                      accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                      accessibilityState={{ selected: showPassword }}
+                      iconName={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                      iconSize={20}
+                      iconColor={colors.textSecondary}
                       onPress={() => setShowPassword(v => !v)}
                       style={{ position: 'absolute', right: 14, top: 14 }}
-                    >
-                      <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textSecondary} />
-                    </TouchableOpacity>
+                    />
                   </View>
 
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel="Sign In"
                     style={styles.submitBtn}
                     onPress={handleEmailPasswordSignIn}
                   >
@@ -313,10 +327,12 @@ export default function LoginScreen() {
                   </TouchableOpacity>
 
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel="Forgot Password? Send Reset Link"
                     style={styles.forgotPasswordBtn}
                     onPress={handleForgotPassword}
                   >
-                    <Ionicons name="key-outline" size={14} color={colors.primary} style={{ marginRight: 4 }} />
+                    <Ionicons name="key-outline" size={14} color={colors.primary} style={{ marginRight: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                     <Text style={styles.forgotPasswordText}>Forgot Password? Send Reset Link</Text>
                   </TouchableOpacity>
                 </View>
@@ -352,6 +368,8 @@ export default function LoginScreen() {
                 {alertMessage}
               </Text>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="OK"
                 style={{ backgroundColor: '#FFFFFF', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 10, width: '100%', alignItems: 'center' }}
                 onPress={() => setAlertVisible(false)}
               >

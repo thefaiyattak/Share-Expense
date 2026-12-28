@@ -31,6 +31,7 @@ import MonthPickerModal from '../../components/MonthPickerModal';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
 import SettlementModal from '../../components/SettlementModal';
 import { settlementService } from '../../services/settlementService';
+import { IconButton } from '../../components/ui';
 
 import * as Clipboard from 'expo-clipboard';
 
@@ -456,6 +457,9 @@ export default function ExpensesScreen() {
               return (
                 <TouchableOpacity 
                   key={m.id} 
+                  accessibilityRole="button"
+                  accessibilityLabel={`${m.name}, ${pct}% of total spending`}
+                  accessibilityState={{ selected: isSelected }}
                   style={[styles.legendRow, isSelected && { backgroundColor: color + '14', borderRadius: 8, paddingHorizontal: 6 }]}
                   onPress={() => toggleMemberSelection(m.id)}
                 >
@@ -504,26 +508,45 @@ export default function ExpensesScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {/* Month Selector Pill */}
             <View style={styles.monthPillContainer}>
-              <TouchableOpacity onPress={handlePrevMonth} style={styles.monthPillBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Ionicons name="chevron-back" size={15} color={colors.primary} />
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => setMonthPickerVisible(true)} style={styles.monthPillCenterBtn}>
-                <Ionicons name="calendar-outline" size={13} color={colors.primary} style={{ marginRight: 4 }} />
+              <IconButton
+                iconName="chevron-back"
+                iconSize={15}
+                iconColor={colors.primary}
+                accessibilityLabel="Previous month"
+                onPress={handlePrevMonth}
+                style={styles.monthPillBtn}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              />
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`Select month, currently ${selectedMonthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`}
+                onPress={() => setMonthPickerVisible(true)}
+                style={styles.monthPillCenterBtn}
+              >
+                <Ionicons name="calendar-outline" size={13} color={colors.primary} style={{ marginRight: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <Text style={styles.monthPillText}>
                   {selectedMonthDate.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })}
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={handleNextMonth} style={styles.monthPillBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Ionicons name="chevron-forward" size={15} color={colors.primary} />
-              </TouchableOpacity>
+              <IconButton
+                iconName="chevron-forward"
+                iconSize={15}
+                iconColor={colors.primary}
+                accessibilityLabel="Next month"
+                onPress={handleNextMonth}
+                style={styles.monthPillBtn}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              />
             </View>
 
             <TouchableOpacity 
+              accessibilityRole="button"
+              accessibilityLabel="View change history"
               style={styles.historyBtnPill}
               onPress={() => setHistoryModalVisible(true)}
               activeOpacity={0.8}
             >
-              <Ionicons name="time-outline" size={15} color={colors.primary} style={{ marginRight: 4 }} />
+              <Ionicons name="time-outline" size={15} color={colors.primary} style={{ marginRight: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
               <Text style={styles.historyBtnText}>History</Text>
             </TouchableOpacity>
           </View>
@@ -568,6 +591,8 @@ export default function ExpensesScreen() {
                 <Ionicons name="key-outline" size={18} color="#E65100" />
               </View>
               <TouchableOpacity 
+                accessibilityRole="button"
+                accessibilityLabel={`Copy team ID ${activeTeamId}`}
                 style={styles.teamIdTextCol} 
                 onPress={handleCopyTeamId}
                 activeOpacity={0.7}
@@ -575,29 +600,35 @@ export default function ExpensesScreen() {
                 <Text style={styles.teamIdLabel}>Team ID (Tap to Copy)</Text>
                 <Text style={styles.teamIdVal}>{activeTeamId}</Text>
               </TouchableOpacity>
-              <TouchableOpacity 
-                onPress={handleCopyTeamId} 
+              <IconButton
+                iconName="copy-outline"
+                iconSize={18}
+                iconColor="#E65100"
+                accessibilityLabel="Copy team ID"
+                onPress={handleCopyTeamId}
                 style={[styles.shareButton, { marginRight: 4 }]}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <Ionicons name="copy-outline" size={18} color="#E65100" />
-              </TouchableOpacity>
-              <TouchableOpacity 
-                onPress={handleShareTeamId} 
+              />
+              <IconButton
+                iconName="share-social-outline"
+                iconSize={18}
+                iconColor="#E65100"
+                accessibilityLabel="Share team ID"
+                onPress={handleShareTeamId}
                 style={styles.shareButton}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <Ionicons name="share-social-outline" size={18} color="#E65100" />
-              </TouchableOpacity>
+              />
             </View>
 
             <View style={styles.adminActionRow}>
               <TouchableOpacity 
+                accessibilityRole="button"
+                accessibilityLabel="Add member"
                 style={styles.adminBtn}
                 onPress={() => setModalVisible(true)}
                 activeOpacity={0.8}
               >
-                <Ionicons name="person-add-outline" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
+                <Ionicons name="person-add-outline" size={16} color="#FFFFFF" style={{ marginRight: 6 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                 <Text style={styles.adminBtnText}>Add Member</Text>
               </TouchableOpacity>
             </View>
@@ -658,6 +689,8 @@ export default function ExpensesScreen() {
           return (
             <TouchableOpacity 
               key={m.id} 
+              accessibilityRole="button"
+              accessibilityLabel={`${displayName}, ${m.role === 'admin' ? 'Admin' : 'Member'}, net ${isPositive ? 'credit' : 'deficit'} ${formatAmount(displayBalance)}`}
               style={styles.memberCard}
               activeOpacity={0.8}
               onPress={() => navigation.navigate('UserDetail', { 
@@ -708,7 +741,7 @@ export default function ExpensesScreen() {
                 </View>
 
                 <View style={[styles.balanceBadge, { backgroundColor: badgeBgColor }]}>
-                  <Ionicons name={isPositive ? "arrow-up" : "arrow-down"} size={12} color={badgeTextColor} />
+                  <Ionicons name={isPositive ? "arrow-up" : "arrow-down"} size={12} color={badgeTextColor} accessible={false} importantForAccessibility="no-hide-descendants" />
                   <Text style={[styles.balanceText, { color: badgeTextColor }]}>
                     {isPositive ? '+' : '-'} {formatAmount(displayBalance)}
                   </Text>
@@ -731,12 +764,14 @@ export default function ExpensesScreen() {
 
         {/* Settlement Plan Button */}
         <TouchableOpacity 
+          accessibilityRole="button"
+          accessibilityLabel="Open Settlement Plan"
           style={styles.settlementBannerBtn} 
           onPress={() => setSettlementModalVisible(true)}
           activeOpacity={0.85}
         >
           <View style={styles.settlementBannerIconCircle}>
-            <Ionicons name="git-network-outline" size={20} color="#FFFFFF" />
+            <Ionicons name="git-network-outline" size={20} color="#FFFFFF" accessible={false} importantForAccessibility="no-hide-descendants" />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
             <Text style={styles.settlementBannerTitle}>Settlement Plan</Text>
@@ -744,18 +779,18 @@ export default function ExpensesScreen() {
               Wallet Pool Refunds · Direct Peer-to-Peer Settlement
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={20} color={colors.primary} />
+          <Ionicons name="chevron-forward" size={20} color={colors.primary} accessible={false} importantForAccessibility="no-hide-descendants" />
         </TouchableOpacity>
 
         {/* Document Exporting Buttons */}
         <View style={styles.exportRow}>
-          <TouchableOpacity style={styles.exportBtn} onPress={handleExportPdf} activeOpacity={0.8}>
-            <Ionicons name="document-text-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} />
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Export PDF Report" style={styles.exportBtn} onPress={handleExportPdf} activeOpacity={0.8}>
+            <Ionicons name="document-text-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} accessible={false} importantForAccessibility="no-hide-descendants" />
             <Text style={styles.exportBtnText}>PDF Report</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.exportBtn} onPress={handleExportCsv} activeOpacity={0.8}>
-            <Ionicons name="download-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} />
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Export CSV Report" style={styles.exportBtn} onPress={handleExportCsv} activeOpacity={0.8}>
+            <Ionicons name="download-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} accessible={false} importantForAccessibility="no-hide-descendants" />
             <Text style={styles.exportBtnText}>CSV Report</Text>
           </TouchableOpacity>
         </View>
@@ -774,9 +809,14 @@ export default function ExpensesScreen() {
             <View style={[styles.modalContent, { paddingBottom: modalBottomPadding }]}>
               <View style={styles.modalHeaderRow}>
                 <Text style={styles.modalTitle}>Add member</Text>
-                <TouchableOpacity onPress={() => setModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                  <Ionicons name="close" size={24} color={colors.textPrimary} />
-                </TouchableOpacity>
+                <IconButton
+                  iconName="close"
+                  iconSize={24}
+                  iconColor={colors.textPrimary}
+                  accessibilityLabel="Close add member dialog"
+                  onPress={() => setModalVisible(false)}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                />
               </View>
 
               <Text style={styles.modalSubHint}>Enter member name and email to add to team.</Text>
@@ -817,6 +857,8 @@ export default function ExpensesScreen() {
 
               <View style={styles.modalBtnRow}>
                 <TouchableOpacity 
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel"
                   style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.border }]} 
                   onPress={() => setModalVisible(false)}
                 >
@@ -824,6 +866,9 @@ export default function ExpensesScreen() {
                 </TouchableOpacity>
                 
                 <TouchableOpacity 
+                  accessibilityRole="button"
+                  accessibilityLabel="Add member"
+                  accessibilityState={{ disabled: adding }}
                   style={[styles.modalSubmitBtnSmall, { backgroundColor: colors.primary }]} 
                   onPress={handleAddMember}
                   disabled={adding}

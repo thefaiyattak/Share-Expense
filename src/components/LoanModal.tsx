@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { getThemeColors } from '../utils/theme';
 import { AppUser, PersonalLoan } from '../models/types';
 import AppDatePickerModal from './AppDatePickerModal';
+import { IconButton } from './ui';
 
 interface LoanModalProps {
   visible: boolean;
@@ -174,9 +175,15 @@ export default function LoanModal({
                 </View>
               </View>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <Ionicons name="close" size={18} color={colors.textSecondary} />
-            </TouchableOpacity>
+            <IconButton
+              accessibilityLabel="Close loan form"
+              iconName="close"
+              iconSize={18}
+              iconColor={colors.textSecondary}
+              onPress={onClose}
+              style={styles.closeBtn}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            />
           </View>
 
           <ScrollView style={{ width: '100%' }} showsVerticalScrollIndicator={false}>
@@ -213,6 +220,10 @@ export default function LoanModal({
                 return (
                   <TouchableOpacity
                     key={m.id}
+                    accessible={true}
+                    accessibilityRole="radio"
+                    accessibilityLabel={m.name}
+                    accessibilityState={{ selected: isSelected }}
                     style={[
                       styles.memberChip,
                       isSelected && { 
@@ -230,7 +241,7 @@ export default function LoanModal({
                     <View style={[
                       styles.memberAvatar, 
                       { backgroundColor: isSelected ? activeColor : colors.inputBg }
-                    ]}>
+                    ]} accessible={false} importantForAccessibility="no-hide-descendants">
                       <Text style={[styles.memberAvatarText, { color: isSelected ? '#FFFFFF' : colors.textPrimary }]}>
                         {initials}
                       </Text>
@@ -245,7 +256,7 @@ export default function LoanModal({
                       {m.name}
                     </Text>
                     {isSelected && (
-                      <Ionicons name="checkmark-circle" size={15} color={activeColor} style={{ marginLeft: 4 }} />
+                      <Ionicons name="checkmark-circle" size={15} color={activeColor} style={{ marginLeft: 4 }} accessible={false} importantForAccessibility="no-hide-descendants" />
                     )}
                   </TouchableOpacity>
                 );
@@ -285,12 +296,14 @@ export default function LoanModal({
             <View style={styles.detailsCard}>
               {/* Date button */}
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`Select date, currently ${date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`}
                 style={styles.datePickerBtn}
                 onPress={() => setDatePickerVisible(true)}
                 activeOpacity={0.8}
               >
-                <View style={styles.detailIconCircle}>
-                  <Ionicons name="calendar-outline" size={16} color={colors.primary} />
+                <View style={styles.detailIconCircle} accessible={false} importantForAccessibility="no-hide-descendants">
+                  <Ionicons name="calendar-outline" size={16} color={colors.primary} accessible={false} importantForAccessibility="no-hide-descendants" />
                 </View>
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={styles.detailMiniLabel}>DATE</Text>
@@ -298,7 +311,7 @@ export default function LoanModal({
                     {date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                   </Text>
                 </View>
-                <Ionicons name="chevron-down" size={14} color={colors.textTertiary} />
+                <Ionicons name="chevron-down" size={14} color={colors.textTertiary} accessible={false} importantForAccessibility="no-hide-descendants" />
               </TouchableOpacity>
 
               <View style={styles.detailDivider} />
@@ -324,6 +337,8 @@ export default function LoanModal({
 
           {/* Action Button */}
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ disabled: saving }}
             style={[styles.saveBtn, { backgroundColor: activeColor, shadowColor: activeColor }]}
             onPress={handleSave}
             disabled={saving}
@@ -334,6 +349,8 @@ export default function LoanModal({
               size={18}
               color="#FFFFFF"
               style={{ marginRight: 8 }}
+              accessible={false}
+              importantForAccessibility="no-hide-descendants"
             />
             <Text style={styles.saveBtnText}>
               {saving
