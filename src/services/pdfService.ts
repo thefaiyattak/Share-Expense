@@ -5,6 +5,28 @@ import { Platform, Alert } from 'react-native';
 import type { AppUser, Expense } from '../models/types';
 import { formatCurrencyAmount } from '../utils/formatters';
 
+const NEGATIVE_NUMBER_PATTERN = /^-\d+(?:\.\d+)?$/;
+const LEADING_FORMULA_PATTERN = /^[\t\r\n ]*[=+\-@]|^[\t\r]/;
+const EMBEDDED_NEWLINE_FORMULA_PATTERN = /([\r\n]+)([\t ]*[=+\-@])/g;
+
+export function sanitizeCsvCell(value: string): string {
+  const raw = value == null ? '' : String(value);
+
+  // Neutralize formula triggers on subsequent lines of multiline cell values
+  let sanitized = raw.replace(
+    EMBEDDED_NEWLINE_FORMULA_PATTERN,
+    (match, newlineSeq: string, trigger: string, offset: number) =>
+      /\S/.test(raw.slice(0, offset)) ? `${newlineSeq}'${trigger}` : match
+  );
+
+  // Neutralize leading formula triggers (=, +, -, @, tab, CR), preserving plain negative numbers
+  if (!NEGATIVE_NUMBER_PATTERN.test(sanitized) && LEADING_FORMULA_PATTERN.test(sanitized)) {
+    sanitized = `'${sanitized}`;
+  }
+
+  return `"${sanitized.replace(/"/g, '""')}"`;
+}
+
 const HTML_ESCAPE_MAP: Record<string, string> = {
   '&': '&amp;',
   '<': '&lt;',
@@ -342,8 +364,8 @@ export const pdfService = {
     });
 
     const csvContent = [
-      headers.join(','),
-      ...rows.map(row => row.map(cell => `"${(cell || '').replace(/"/g, '""')}"`).join(','))
+      headers.map(sanitizeCsvCell).join(','),
+      ...rows.map((row) => row.map(sanitizeCsvCell).join(',')),
     ].join('\n');
 
     const reportLabel = params.targetUserId ? `Individual_${params.targetUserId}` : 'Collective';
