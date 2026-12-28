@@ -20,8 +20,10 @@ import {
   LayoutAnimation
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
-import { getThemeColors } from '../../utils/theme';
+import { createThemedStyles, getThemeColors } from '../../utils/theme';
+import { formatCurrencyAmount } from '../../utils/formatters';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { authService } from '../../services/authService';
@@ -63,19 +65,28 @@ export default function DashboardTab() {
   const isKeyboardVisible = useKeyboardVisible();
   const modalBottomPadding = isKeyboardVisible ? 14 : Math.max(insets.bottom + 6, 18);
   const navigation = useNavigation<any>();
-  const { 
-    currentAppUser, 
+  const {
+    currentAppUser,
     activeTeamId: activeTeamIdStore,
-    currency, 
-    expenses, 
-    members, 
-    attendance, 
+    currency,
+    expenses,
+    members,
+    attendance,
     userTeams,
-    setCurrentAppUser, 
-    setUserTeams,
-    setAttendance,
-    darkMode
-  } = useStore();
+    darkMode,
+  } = useStore(
+    useShallow((s) => ({
+      currentAppUser: s.currentAppUser,
+      activeTeamId: s.activeTeamId,
+      currency: s.currency,
+      expenses: s.expenses,
+      members: s.members,
+      attendance: s.attendance,
+      userTeams: s.userTeams,
+      darkMode: s.darkMode,
+    }))
+  );
+  const { setCurrentAppUser, setUserTeams, setAttendance } = useStore.getState();
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [notifications, setNotifications] = useState<ProcessedNotification[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -375,7 +386,7 @@ export default function DashboardTab() {
   }, [currentAppUser?.teamId, selectedDate.getMonth(), selectedDate.getFullYear()]);
 
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors, darkMode);
+  const styles = themedStyles(darkMode);
 
   // Modals and loading states
   const [createModalVisible, setCreateModalVisible] = useState(false);
@@ -821,7 +832,7 @@ export default function DashboardTab() {
   };
 
   const formatAmount = (val: number) => {
-    return `${currency} ${new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 }).format(val)}`;
+    return formatCurrencyAmount(currency, val);
   };
 
   const handleCreateGroup = async () => {
@@ -2515,7 +2526,7 @@ export default function DashboardTab() {
   );
 }
 
-const getStyles = (colors: any, darkMode: boolean) => StyleSheet.create({
+const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
@@ -3370,4 +3381,4 @@ const getStyles = (colors: any, darkMode: boolean) => StyleSheet.create({
     textAlign: 'center',
     includeFontPadding: false,
   },
-});
+}));

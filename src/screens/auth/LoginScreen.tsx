@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { authService } from '../../services/authService';
 import { useStore } from '../../store/useStore';
-import { getThemeColors } from '../../utils/theme';
+import { createThemedStyles, getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 let GoogleSignin: any = null;
 let statusCodes: any = { SIGN_IN_CANCELLED: '12501', IN_PROGRESS: '12502', PLAY_SERVICES_NOT_AVAILABLE: '12500' };
@@ -28,7 +28,8 @@ try {
 }
 
 export default function LoginScreen() {
-  const { setCurrentAppUser, setUserTeams, darkMode } = useStore();
+  const darkMode = useStore((s) => s.darkMode);
+  const { setCurrentAppUser, setUserTeams } = useStore.getState();
   const [loading, setLoading] = useState(false);
   const [googleModalVisible, setGoogleModalVisible] = useState(false);
   const [isNativeAvailable, setIsNativeAvailable] = useState(true);
@@ -44,7 +45,7 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
 
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors);
+  const styles = themedStyles(darkMode);
 
   const [alertVisible, setAlertVisible] = useState(false);
   const [alertTitle, setAlertTitle] = useState('');
@@ -354,7 +355,7 @@ export default function LoginScreen() {
   );
 }
 
-const getStyles = (colors: any) => StyleSheet.create({
+const themedStyles = createThemedStyles((colors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -582,4 +583,4 @@ const getStyles = (colors: any) => StyleSheet.create({
     fontWeight: '600',
     fontSize: 14,
   },
-});
+}));

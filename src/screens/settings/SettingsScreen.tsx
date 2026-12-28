@@ -23,10 +23,11 @@ import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
 import { updateDoc, doc, deleteDoc } from 'firebase/firestore';
 import { auth, db } from '../../services/firebase';
+import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
 import { authService, ReauthOptions } from '../../services/authService';
 import { notificationService } from '../../services/notificationService';
-import { getThemeColors } from '../../utils/theme';
+import { createThemedStyles, getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { AppUser, UserRole } from '../../models/types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -45,14 +46,19 @@ export default function SettingsScreen() {
     darkMode,
     activeTeamId,
     userTeams,
-    setCurrency,
-    setDarkMode,
-    setCurrentAppUser,
-    setUserTeams
-  } = useStore();
+  } = useStore(
+    useShallow((s) => ({
+      currentAppUser: s.currentAppUser,
+      currency: s.currency,
+      darkMode: s.darkMode,
+      activeTeamId: s.activeTeamId,
+      userTeams: s.userTeams,
+    }))
+  );
+  const { setCurrency, setDarkMode, setCurrentAppUser, setUserTeams } = useStore.getState();
 
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors);
+  const styles = themedStyles(darkMode);
 
   const [currencyModalVisible, setCurrencyModalVisible] = useState(false);
   const [createModalVisible, setCreateModalVisible] = useState(false);
@@ -2575,7 +2581,7 @@ export default function SettingsScreen() {
   );
 }
 
-const getStyles = (colors: any) => StyleSheet.create({
+const themedStyles = createThemedStyles((colors) => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
@@ -3305,4 +3311,4 @@ const getStyles = (colors: any) => StyleSheet.create({
   groupRoleBadgeTextMember: {
     color: colors.textSecondary,
   },
-});
+}));

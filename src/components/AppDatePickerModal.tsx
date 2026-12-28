@@ -9,7 +9,10 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getThemeColors, AppColors } from '../utils/theme';
-import { useStore } from '../store/useStore';
+import {
+  calendarDayFormatter as dayFormatter,
+  calendarMonthYearFormatter as monthNameFormatter,
+} from '../utils/formatters';
 
 interface AppDatePickerModalProps {
   visible: boolean;
@@ -48,9 +51,6 @@ export default function AppDatePickerModal({
 
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const firstDayOfWeek = new Date(year, month, 1).getDay();
-
-  const dayFormatter = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-  const monthNameFormatter = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
 
   const handlePrevMonth = () => {
     setViewDate(new Date(year, month - 1, 1));

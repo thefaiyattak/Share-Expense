@@ -11,10 +11,12 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../store/useStore';
 import { useExpenseRange } from '../hooks/useExpenseRange';
 import { getMonthBounds, getCustomRangeKey } from '../utils/expenseRange';
-import { getThemeColors } from '../utils/theme';
+import { createThemedStyles, getThemeColors } from '../utils/theme';
+import { formatCurrencyAmount } from '../utils/formatters';
 import { settlementService, SettlementSummary } from '../services/settlementService';
 import { expenseService } from '../services/expenseService';
 import { Expense, AppUser, PersonalLoan } from '../models/types';
@@ -42,9 +44,16 @@ export default function SettlementModal({
   modalBottomPadding = 20,
   initialMonthDate,
 }: SettlementModalProps) {
-  const { darkMode, activeTeamId, members, currentAppUser } = useStore();
+  const { darkMode, activeTeamId, members, currentAppUser } = useStore(
+    useShallow((s) => ({
+      darkMode: s.darkMode,
+      activeTeamId: s.activeTeamId,
+      members: s.members,
+      currentAppUser: s.currentAppUser,
+    }))
+  );
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors, darkMode);
+  const styles = themedStyles(darkMode);
 
   const [activeTab, setActiveTab] = useState<'pool' | 'p2p'>('pool');
   const [periodType, setPeriodType] = useState<PeriodType>('month');
@@ -250,7 +259,7 @@ export default function SettlementModal({
   }, [includeLoans, loans, members, settlement]);
 
   const formatAmt = (val: number) => {
-    return `${currency} ${new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 }).format(val)}`;
+    return formatCurrencyAmount(currency, val);
   };
 
   const handleShareSummary = () => {
@@ -673,7 +682,7 @@ export default function SettlementModal({
   );
 }
 
-const getStyles = (colors: any, darkMode: boolean) =>
+const themedStyles = createThemedStyles((colors, darkMode) =>
   StyleSheet.create({
     modalOverlay: {
       flex: 1,
@@ -1302,4 +1311,4 @@ const getStyles = (colors: any, darkMode: boolean) =>
       fontSize: 14,
       fontWeight: '800',
     },
-  });
+  }));

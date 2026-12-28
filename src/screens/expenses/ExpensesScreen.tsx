@@ -18,10 +18,12 @@ import {
   KeyboardAvoidingView
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
 import { useExpenseRange } from '../../hooks/useExpenseRange';
 import { getMonthBounds } from '../../utils/expenseRange';
-import { getThemeColors } from '../../utils/theme';
+import { createThemedStyles, getThemeColors } from '../../utils/theme';
+import { formatCurrencyAmount } from '../../utils/formatters';
 import { Ionicons } from '@expo/vector-icons';
 import { authService } from '../../services/authService';
 import { pdfService } from '../../services/pdfService';
@@ -47,7 +49,16 @@ export default function ExpensesScreen() {
   const isKeyboardVisible = useKeyboardVisible();
   const modalBottomPadding = isKeyboardVisible ? 14 : Math.max(insets.bottom + 6, 18);
   const navigation = useNavigation<any>();
-  const { currentAppUser, currency, members, expenses, activeTeamId, darkMode } = useStore();
+  const { currentAppUser, currency, members, expenses, activeTeamId, darkMode } = useStore(
+    useShallow((s) => ({
+      currentAppUser: s.currentAppUser,
+      currency: s.currency,
+      members: s.members,
+      expenses: s.expenses,
+      activeTeamId: s.activeTeamId,
+      darkMode: s.darkMode,
+    }))
+  );
   const [modalVisible, setModalVisible] = useState(false);
   const [newMemberName, setNewMemberName] = useState('');
   const [newMemberEmail, setNewMemberEmail] = useState('');
@@ -108,7 +119,7 @@ export default function ExpensesScreen() {
   }, [refreshMonthRange]);
 
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors, darkMode);
+  const styles = themedStyles(darkMode);
 
   const isAdmin = currentAppUser?.role === 'admin';
 
@@ -388,7 +399,7 @@ export default function ExpensesScreen() {
   };
 
   const formatAmount = (val: number) => {
-    return `${currency} ${new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 }).format(val)}`;
+    return formatCurrencyAmount(currency, val);
   };
 
   // Render a custom visual SVG Pie / Donut Chart for distribution
@@ -893,7 +904,7 @@ export default function ExpensesScreen() {
   );
 }
 
-const getStyles = (colors: any, darkMode: boolean) => StyleSheet.create({
+const themedStyles = createThemedStyles((colors, darkMode) => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
@@ -1368,4 +1379,4 @@ const getStyles = (colors: any, darkMode: boolean) => StyleSheet.create({
     fontWeight: '700',
     fontSize: 13,
   },
-});
+}));

@@ -16,10 +16,11 @@ import {
 import { GlobalLoader } from '../../components/GlobalLoader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
+import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../store/useStore';
 import { expenseService } from '../../services/expenseService';
 import { authService } from '../../services/authService';
-import { getThemeColors } from '../../utils/theme';
+import { createThemedStyles, getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { MealCategory } from '../../models/types';
@@ -36,7 +37,13 @@ export default function AddExpenseScreen() {
   const route = useRoute<any>();
   const defaultCategory = route.params?.defaultCategory || 'breakfast';
 
-  const { currentAppUser, darkMode, members } = useStore();
+  const { currentAppUser, darkMode, members } = useStore(
+    useShallow((s) => ({
+      currentAppUser: s.currentAppUser,
+      darkMode: s.darkMode,
+      members: s.members,
+    }))
+  );
   const [category, setCategory] = useState<MealCategory>(defaultCategory);
 
   const [expenseDate, setExpenseDate] = useState<Date>(() => {
@@ -55,7 +62,7 @@ export default function AddExpenseScreen() {
   const [saving, setSaving] = useState(false);
 
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors);
+  const styles = themedStyles(darkMode);
 
   const handlePickReceipt = async (index: number) => {
     Alert.alert(
@@ -392,7 +399,7 @@ export default function AddExpenseScreen() {
   );
 }
 
-const getStyles = (colors: any) => StyleSheet.create({
+const themedStyles = createThemedStyles((colors) => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
@@ -609,4 +616,4 @@ const getStyles = (colors: any) => StyleSheet.create({
     fontSize: 13,
     color: colors.textSecondary,
   },
-});
+}));

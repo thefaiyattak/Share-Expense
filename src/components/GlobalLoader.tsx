@@ -16,7 +16,7 @@ interface GlobalLoaderProps {
 const BAR_COUNT = 5;
 
 export const GlobalLoader: React.FC<GlobalLoaderProps> = ({ visible = true }) => {
-  const { darkMode } = useStore();
+  const darkMode = useStore((s) => s.darkMode);
   const colors = getThemeColors(darkMode);
   const animValues = useRef(Array.from({ length: BAR_COUNT }, () => new Animated.Value(0.3))).current;
 

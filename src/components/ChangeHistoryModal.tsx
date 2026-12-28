@@ -10,7 +10,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
-import { getThemeColors } from '../utils/theme';
+import { useShallow } from 'zustand/react/shallow';
+import { createThemedStyles, getThemeColors } from '../utils/theme';
 import { useStore } from '../store/useStore';
 import { EditHistory } from '../models/types';
 import { expenseService, DEFAULT_EDIT_HISTORY_PAGE_SIZE } from '../services/expenseService';
@@ -27,9 +28,16 @@ export default function ChangeHistoryModal({ visible, onClose, entityId }: Chang
   const insets = useSafeAreaInsets();
   const isKeyboardVisible = useKeyboardVisible();
   const modalBottomPadding = isKeyboardVisible ? 14 : Math.max(insets.bottom + 6, 18);
-  const { darkMode, activeTeamId, currency, members } = useStore();
+  const { darkMode, activeTeamId, currency, members } = useStore(
+    useShallow((s) => ({
+      darkMode: s.darkMode,
+      activeTeamId: s.activeTeamId,
+      currency: s.currency,
+      members: s.members,
+    }))
+  );
   const colors = getThemeColors(darkMode);
-  const styles = getStyles(colors);
+  const styles = themedStyles(darkMode);
 
   const [liveHistory, setLiveHistory] = useState<EditHistory[]>([]);
   const [olderHistory, setOlderHistory] = useState<EditHistory[]>([]);
@@ -274,7 +282,7 @@ export default function ChangeHistoryModal({ visible, onClose, entityId }: Chang
   );
 }
 
-const getStyles = (colors: any) => StyleSheet.create({
+const themedStyles = createThemedStyles((colors) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -390,4 +398,4 @@ const getStyles = (colors: any) => StyleSheet.create({
     fontWeight: '600',
     color: colors.primary,
   },
-});
+}));

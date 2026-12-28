@@ -3,6 +3,7 @@ import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Platform, Alert } from 'react-native';
 import type { AppUser, Expense } from '../models/types';
+import { formatCurrencyAmount } from '../utils/formatters';
 
 const HTML_ESCAPE_MAP: Record<string, string> = {
   '&': '&amp;',
