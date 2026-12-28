@@ -43,13 +43,14 @@ import {
   limit,
   onSnapshot,
   arrayUnion,
-  arrayRemove
+  arrayRemove,
+  Timestamp
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { auth, db, storage } from './firebase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppUser, Team, TeamInvite, UserRole } from '../models/types';
-import { notificationService } from './notificationService';
+import { notificationService, NOTIFICATION_TTL_MS } from './notificationService';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
 
@@ -227,12 +228,14 @@ const resolveAppUserFromSnapshot = async (snap: any, uid: string): Promise<AppUs
     // If they were pending deletion, notify the group that they have returned/restored their account
     if (wasDeleted && data.teamId) {
       const notifRef = doc(collection(db, 'notifications'));
+      const nowMs = Date.now();
       await setDoc(notifRef, {
         teamId: data.teamId,
         title: 'Account Restored',
         desc: `${data.name || 'A member'} has logged back in and restored their account.`,
         isTargeted: false,
-        createdAt: new Date()
+        createdAt: Timestamp.fromMillis(nowMs),
+        expiresAt: Timestamp.fromMillis(nowMs + NOTIFICATION_TTL_MS)
       });
     }
 
@@ -1163,12 +1166,14 @@ export const authService = {
     // Send deletion notifications to groups sharing with this user
     if (userData?.teamId) {
       const notifRef = doc(collection(db, 'notifications'));
+      const nowMs = Date.now();
       await setDoc(notifRef, {
         teamId: userData.teamId,
         title: 'Account Deletion',
         desc: `${userData.name || 'A member'} has scheduled their account for permanent deletion. Their data will remain visible for 30 days.`,
         isTargeted: false,
-        createdAt: new Date()
+        createdAt: Timestamp.fromMillis(nowMs),
+        expiresAt: Timestamp.fromMillis(nowMs + NOTIFICATION_TTL_MS)
       });
     }
     await fbSignOut(auth);

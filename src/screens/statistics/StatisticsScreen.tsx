@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   StyleSheet, 
   View, 
@@ -6,13 +6,15 @@ import {
   ScrollView, 
   TouchableOpacity,
   RefreshControl,
+  ActivityIndicator,
   LayoutAnimation,
   Platform,
   UIManager
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useStore } from '../../store/useStore';
-import { expenseService } from '../../services/expenseService';
+import { useExpenseRange } from '../../hooks/useExpenseRange';
+import { getCustomRangeKey, parseLocalYmd } from '../../utils/expenseRange';
 import { getThemeColors } from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { G, Circle, Rect, Line, Text as SvgText, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
@@ -25,21 +27,50 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 }
 
 export default function StatisticsScreen() {
-  const { currentAppUser, currency, expenses, members, categoryColors, darkMode } = useStore();
+  const { currentAppUser, activeTeamId, currency, expenses: liveExpenses, members, categoryColors, darkMode } = useStore();
   const [filter, setFilter] = useState('Monthly');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
-
-  // Active Real-Time Firestore Subscription
-  React.useEffect(() => {
-    if (!currentAppUser) return;
-    const teamIdToListen = currentAppUser.teamId || `personal_${currentAppUser.id.split('_')[0]}`;
-    const unsub = expenseService.getTeamExpenses(teamIdToListen, (liveExpenses) => {
-      useStore.getState().setExpenses(liveExpenses);
-    });
-    return () => unsub();
-  }, [currentAppUser]);
   const [refreshing, setRefreshing] = useState(false);
+
+  const teamIdForExpenses = useMemo(() => {
+    if (!currentAppUser) return null;
+    return activeTeamId || currentAppUser.teamId || `personal_${currentAppUser.id.split('_')[0]}`;
+  }, [currentAppUser, activeTeamId]);
+
+  const customRangeBounds = useMemo(() => {
+    if (filter !== 'Custom' || !customStart || !customEnd) {
+      return { start: null as Date | null, end: null as Date | null, key: null as string | null };
+    }
+    const start = parseLocalYmd(customStart);
+    const end = parseLocalYmd(customEnd);
+    if (!start || !end) {
+      return { start: null, end: null, key: null };
+    }
+    start.setHours(0, 0, 0, 0);
+    end.setHours(23, 59, 59, 999);
+    if (start > end) {
+      return { start: null, end: null, key: null };
+    }
+    return { start, end, key: getCustomRangeKey(start, end) };
+  }, [filter, customStart, customEnd]);
+
+  const {
+    expenses: customRangeExpenses,
+    isLoading: isLoadingCustomRange,
+    isComplete: isCustomRangeComplete,
+    error: customRangeError,
+    refresh: refreshCustomRange,
+  } = useExpenseRange({
+    teamId: teamIdForExpenses,
+    startDate: customRangeBounds.start,
+    endDate: customRangeBounds.end,
+    rangeKey: customRangeBounds.key,
+    enabled: filter === 'Custom' && Boolean(customRangeBounds.start && customRangeBounds.end),
+  });
+
+  const expenses = filter === 'Custom' && customRangeBounds.key ? customRangeExpenses : liveExpenses;
+  const isRangeLoading = filter === 'Custom' && Boolean(customRangeBounds.key) && (isLoadingCustomRange || !isCustomRangeComplete);
 
   // DatePicker state
   const [datePickerMode, setDatePickerMode] = useState<'start' | 'end' | null>(null);
@@ -93,10 +124,16 @@ export default function StatisticsScreen() {
     setSelectedBarIndex(prev => prev === idx ? null : idx);
   };
 
-  const onRefresh = React.useCallback(() => {
+  const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1000);
-  }, []);
+    try {
+      await refreshCustomRange();
+    } catch (e) {
+      // Handled by hook error state
+    } finally {
+      setTimeout(() => setRefreshing(false), 400);
+    }
+  }, [refreshCustomRange]);
 
   const colors = getThemeColors(darkMode);
   const styles = getStyles(colors, darkMode);
@@ -147,9 +184,9 @@ export default function StatisticsScreen() {
     } else if (filter === 'Custom') {
       if (!customStart || !customEnd) return true;
       try {
-        const start = parseDate(customStart);
+        const start = parseLocalYmd(customStart) || parseDate(customStart);
         start.setHours(0, 0, 0, 0);
-        const end = parseDate(customEnd);
+        const end = parseLocalYmd(customEnd) || parseDate(customEnd);
         end.setHours(23, 59, 59, 999);
         return expDate >= start && expDate <= end;
       } catch (err) {
@@ -354,9 +391,9 @@ export default function StatisticsScreen() {
       }
     } else if (filter === 'Custom' && customStart && customEnd) {
       try {
-        const start = parseDate(customStart);
+        const start = parseLocalYmd(customStart) || parseDate(customStart);
         start.setHours(0, 0, 0, 0);
-        const end = parseDate(customEnd);
+        const end = parseLocalYmd(customEnd) || parseDate(customEnd);
         end.setHours(23, 59, 59, 999);
 
         const current = new Date(start);
@@ -764,6 +801,24 @@ export default function StatisticsScreen() {
         )}
 
         {/* Total Spent Hero Card */}
+        {isRangeLoading ? (
+          <View style={[styles.chartCard, { alignItems: 'center', paddingVertical: 28 }]}>
+            <ActivityIndicator size="small" color={colors.primary} />
+            <Text style={{ marginTop: 10, color: colors.textSecondary, fontSize: 13 }}>
+              Loading expenses for selected range...
+            </Text>
+          </View>
+        ) : customRangeError && !isCustomRangeComplete ? (
+          <View style={[styles.chartCard, { alignItems: 'center', paddingVertical: 24 }]}>
+            <Text style={{ color: colors.textSecondary, fontSize: 13, textAlign: 'center', marginBottom: 10 }}>
+              {customRangeError}
+            </Text>
+            <TouchableOpacity onPress={onRefresh} style={[styles.filterBtn, styles.filterBtnSelected, { paddingHorizontal: 18 }]}>
+              <Text style={[styles.filterText, styles.filterTextSelected]}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+        <>
         <View style={styles.heroCardHorizontal}>
           <View style={styles.heroIconCircle}>
             <Ionicons name="wallet-outline" size={20} color="#FFFFFF" />
@@ -800,6 +855,8 @@ export default function StatisticsScreen() {
 
         {/* Line Chart Card */}
         {renderLineChart()}
+        </>
+        )}
 
         {/* Member Spending Breakdown */}
         {members.length > 0 && (

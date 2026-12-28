@@ -1,10 +1,18 @@
-import { collection, setDoc, doc, getDoc, getDocs, query, where, updateDoc, Timestamp } from 'firebase/firestore';
+import { collection, setDoc, doc, getDoc, getDocs, query, where, orderBy, limit, updateDoc, writeBatch, Timestamp } from 'firebase/firestore';
 import { db, auth } from './firebase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
+
+export const NOTIFICATION_TTL_DAYS = 7;
+export const NOTIFICATION_TTL_MS = NOTIFICATION_TTL_DAYS * 24 * 60 * 60 * 1000;
+export const NOTIFICATION_LISTENER_LIMIT = 100;
+const NOTIFICATION_CLEANUP_BATCH_LIMIT = 200;
+const NOTIFICATION_CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+const cleanedTeamsInSession = new Set<string>();
 
 export type NotificationType = 'newExpense' | 'editExpense' | 'newMember' | 'walletUpdates' | 'adjustments' | 'transfers' | 'monthlyReports' | 'moneyCircle';
 
@@ -132,13 +140,15 @@ export const notificationService = {
     try {
       const notifRef = doc(collection(db, 'notifications'));
       const isTargeted = Boolean(targetUserIds && targetUserIds.length > 0);
+      const nowMs = Date.now();
       const notifPayload: any = {
         teamId,
         title,
         desc,
         notifType: typeKey,
         isTargeted,
-        createdAt: Timestamp.now()
+        createdAt: Timestamp.fromMillis(nowMs),
+        expiresAt: Timestamp.fromMillis(nowMs + NOTIFICATION_TTL_MS),
       };
       if (isTargeted) {
         notifPayload.targetUserIds = targetUserIds;
@@ -297,5 +307,57 @@ export const notificationService = {
     } catch (err: any) {
       return { success: false, message: err?.message || 'Failed to send test push notification.' };
     }
-  }
+  },
+
+  /**
+   * Session- and 24h-throttled batched cleanup of expired notifications (> 7 days old).
+   * Runs outside any onSnapshot callback as a fallback alongside Firestore TTL on expiresAt.
+   */
+  cleanupExpiredNotifications: async (teamId: string): Promise<number> => {
+    if (!teamId || cleanedTeamsInSession.has(teamId)) {
+      return 0;
+    }
+
+    const throttleKey = `@notif_cleanup_ts_${teamId}`;
+    const nowMs = Date.now();
+
+    try {
+      const lastCleanupRaw = await appStorage.getItem(throttleKey);
+      if (lastCleanupRaw && nowMs - Number(lastCleanupRaw) < NOTIFICATION_CLEANUP_INTERVAL_MS) {
+        cleanedTeamsInSession.add(teamId);
+        return 0;
+      }
+    } catch (e) {}
+
+    cleanedTeamsInSession.add(teamId);
+
+    try {
+      const cutoffTs = Timestamp.fromMillis(nowMs - NOTIFICATION_TTL_MS);
+      const expiredQuery = query(
+        collection(db, 'notifications'),
+        where('teamId', '==', teamId),
+        where('createdAt', '<', cutoffTs),
+        orderBy('createdAt', 'desc'),
+        limit(NOTIFICATION_CLEANUP_BATCH_LIMIT)
+      );
+
+      const snap = await getDocs(expiredQuery);
+      if (!snap.empty) {
+        const batch = writeBatch(db);
+        snap.docs.forEach((docSnap) => {
+          batch.delete(docSnap.ref);
+        });
+        await batch.commit();
+      }
+
+      try {
+        await appStorage.setItem(throttleKey, String(nowMs));
+      } catch (e) {}
+
+      return snap.size;
+    } catch (e) {
+      console.warn('Expired notification cleanup skipped:', e);
+      return 0;
+    }
+  },
 };

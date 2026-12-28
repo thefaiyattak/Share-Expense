@@ -198,6 +198,10 @@ export default function AddExpenseScreen() {
       }));
 
       await expenseService.addExpenses(expensesList);
+      const liveWindowStart = useStore.getState().liveWindowStart;
+      if (liveWindowStart && expenseDate.getTime() < liveWindowStart.getTime()) {
+        useStore.getState().invalidateHistoricalRanges();
+      }
       Alert.alert('Success', 'Expenses saved!', [
         { text: 'OK', onPress: () => navigation.goBack() }
       ]);
