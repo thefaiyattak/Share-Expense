@@ -499,7 +499,7 @@ export default function App() {
                         width: '100%', 
                         alignItems: 'center',
                         borderWidth: isCancel ? 1 : 0,
-                        borderColor: colors.borderStrong
+                        borderColor: colors.border
                       }}
                       onPress={() => {
                         const handler = btn.onPress;

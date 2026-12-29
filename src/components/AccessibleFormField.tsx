@@ -268,7 +268,7 @@ const getStyles = (colors: ReturnType<typeof getThemeColors>) =>
       backgroundColor: colors.inputBg,
       borderRadius: 12,
       borderWidth: 1,
-      borderColor: colors.border,
+      borderColor: colors.inputBorder,
       paddingHorizontal: 14,
       width: '100%',
     },

@@ -28,7 +28,7 @@ const StatusBadge: React.FC<StatusBadgeProps> = ({
         styles.pill,
         {
           backgroundColor: pillBg,
-          borderColor: accentColor,
+          borderColor: `${accentColor}40`,
         },
       ]}
     >
@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 999,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   icon: {
     marginRight: 4,

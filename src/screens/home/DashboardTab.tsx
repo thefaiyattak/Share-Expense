@@ -1477,7 +1477,7 @@ export default function DashboardTab() {
               styles.statCard, 
               { 
                 backgroundColor: colors.primarySurface,
-                borderColor: colors.primary,
+                borderColor: darkMode ? '#2E7D32' : '#C8E6C9',
               }
             ]}
             onPress={openWalletModal}
@@ -1491,7 +1491,7 @@ export default function DashboardTab() {
             <Text style={[styles.statValue, { color: colors.onPrimarySurface }]}>
               {formatAmount(myWallet)}
             </Text>
-            <View style={[styles.statSubRow, { borderTopColor: colors.border, paddingTop: 6 }]}>
+            <View style={[styles.statSubRow, { borderTopColor: darkMode ? 'rgba(129, 199, 132, 0.25)' : 'rgba(46, 125, 50, 0.25)', paddingTop: 6 }]}>
               <Text style={{ fontSize: 11, fontWeight: '700', color: colors.error, marginVertical: 1 }}>
                 Spent: {formatAmount(myShare)}
               </Text>
@@ -1507,7 +1507,7 @@ export default function DashboardTab() {
               styles.statCard, 
               { 
                 backgroundColor: colors.warningSurface,
-                borderColor: colors.warning,
+                borderColor: darkMode ? '#E65100' : '#FFE0B2',
               }
             ]}
           >
@@ -1518,7 +1518,7 @@ export default function DashboardTab() {
             <Text style={[styles.statValue, { color: colors.onWarningSurface }]}>
               {formatAmount(totalWallet)}
             </Text>
-            <View style={[styles.statSubRow, { borderTopColor: colors.border, paddingTop: 6 }]}>
+            <View style={[styles.statSubRow, { borderTopColor: darkMode ? 'rgba(255, 183, 77, 0.25)' : 'rgba(230, 81, 0, 0.25)', paddingTop: 6 }]}>
               <Text style={{ fontSize: 11, fontWeight: '700', color: colors.error, marginVertical: 1 }}>
                 Spent: {formatAmount(totalSpending)}
               </Text>

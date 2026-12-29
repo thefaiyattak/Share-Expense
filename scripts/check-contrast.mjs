@@ -4,7 +4,7 @@
  *
  * Validates:
  * - SC 1.4.3 Contrast (Minimum): >= 4.5:1 for normal text, >= 3.0:1 for large text
- * - SC 1.4.11 Non-text Contrast: >= 3.0:1 for UI boundaries, borders, dividers, and icons
+ * - SC 1.4.11 Non-text Contrast: >= 3.0:1 for interactive UI control boundaries and icons
  * - All exported light & dark semantic pairs in src/utils/theme.ts
  * - All default categoryColors in src/store/useStore.ts (solid cards and 10%/12% tint badges)
  */
@@ -123,14 +123,15 @@ function buildThemeChecks(modeName, theme) {
     { label: `${modeName}: primaryDark on primaryLight (legacy alias)`, fg: theme.primaryDark, bg: theme.primaryLight, min: 4.5, sc: '1.4.3' },
     { label: `${modeName}: textTertiary on surface (legacy alias)`, fg: theme.textTertiary, bg: theme.surface, min: 4.5, sc: '1.4.3' },
 
-    // Borders & dividers (SC 1.4.11 non-text contrast >= 3.0:1)
-    { label: `${modeName}: border on surface`, fg: theme.border, bg: theme.surface, min: 3.0, sc: '1.4.11' },
-    { label: `${modeName}: border on background`, fg: theme.border, bg: theme.background, min: 3.0, sc: '1.4.11' },
-    { label: `${modeName}: border on inputBg`, fg: theme.border, bg: theme.inputBg, min: 3.0, sc: '1.4.11' },
+    // Interactive UI control boundaries (SC 1.4.11 non-text contrast >= 3.0:1).
+    // Decorative card outlines (`border`) and structural dividers (`divider`) are intentionally
+    // exempt under WCAG 2.2 SC 1.4.11 so cards and lists retain a smooth, subtle appearance.
+    { label: `${modeName}: inputBorder on surface`, fg: theme.inputBorder, bg: theme.surface, min: 3.0, sc: '1.4.11' },
+    { label: `${modeName}: inputBorder on background`, fg: theme.inputBorder, bg: theme.background, min: 3.0, sc: '1.4.11' },
+    { label: `${modeName}: inputBorder on inputBg`, fg: theme.inputBorder, bg: theme.inputBg, min: 3.0, sc: '1.4.11' },
     { label: `${modeName}: borderStrong on surface`, fg: theme.borderStrong, bg: theme.surface, min: 3.0, sc: '1.4.11' },
+    { label: `${modeName}: borderStrong on background`, fg: theme.borderStrong, bg: theme.background, min: 3.0, sc: '1.4.11' },
     { label: `${modeName}: borderStrong on inputBg`, fg: theme.borderStrong, bg: theme.inputBg, min: 3.0, sc: '1.4.11' },
-    { label: `${modeName}: divider on surface`, fg: theme.divider, bg: theme.surface, min: 3.0, sc: '1.4.11' },
-    { label: `${modeName}: divider on background`, fg: theme.divider, bg: theme.background, min: 3.0, sc: '1.4.11' },
 
     // Brand CTA buttons
     { label: `${modeName}: onBrandWhatsApp on brandWhatsApp`, fg: theme.onBrandWhatsApp, bg: theme.brandWhatsApp, min: 4.5, sc: '1.4.3' },

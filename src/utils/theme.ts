@@ -15,14 +15,14 @@ export const AppColors = {
   textSecondary: '#595959',
   textMuted: '#616161',
   textTertiary: '#616161',
-  divider: '#858A90',
+  divider: '#EEEEEE',
 
   // Dark Theme variations
   darkBackground: '#121212',
   darkSurface: '#1E1E1E',
   darkTextPrimary: '#FFFFFF',
   darkTextSecondary: '#CCCCCC',
-  darkDivider: '#6E6E6E',
+  darkDivider: '#2D2D2D',
 };
 
 // WCAG 2.2 AA calibrated default category colors (pass >= 4.5:1 on light cards & 10% tint badges)
@@ -92,10 +92,13 @@ export const lightThemeCache = {
   textSecondary: AppColors.textSecondary,
   textMuted: '#616161',
 
-  // Borders & boundaries (WCAG SC 1.4.11 >= 3.0:1)
-  border: '#767676',
+  // Decorative/structural borders & dividers (subtle hairlines matching master)
+  border: '#E9ECEF',
+  divider: '#EEEEEE',
+
+  // Interactive UI control boundaries (WCAG SC 1.4.11 >= 3.0:1)
+  inputBorder: '#767676',
   borderStrong: '#5E666E',
-  divider: '#858A90',
 
   // Deprecated aliases preserved for backward compatibility
   primaryDark: '#1B5E20',
@@ -160,10 +163,13 @@ export const darkThemeCache = {
   textSecondary: '#CCCCCC',
   textMuted: '#A6A6A6',
 
-  // Borders & boundaries (WCAG SC 1.4.11 >= 3.0:1)
-  border: '#787878',
+  // Decorative/structural borders & dividers (subtle hairlines matching master)
+  border: '#333333',
+  divider: '#2A2A2A',
+
+  // Interactive UI control boundaries (WCAG SC 1.4.11 >= 3.0:1)
+  inputBorder: '#787878',
   borderStrong: '#8E8E8E',
-  divider: '#6E6E6E',
 
   // Deprecated aliases preserved for backward compatibility
   primaryDark: '#A5D6A7',

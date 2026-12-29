@@ -567,7 +567,7 @@ const themedStyles = createThemedStyles((colors) => StyleSheet.create({
     backgroundColor: colors.inputBg,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderColor: colors.inputBorder,
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 14,
