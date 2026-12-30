@@ -32,6 +32,7 @@ import { getThemeColors } from './src/utils/theme';
 import { AppUser, Expense, Attendance } from './src/models/types';
 
 import CustomToast from './src/components/CustomToast';
+import { UpdateAvailableModal } from './src/components/UpdateAvailableModal';
 
 // Import Screens
 import LoginScreen from './src/screens/auth/LoginScreen';
@@ -460,134 +461,22 @@ export default function App() {
         )}
 
         {/* App Update Prompt Modal (App Launch) */}
-        <Modal
-          animationType="fade"
-          transparent={true}
+        <UpdateAvailableModal
           visible={updateModalVisible}
-          onRequestClose={() => {
-            if (!updateIsImmediate) {
+          darkMode={darkMode}
+          storeVersion={updateStoreVersion}
+          updating={updating}
+          onUpdateNow={async () => {
+            setUpdating(true);
+            try {
+              await inAppUpdateService.performUpdate(updateIsImmediate);
+            } finally {
+              setUpdating(false);
               setUpdateModalVisible(false);
             }
           }}
-        >
-          <View style={styles.modalOverlayCentered}>
-            <View
-              style={{
-                backgroundColor: colors.surface,
-                borderRadius: 24,
-                padding: 24,
-                width: '84%',
-                maxWidth: 340,
-                alignItems: 'center',
-                borderWidth: 1,
-                borderColor: colors.divider,
-                shadowColor: '#000',
-                shadowOffset: { width: 0, height: 8 },
-                shadowOpacity: 0.18,
-                shadowRadius: 16,
-                elevation: 8,
-              }}
-            >
-              <View
-                style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: 28,
-                  backgroundColor: colors.primary + '18',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: 14,
-                }}
-              >
-                <Ionicons name="cloud-download-outline" size={30} color={colors.primary} />
-              </View>
-
-              <Text
-                style={{
-                  fontSize: 18,
-                  fontWeight: '700',
-                  color: colors.textPrimary,
-                  marginBottom: 6,
-                  textAlign: 'center',
-                }}
-              >
-                Update Available
-              </Text>
-
-              <Text
-                style={{
-                  fontSize: 13,
-                  color: colors.textSecondary,
-                  textAlign: 'center',
-                  lineHeight: 19,
-                  marginBottom: 20,
-                }}
-              >
-                A newer version of Share Expense{updateStoreVersion ? ` (${updateStoreVersion})` : ''} is ready on Google Play Store with latest improvements and fixes.
-              </Text>
-
-              <View style={{ width: '100%', gap: 10 }}>
-                {/* Update Now Button */}
-                <TouchableOpacity
-                  style={{
-                    backgroundColor: colors.primary,
-                    paddingVertical: 12,
-                    borderRadius: 12,
-                    width: '100%',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexDirection: 'row',
-                    minHeight: 46,
-                  }}
-                  disabled={updating}
-                  onPress={async () => {
-                    setUpdating(true);
-                    try {
-                      await inAppUpdateService.performUpdate(updateIsImmediate);
-                    } finally {
-                      setUpdating(false);
-                      setUpdateModalVisible(false);
-                    }
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Update App Now"
-                >
-                  {updating ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                  ) : (
-                    <>
-                      <Ionicons name="download-outline" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
-                      <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>
-                        Update App
-                      </Text>
-                    </>
-                  )}
-                </TouchableOpacity>
-
-                {/* Update Later Button */}
-                {!updateIsImmediate && (
-                  <TouchableOpacity
-                    style={{
-                      paddingVertical: 11,
-                      borderRadius: 12,
-                      width: '100%',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                    disabled={updating}
-                    onPress={() => setUpdateModalVisible(false)}
-                    accessibilityRole="button"
-                    accessibilityLabel="Update Later"
-                  >
-                    <Text style={{ color: colors.textSecondary, fontWeight: '600', fontSize: 13 }}>
-                      Update Later
-                    </Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            </View>
-          </View>
-        </Modal>
+          onUpdateLater={() => setUpdateModalVisible(false)}
+        />
 
         {/* Global Modern Alert Modal */}
         <Modal

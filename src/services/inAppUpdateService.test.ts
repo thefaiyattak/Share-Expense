@@ -70,4 +70,18 @@ describe('inAppUpdateService', () => {
     expect(res.started).toBe(false);
     expect(res.error).toBe('Google Play API unavailable');
   });
+
+  it('checkForPrompt returns availability without auto-starting update', async () => {
+    vi.mocked(ExpoInAppUpdates.checkForUpdate).mockResolvedValueOnce({
+      updateAvailable: true,
+      storeVersion: '1.0.20',
+      serverUpdateType: 'IMMEDIATE',
+    });
+
+    const res = await inAppUpdateService.checkForPrompt();
+    expect(res.available).toBe(true);
+    expect(res.storeVersion).toBe('1.0.20');
+    expect(res.isImmediate).toBe(true);
+    expect(ExpoInAppUpdates.startUpdate).not.toHaveBeenCalled();
+  });
 });

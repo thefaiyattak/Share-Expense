@@ -38,6 +38,7 @@ import { AppUser, UserRole } from '../../models/types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useKeyboardVisible } from '../../utils/useKeyboardVisible';
 import { defaultTutorialsList } from '../../components/AppTutorialModal';
+import { UpdateAvailableModal } from '../../components/UpdateAvailableModal';
 
 const appStorage = (AsyncStorage as any)?.default || AsyncStorage;
 
@@ -87,6 +88,10 @@ export default function SettingsScreen() {
   const [profileImageUri, setProfileImageUri] = useState(currentAppUser?.profileImageUrl || '');
   const [aboutModalVisible, setAboutModalVisible] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateModalVisible, setUpdateModalVisible] = useState(false);
+  const [updateStoreVersion, setUpdateStoreVersion] = useState<string | null>(null);
+  const [updateIsImmediate, setUpdateIsImmediate] = useState(false);
+  const [updatingApp, setUpdatingApp] = useState(false);
 
   // Account Security state
   const [securityModalVisible, setSecurityModalVisible] = useState(false);
@@ -996,14 +1001,11 @@ export default function SettingsScreen() {
     if (checkingUpdate) return;
     setCheckingUpdate(true);
     try {
-      const res = await inAppUpdateService.checkManually();
+      const res = await inAppUpdateService.checkForPrompt();
       if (res.available) {
-        if (!res.started) {
-          Alert.alert(
-            'Update Available',
-            `A new version (${res.storeVersion || 'latest'}) is available on Google Play Store.`
-          );
-        }
+        setUpdateStoreVersion(res.storeVersion || null);
+        setUpdateIsImmediate(Boolean(res.isImmediate));
+        setUpdateModalVisible(true);
       } else if (res.error) {
         Alert.alert(
           'Google Play Update Notice',
@@ -1017,7 +1019,7 @@ export default function SettingsScreen() {
           ]
         );
       } else {
-        Alert.alert('App is Up to Date', 'You are using the latest version of Share Expense (v1.0.18).');
+        Alert.alert('App is Up to Date', 'You are using the latest version of Share Expense (v1.0.20).');
       }
     } finally {
       setCheckingUpdate(false);
@@ -1942,6 +1944,23 @@ export default function SettingsScreen() {
       </Modal>
 
       {/* Custom About App Modal (Modern compact design) */}
+      <UpdateAvailableModal
+        visible={updateModalVisible}
+        darkMode={darkMode}
+        storeVersion={updateStoreVersion}
+        updating={updatingApp}
+        onUpdateNow={async () => {
+          setUpdatingApp(true);
+          try {
+            await inAppUpdateService.performUpdate(updateIsImmediate);
+          } finally {
+            setUpdatingApp(false);
+            setUpdateModalVisible(false);
+          }
+        }}
+        onUpdateLater={() => setUpdateModalVisible(false)}
+      />
+
       <Modal
         animationType="fade"
         transparent={true}
@@ -1987,7 +2006,7 @@ export default function SettingsScreen() {
 
             <View style={{ backgroundColor: colors.primary + '15', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8, marginBottom: 12 }}>
               <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
-                Version 1.0.18
+                Version 1.0.20 (latest)
               </Text>
             </View>
 

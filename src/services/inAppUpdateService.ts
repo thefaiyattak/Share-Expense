@@ -88,6 +88,54 @@ class InAppUpdateService {
   }
 
   /**
+   * Checks Google Play for an available update without auto-launching the Play dialog,
+   * so the UI can display an "Update Available" prompt ("Update Now" / "Update Later").
+   */
+  async checkForPrompt(): Promise<{
+    available: boolean;
+    storeVersion?: string | null;
+    isImmediate?: boolean;
+    error?: string;
+  }> {
+    if (Platform.OS !== 'android') {
+      return { available: false, error: 'In-app updates are only supported on Android Play Store.' };
+    }
+
+    try {
+      this.setupListeners();
+      const updateInfo = await ExpoInAppUpdates.checkForUpdate();
+
+      if (updateInfo?.updateAvailable) {
+        return {
+          available: true,
+          storeVersion: updateInfo.storeVersion,
+          isImmediate: updateInfo.serverUpdateType === 'IMMEDIATE',
+        };
+      }
+
+      return {
+        available: false,
+        storeVersion: updateInfo?.storeVersion,
+      };
+    } catch (err: any) {
+      logger.warn('InAppUpdate', 'Manual update check failed', { message: err?.message });
+      const rawMessage = String(err?.message || '');
+      let friendlyError = 'Unable to check for updates from Google Play.';
+
+      if (rawMessage.includes('ERROR_APP_NOT_OWNED') || rawMessage.includes('-10')) {
+        friendlyError = 'App was not installed directly from Google Play Store (e.g. sideloaded or development build). In-app updates will work for users downloading from Play Store.';
+      } else if (rawMessage) {
+        friendlyError = rawMessage;
+      }
+
+      return {
+        available: false,
+        error: friendlyError,
+      };
+    }
+  }
+
+  /**
    * Manual check triggered by user (e.g. from Settings > Check for Updates).
    * Returns a status object indicating whether an update is available, started, or already latest.
    */
